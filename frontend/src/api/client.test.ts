@@ -67,6 +67,27 @@ describe("api.checks", () => {
   });
 });
 
+describe("api.pages revisions", () => {
+  it("lists and reads revisions", async () => {
+    const f = respond(200, []);
+    vi.stubGlobal("fetch", f);
+    await api.pages.revisions(4);
+    await api.pages.revision(4, 2);
+    expect(f.mock.calls[0][0]).toBe("/api/pages/4/revisions");
+    expect(f.mock.calls[0][1].method).toBe("GET");
+    expect(f.mock.calls[1][0]).toBe("/api/pages/4/revisions/2");
+  });
+
+  it("restores with base_rev in a POST body", async () => {
+    const f = respond(200, {});
+    vi.stubGlobal("fetch", f);
+    await api.pages.restore(4, 2, 5);
+    expect(f.mock.calls[0][0]).toBe("/api/pages/4/revisions/2/restore");
+    expect(f.mock.calls[0][1].method).toBe("POST");
+    expect(JSON.parse(f.mock.calls[0][1].body)).toEqual({ base_rev: 5 });
+  });
+});
+
 describe("api.discovery", () => {
   it("lists hosts with status and job_id query", async () => {
     const f = respond(200, []);

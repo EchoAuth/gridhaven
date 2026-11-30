@@ -456,3 +456,142 @@
     display: inline;
   }
 }
+
+/* History */
+.docs-history {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+  gap: var(--s-4);
+  align-items: start;
+}
+
+.docs-history__skeleton {
+  display: grid;
+  gap: var(--s-2);
+}
+
+.docs-revs {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  max-height: 480px;
+  overflow-y: auto;
+}
+
+.docs-revs:focus-visible {
+  outline: 2px solid var(--action);
+  outline-offset: 2px;
+}
+
+.docs-rev {
+  display: grid;
+  gap: var(--s-1);
+  padding: var(--s-2) var(--s-3);
+  font-size: var(--t-small);
+  cursor: pointer;
+}
+
+.docs-rev + .docs-rev {
+  border-top: 1px solid var(--line);
+}
+
+.docs-rev:hover {
+  background: var(--g-alt);
+}
+
+.docs-rev[aria-selected="true"] {
+  background: var(--g-sunk);
+  box-shadow: inset 2px 0 0 var(--action);
+}
+
+.docs-rev__head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--s-2);
+}
+
+.docs-rev__n {
+  font-weight: 500;
+}
+
+.docs-rev__tag {
+  font-size: 12px;
+  color: var(--action);
+}
+
+.docs-rev__time {
+  margin-left: auto;
+}
+
+.docs-rev__title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.docs-history__main {
+  display: grid;
+  gap: var(--s-3);
+  min-width: 0;
+}
+
+.docs-history__bar {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+}
+
+.docs-diff__title {
+  margin: 0;
+  font-size: var(--t-small);
+}
+
+.docs-diff {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 1.5;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  overflow-x: auto;
+}
+
+.docs-diff__row {
+  display: grid;
+  grid-template-columns: 4ch 4ch 2ch minmax(max-content, 1fr);
+  gap: var(--s-2);
+  padding: 0 var(--s-2);
+}
+
+.docs-diff__row--add {
+  background: color-mix(in oklch, var(--ok) 14%, transparent);
+}
+
+.docs-diff__row--del {
+  background: color-mix(in oklch, var(--danger) 14%, transparent);
+}
+
+.docs-diff__no {
+  color: var(--muted);
+  text-align: right;
+  user-select: none;
+}
+
+.docs-diff__mark {
+  text-align: center;
+  user-select: none;
+}
+
+.docs-diff__text {
+  white-space: pre;
+}
+
+@media (max-width: 719px) {
+  .docs-history {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .docs-revs {
+    max-height: 200px;
+  }
+}

@@ -360,6 +360,20 @@ export interface PageRead extends PageSummary {
   backlinks: PageSummary[];
 }
 
+export interface RevisionSummary {
+  rev: number;
+  title: string;
+  created_at: string;
+  size: number;
+}
+
+export interface RevisionRead {
+  rev: number;
+  title: string;
+  body_md: string;
+  created_at: string;
+}
+
 export interface PageCreate {
   title: string;
   body_md?: string;

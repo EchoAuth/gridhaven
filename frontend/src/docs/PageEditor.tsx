@@ -2,14 +2,16 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router";
 import { ApiError, api } from "../api/client";
 import type { PageRead } from "../api/types";
+import HistoryPanel from "./HistoryPanel";
 import MarkdownView from "./MarkdownView";
 import { relativeTime } from "./PageList";
 
-type Mode = "edit" | "preview" | "split";
+type Mode = "edit" | "preview" | "split" | "history";
 const MODES: { id: Mode; label: string }[] = [
   { id: "edit", label: "Edit" },
   { id: "preview", label: "Preview" },
   { id: "split", label: "Split" },
+  { id: "history", label: "History" },
 ];
 
 interface Props {
@@ -29,6 +31,8 @@ export default function PageEditor({ page, onSaved, onDeleted, onDirtyChange, on
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const selectedRev = useRef(0);
+  const [restored, setRestored] = useState<string | null>(null);
   const [conflictRev, setConflictRev] = useState<number | null>(null);
 
   const dirty = title !== base.title || body !== base.body_md;
@@ -49,6 +53,7 @@ export default function PageEditor({ page, onSaved, onDeleted, onDirtyChange, on
     setSaving(true);
     setError(null);
     setConflictRev(null);
+    setRestored(null);
     try {
       const next = await api.pages.update(base.id, { title, body_md: body, base_rev: base.rev });
       setBase(next);
@@ -80,6 +85,16 @@ export default function PageEditor({ page, onSaved, onDeleted, onDirtyChange, on
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
   }, []);
+
+  function onRestored(restoredFrom: number, next: PageRead) {
+    setBase(next);
+    setTitle(next.title);
+    setBody(next.body_md);
+    setConflictRev(null);
+    setError(null);
+    setRestored(`Restored rev ${restoredFrom} as rev ${next.rev}`);
+    onSaved(next);
+  }
 
   async function remove() {
     if (!window.confirm(`Delete “${base.title}”? This cannot be undone.`)) return;
@@ -130,7 +145,7 @@ export default function PageEditor({ page, onSaved, onDeleted, onDirtyChange, on
           </span>
           <span className="docs-editor__spacer" />
           <span className="docs-editor__state" role="status">
-            {dirty ? "Unsaved changes" : saved ? "Saved" : ""}
+            {dirty ? "Unsaved changes" : (restored ?? (saved ? "Saved" : ""))}
           </span>
           <button type="button" className="btn btn--secondary btn--danger" onClick={remove}>
             Delete
@@ -163,19 +178,31 @@ export default function PageEditor({ page, onSaved, onDeleted, onDirtyChange, on
         </p>
       )}
 
-      <div className={`docs-panes docs-panes--${mode}`}>
-        {mode !== "preview" && (
-          <textarea
-            className="docs-textarea"
-            aria-label="Markdown body"
-            spellCheck={false}
-            value={body}
-            onChange={(e) => setBody(e.target.value)}
-            placeholder="Write markdown. Link pages with [[Page title]]."
-          />
-        )}
-        {mode !== "edit" && <div className="docs-preview">{view}</div>}
-      </div>
+      {mode === "history" ? (
+        <HistoryPanel
+          page={base}
+          dirty={dirty}
+          onSelect={(rev) => {
+            selectedRev.current = rev;
+          }}
+          onRestored={(next) => onRestored(selectedRev.current, next)}
+          onConflict={(rev) => setConflictRev(rev)}
+        />
+      ) : (
+        <div className={`docs-panes docs-panes--${mode}`}>
+          {mode !== "preview" && (
+            <textarea
+              className="docs-textarea"
+              aria-label="Markdown body"
+              spellCheck={false}
+              value={body}
+              onChange={(e) => setBody(e.target.value)}
+              placeholder="Write markdown. Link pages with [[Page title]]."
+            />
+          )}
+          {mode !== "edit" && <div className="docs-preview">{view}</div>}
+        </div>
+      )}
 
       <section className="docs-refs" aria-label="Links and backlinks">
         <div>

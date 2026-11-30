@@ -28,6 +28,8 @@ import type {
   NodeCreate,
   PageCreate,
   PageRead,
+  RevisionRead,
+  RevisionSummary,
   PageSummary,
   PageUpdate,
   NodeStatus,
@@ -155,6 +157,11 @@ export const api = {
       request<PageRead>("GET", `/pages/by-slug/${encodeURIComponent(slug)}`),
     update: (id: number, b: PageUpdate) => request<PageRead>("PUT", `/pages/${id}`, b),
     remove: (id: number) => request<void>("DELETE", `/pages/${id}`),
+    revisions: (id: number) => request<RevisionSummary[]>("GET", `/pages/${id}/revisions`),
+    revision: (id: number, rev: number) =>
+      request<RevisionRead>("GET", `/pages/${id}/revisions/${rev}`),
+    restore: (id: number, rev: number, baseRev: number) =>
+      request<PageRead>("POST", `/pages/${id}/revisions/${rev}/restore`, { base_rev: baseRev }),
   },
   zones: children<Zone, ZoneCreate, ZoneUpdate>("zones"),
   nodes: children<Node, NodeCreate, NodeUpdate>("nodes"),

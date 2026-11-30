@@ -79,3 +79,49 @@ describe("PageEditor", () => {
     expect(props.onReload).toHaveBeenCalled();
   });
 });
+
+describe("PageEditor history", () => {
+  it("opens History from the tablist and shows the conflict notice on a 409 restore", async () => {
+    vi.spyOn(api.pages, "revisions").mockResolvedValue([
+      { rev: 3, title: "NAS", created_at: "2026-01-03T00:00:00Z", size: 5 },
+      { rev: 2, title: "NAS", created_at: "2026-01-02T00:00:00Z", size: 4 },
+    ]);
+    vi.spyOn(api.pages, "revision").mockResolvedValue({
+      rev: 2,
+      title: "NAS",
+      body_md: "old",
+      created_at: "2026-01-02T00:00:00Z",
+    });
+    vi.spyOn(api.pages, "restore").mockRejectedValue(
+      new ApiError(409, "conflict", "conflict", { detail: "conflict", current_rev: 6 }),
+    );
+    setup();
+    fireEvent.click(screen.getByRole("tab", { name: "History" }));
+    expect(screen.getByRole("tab", { name: "History" }).getAttribute("aria-selected")).toBe("true");
+    fireEvent.click(await screen.findByRole("button", { name: "Restore rev 2" }));
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toContain("This page changed elsewhere (now rev 6)");
+  });
+
+  it("replaces the editor state after a restore", async () => {
+    vi.spyOn(api.pages, "revisions").mockResolvedValue([
+      { rev: 3, title: "NAS", created_at: "2026-01-03T00:00:00Z", size: 5 },
+      { rev: 2, title: "Old", created_at: "2026-01-02T00:00:00Z", size: 3 },
+    ]);
+    vi.spyOn(api.pages, "revision").mockResolvedValue({
+      rev: 2,
+      title: "Old",
+      body_md: "old",
+      created_at: "2026-01-02T00:00:00Z",
+    });
+    vi.spyOn(api.pages, "restore").mockResolvedValue({ ...page, rev: 4, title: "Old", body_md: "old" });
+    const props = setup();
+    fireEvent.click(screen.getByRole("tab", { name: "History" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Restore rev 2" }));
+    expect(await screen.findByText("Restored rev 2 as rev 4")).toBeTruthy();
+    expect(props.onSaved).toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("tab", { name: "Edit" }));
+    expect((screen.getByLabelText("Page title") as HTMLInputElement).value).toBe("Old");
+    expect((screen.getByLabelText("Markdown body") as HTMLTextAreaElement).value).toBe("old");
+  });
+});
