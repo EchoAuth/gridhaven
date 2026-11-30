@@ -228,7 +228,7 @@ def test_seeded_canvas_detail(client: TestClient) -> None:
 def test_openapi_lists_tags_and_paths(client: TestClient) -> None:
     spec = client.get("/api/openapi.json").json()
     tags = {t["name"]: t["description"] for t in spec["tags"]}
-    assert set(tags) == {"canvases", "zones", "nodes", "links", "checks", "system"}
+    assert set(tags) == {"canvases", "zones", "nodes", "links", "checks", "events", "system"}
     assert all(tags.values())
     expected = {
         "/api/health": {"get"},

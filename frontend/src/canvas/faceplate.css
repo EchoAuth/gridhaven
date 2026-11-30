@@ -68,3 +68,16 @@
 .faceplate__status--warn { background: var(--warn); }
 .faceplate__status--down { background: var(--down); }
 .faceplate__status--unknown { background: var(--unknown); }
+
+.faceplate__status--pulse {
+  animation: faceplate-pulse 1.2s ease-out 1;
+}
+
+@keyframes faceplate-pulse {
+  from { box-shadow: 0 0 0 0 var(--down); }
+  to { box-shadow: 0 0 0 8px transparent; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .faceplate__status--pulse { animation: none; }
+}

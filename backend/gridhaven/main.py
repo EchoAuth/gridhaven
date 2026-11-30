@@ -6,7 +6,7 @@ from pathlib import Path
 from fastapi import APIRouter, FastAPI, HTTPException
 from fastapi.responses import FileResponse
 
-from gridhaven.api import canvases, checks, health, links, meta, nodes, zones
+from gridhaven.api import canvases, checks, events, health, links, meta, nodes, zones
 from gridhaven.checks.scheduler import scheduler_loop
 from gridhaven.config import get_settings
 from gridhaven.db import SessionLocal, get_engine
@@ -21,6 +21,7 @@ OPENAPI_TAGS = [
     {"name": "nodes", "description": "Devices, guests and services placed on a canvas."},
     {"name": "links", "description": "Connections between two nodes of a canvas."},
     {"name": "checks", "description": "Status checks, run-now and result history."},
+    {"name": "events", "description": "Live check state changes over Server-Sent Events."},
     {"name": "system", "description": "Health and build metadata."},
 ]
 
@@ -61,6 +62,7 @@ def create_app() -> FastAPI:
     api.include_router(nodes.router)
     api.include_router(links.router)
     api.include_router(checks.router)
+    api.include_router(events.router)
     app.include_router(api)
 
     static_dir = settings.static_dir or DEFAULT_STATIC_DIR

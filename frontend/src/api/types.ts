@@ -144,3 +144,20 @@ export interface LinkCreate {
   speed_mbps?: number | null;
 }
 export type LinkUpdate = Partial<LinkCreate>;
+
+export type CheckState = "up" | "down" | "unknown";
+
+export interface NodeStatus {
+  node_id: number;
+  state: CheckState;
+  checks: number;
+}
+
+export interface CheckStateEvent {
+  type: "check_state";
+  check_id: number;
+  node_id: number;
+  state: CheckState;
+  previous: CheckState;
+  at: string;
+}

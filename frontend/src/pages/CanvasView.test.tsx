@@ -159,6 +159,25 @@ describe("CanvasView", () => {
     }) as HTMLButtonElement;
     expect(save.disabled).toBe(true);
   });
+
+  it("shows live status on the faceplate without marking the layout dirty", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockImplementation((url: string) =>
+        Promise.resolve(
+          url === "/api/canvases/1/status"
+            ? ok([{ node_id: 5, state: "down", checks: 1 }])
+            : ok(detail),
+        ),
+      ),
+    );
+    renderAt();
+    expect(await screen.findByLabelText("status: down")).toBeTruthy();
+    expect(
+      (screen.getByRole("button", { name: "Save layout" }) as HTMLButtonElement).disabled,
+    ).toBe(true);
+    expect(screen.queryByText("Unsaved changes")).toBeNull();
+  });
 });
 
 describe("CanvasView connect", () => {

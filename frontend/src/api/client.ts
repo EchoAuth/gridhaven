@@ -11,6 +11,7 @@ import type {
   Meta,
   Node,
   NodeCreate,
+  NodeStatus,
   NodeUpdate,
   Zone,
   ZoneCreate,
@@ -103,6 +104,7 @@ export const api = {
       }),
     importLayout: (id: number, file: LayoutFile) =>
       request<Layout>("POST", `/canvases/${id}/layout/import`, file),
+    status: (id: number) => request<NodeStatus[]>("GET", `/canvases/${id}/status`),
     getLayout: (id: number) => request<Layout>("GET", `/canvases/${id}/layout`),
     putLayout: (id: number, b: Layout) => request<Layout>("PUT", `/canvases/${id}/layout`, b),
   },

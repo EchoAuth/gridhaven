@@ -34,3 +34,15 @@ describe("Faceplate", () => {
     expect(screen.getByTitle(long)).toBeTruthy();
   });
 });
+
+describe("Faceplate pulse", () => {
+  it("pulses once when turning down, not on first paint", () => {
+    const { rerender } = render(<Faceplate type="vm" label="a" status="down" />);
+    expect(screen.getByLabelText("status: down").className).not.toContain("pulse");
+    rerender(<Faceplate type="vm" label="a" status="ok" />);
+    rerender(<Faceplate type="vm" label="a" status="down" />);
+    const dot = screen.getByLabelText("status: down");
+    expect(dot.className).toContain("faceplate__status--pulse");
+    expect(dot.getAttribute("title")).toBe("status: down");
+  });
+});

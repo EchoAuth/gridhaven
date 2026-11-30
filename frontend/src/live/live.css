@@ -1,0 +1,32 @@
+.live {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--s-1);
+  min-height: 24px;
+  font-size: var(--t-label);
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.live__dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--unknown);
+}
+
+.live--live .live__dot { background: var(--ok); }
+.live--reconnecting .live__dot { background: var(--warn); }
+
+@media (max-width: 479px) {
+  .live__text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}

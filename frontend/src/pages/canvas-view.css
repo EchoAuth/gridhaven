@@ -148,6 +148,15 @@
   }
 }
 
+@media (max-width: 479px) {
+  .canvas-bar {
+    gap: var(--s-1);
+  }
+  .canvas-bar .btn {
+    padding-inline: var(--s-1);
+  }
+}
+
 /* canvas switcher */
 .canvas-switcher {
   display: flex;

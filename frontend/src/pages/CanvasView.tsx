@@ -39,6 +39,9 @@ import { buildLayout } from "../canvas/layout";
 import { edgeTypes, nodeTypes } from "../canvas/registry";
 import { linkToEdge, nodeToFlow, toFlow } from "../canvas/toFlow";
 import { reparentOnDrop, zoneAtCentre } from "../canvas/zoneDrop";
+import LiveIndicator from "../live/LiveIndicator";
+import { toFaceplateStatus } from "../live/statusMap";
+import { useLiveStatus } from "../live/useLiveStatus";
 import "../canvas/flow.css";
 import "./pages.css";
 import "./canvas-view.css";
@@ -138,6 +141,12 @@ function Editor({
   const [records, setRecords] = useState(
     () => new Map(detail.nodes.map((n) => [n.id, n])),
   );
+  const recordsRef = useRef(records);
+  useEffect(() => {
+    recordsRef.current = records;
+  }, [records]);
+  const ownsNode = useCallback((id: number) => recordsRef.current.has(id), []);
+  const { statuses, connection } = useLiveStatus(detail.id, ownsNode);
   const [panel, setPanel] = useState<PanelState>(CLOSED);
   const panelDirtyRef = useRef(false);
   const onPanelDirty = useCallback((d: boolean) => {
@@ -335,6 +344,16 @@ function Editor({
     [setEdges],
   );
 
+  const displayNodes = useMemo(
+    () =>
+      nodes.map((n) => {
+        if (n.type !== "device") return n;
+        const status = toFaceplateStatus(statuses.get(n.data.apiId));
+        return status === n.data.status ? n : { ...n, data: { ...n.data, status } };
+      }),
+    [nodes, statuses],
+  );
+
   const devices = useMemo(
     () =>
       nodes.flatMap((n) =>
@@ -487,6 +506,7 @@ function Editor({
       <TopbarActions>
         <div className="canvas-bar">
           <CanvasSwitcher currentId={detail.id} name={detail.name} />
+          <LiveIndicator connection={connection} />
           <CanvasSearch ref={searchRef} devices={devices} onPick={goToDevice} />
           {dirty && <span className="canvas-bar__state">Unsaved changes</span>}
           {!dirty && imported && <span className="canvas-bar__state">Layout imported</span>}
@@ -526,7 +546,7 @@ function Editor({
       </TopbarActions>
 
       <ReactFlow
-        nodes={nodes}
+        nodes={displayNodes}
         edges={edges}
         onNodesChange={handleNodesChange}
         onEdgesChange={onEdgesChange}
