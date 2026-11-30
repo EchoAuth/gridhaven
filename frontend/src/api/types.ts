@@ -201,3 +201,65 @@ export interface CheckResult {
   latency_ms: number | null;
   detail: string;
 }
+
+export type ScanStatus = "queued" | "running" | "done" | "failed" | "cancelled";
+
+export interface ScanJob {
+  id: number;
+  cidr: string;
+  ports: number[];
+  method: "nmap" | "python";
+  status: ScanStatus;
+  progress: number;
+  hosts_found: number;
+  error: string | null;
+  started_at: string | null;
+  finished_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ScanCreate {
+  cidr: string;
+  ports?: number[];
+}
+
+export type HostStatus = "pending" | "accepted" | "ignored";
+
+export interface DiscoveredHost {
+  id: number;
+  job_id: number | null;
+  source: string;
+  ip: string;
+  hostname: string | null;
+  mac: string | null;
+  vendor: string | null;
+  open_ports: number[];
+  suggested_type: NodeType;
+  status: HostStatus;
+  node_id: number | null;
+  meta: Record<string, unknown>;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface AcceptBody {
+  canvas_id: number;
+  zone_id?: number | null;
+  type?: NodeType;
+  label?: string;
+  x?: number;
+  y?: number;
+}
+
+export interface BulkBody {
+  ids: number[];
+  action: "accept" | "ignore";
+  canvas_id?: number;
+}
+
+export interface BulkResult {
+  accepted: number[];
+  ignored: number[];
+  skipped: number[];
+}

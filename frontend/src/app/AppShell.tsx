@@ -128,6 +128,18 @@ function Shell() {
         run: () => navigate(`/canvas/${c.id}`),
       })),
       {
+        id: "discovery:go",
+        label: "Go to Discovery",
+        group: "Navigate" as const,
+        run: () => navigate("/discovery"),
+      },
+      {
+        id: "discovery:scan",
+        label: "Start network scan",
+        group: "Devices" as const,
+        run: () => navigate("/discovery", { state: { focusScan: Date.now() } }),
+      },
+      {
         id: "app:theme",
         label: "Toggle theme",
         group: "App" as const,

@@ -23,7 +23,7 @@ export const NODE_TYPES: NodeType[] = [
   "service",
 ];
 
-const TYPE_LABELS: Record<NodeType, string> = {
+export const TYPE_LABELS: Record<NodeType, string> = {
   server: "Server",
   vm: "Virtual machine",
   container: "Container",

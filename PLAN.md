@@ -18,7 +18,7 @@ Each milestone is one coding session and leaves `main` green (lint + tests + bui
 - [x] 11a. Live status: SSE endpoint `/api/events` for check state changes, live node status badges on the canvas, connection indicator
 - [x] 11b. Checks in node panel: list/add/edit/delete checks, run now, history sparkline and results table
 - [x] 12. Discovery scanner backend: subnet scan via nmap when present, pure-Python fallback, scan jobs API, review queue (accept/ignore)
-- [ ] 13. Discovery UI: start scan, progress, review queue screen, accept onto chosen canvas
+- [~] 13. Discovery UI: start scan, progress, review queue screen, accept onto chosen canvas
 - [ ] 14. Imports: JSON and CSV import (backend + dialog), dry-run preview
 - [ ] 15. Proxmox VE import: read-only API token, nodes/VMs/LXCs mapped to nodes and links, preview into review queue
 - [ ] 16. Documentation backend: pages per device and free-form, revisions, `[[wiki links]]` with backlinks, FTS5 search API

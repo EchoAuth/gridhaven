@@ -2,6 +2,7 @@ import { Navigate, createBrowserRouter, type RouteObject } from "react-router";
 import AppShell from "./app/AppShell";
 import CanvasView from "./pages/CanvasView";
 import CanvasHome from "./pages/CanvasHome";
+import Discovery from "./pages/Discovery";
 import DevFaceplates from "./pages/DevFaceplates";
 import DevFlow from "./pages/DevFlow";
 import NotFound from "./pages/NotFound";
@@ -15,15 +16,7 @@ export const routes: RouteObject[] = [
       { index: true, element: <Navigate to="/canvas" replace /> },
       { path: "canvas", element: <CanvasHome /> },
       { path: "canvas/:id", element: <CanvasView /> },
-      {
-        path: "discovery",
-        element: (
-          <Placeholder
-            title="Discovery"
-            text="Network scanning that finds devices and proposes them for the canvas arrives in milestone 13."
-          />
-        ),
-      },
+      { path: "discovery", element: <Discovery /> },
       {
         path: "docs",
         element: (

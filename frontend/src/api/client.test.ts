@@ -66,3 +66,29 @@ describe("api.checks", () => {
     expect(f.mock.calls[0][0]).toBe("/api/checks/5/results?limit=20");
   });
 });
+
+describe("api.discovery", () => {
+  it("lists hosts with status and job_id query", async () => {
+    const f = respond(200, []);
+    vi.stubGlobal("fetch", f);
+    await api.discovery.hosts.list({ status: "pending", job_id: 3 });
+    expect(f.mock.calls[0][0]).toBe("/api/discovery/hosts?status=pending&job_id=3");
+  });
+
+  it("lists hosts without a query", async () => {
+    const f = respond(200, []);
+    vi.stubGlobal("fetch", f);
+    await api.discovery.hosts.list();
+    expect(f.mock.calls[0][0]).toBe("/api/discovery/hosts");
+  });
+
+  it("POSTs the bulk body", async () => {
+    const f = respond(200, { accepted: [1, 2], ignored: [], skipped: [] });
+    vi.stubGlobal("fetch", f);
+    await api.discovery.hosts.bulk({ ids: [1, 2], action: "accept", canvas_id: 4 });
+    const [url, init] = f.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe("/api/discovery/hosts/bulk");
+    expect(init.method).toBe("POST");
+    expect(JSON.parse(init.body as string)).toEqual({ ids: [1, 2], action: "accept", canvas_id: 4 });
+  });
+});

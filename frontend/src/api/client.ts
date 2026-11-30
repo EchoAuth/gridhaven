@@ -7,6 +7,13 @@ import type {
   CheckCreate,
   CheckResult,
   CheckUpdate,
+  AcceptBody,
+  BulkBody,
+  BulkResult,
+  DiscoveredHost,
+  HostStatus,
+  ScanCreate,
+  ScanJob,
   Layout,
   LayoutFile,
   Link,
@@ -124,5 +131,27 @@ export const api = {
     run: (id: number) => request<CheckResult>("POST", `/checks/${id}/run`),
     results: (id: number, limit = 50) =>
       request<CheckResult[]>("GET", `/checks/${id}/results?limit=${limit}`),
+  },
+  discovery: {
+    scans: {
+      list: () => request<ScanJob[]>("GET", "/discovery/scans"),
+      get: (id: number) => request<ScanJob>("GET", `/discovery/scans/${id}`),
+      create: (b: ScanCreate) => request<ScanJob>("POST", "/discovery/scans", b),
+      cancel: (id: number) => request<ScanJob>("POST", `/discovery/scans/${id}/cancel`),
+      remove: (id: number) => request<void>("DELETE", `/discovery/scans/${id}`),
+    },
+    hosts: {
+      list: (params?: { status?: HostStatus; job_id?: number }) => {
+        const q = new URLSearchParams();
+        if (params?.status) q.set("status", params.status);
+        if (params?.job_id !== undefined) q.set("job_id", String(params.job_id));
+        const qs = q.toString();
+        return request<DiscoveredHost[]>("GET", `/discovery/hosts${qs ? `?${qs}` : ""}`);
+      },
+      accept: (id: number, b: AcceptBody) => request<Node>("POST", `/discovery/hosts/${id}/accept`, b),
+      ignore: (id: number) => request<DiscoveredHost>("POST", `/discovery/hosts/${id}/ignore`),
+      remove: (id: number) => request<void>("DELETE", `/discovery/hosts/${id}`),
+      bulk: (b: BulkBody) => request<BulkResult>("POST", "/discovery/hosts/bulk", b),
+    },
   },
 };
