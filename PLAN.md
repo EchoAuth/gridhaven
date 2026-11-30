@@ -39,3 +39,8 @@ Each milestone is one coding session and leaves `main` green (lint + tests + bui
 - [x] 24a. Polish, layout and accessibility: every screen usable at 390 px (no horizontal page scroll), skip link, visible focus rings, landmarks/labels, icon-button names, axe-style vitest checks
 - [x] 24b. Polish, content and performance: purposeful empty states review, demo seed review (checks + linked pages), `/dev/*` routes dev-only, route-level code splitting, bundle budget
 - [x] 25. README: real UI screenshots (Playwright script), install, configuration table, tunnel setup, contributing; final definition-of-done check
+- [ ] 21. Theme system: token files for 7 themes (Graphite, Paper, Blueprint, Phosphor, Dusk, Slate Contrast, Ink), ThemeProvider, no-flash load, System option, persisted setting, contrast test that fails below AA, switcher in top bar and palette
+- [ ] 22. Theme picker in Settings: live preview cards of each theme rendered from the real canvas components, keyboard accessible
+- [ ] 23. Canvas redesign A: theme-aware faceplates and link styles, orthogonal routing, edge labels, zones as containers, status halo with non-colour cues, background pattern choice
+- [ ] 24. Canvas redesign B: snap and alignment guides, multi-select align/distribute, undo/redo, auto-layout, level-of-detail zoom, node detail drawer
+- [ ] 25. Export and README refresh: PNG/SVG export honours active theme, README screenshots of every theme from the real UI

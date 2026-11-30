@@ -55,3 +55,21 @@ UI, install, configuration table, tunnel setup, and a contributing guide. Conven
 The GitHub token used to push has no `workflow` scope. Never create files under `.github/workflows/`.
 Put CI definitions in `ci/workflows/*.yml` instead and document in the README that they are copied to
 `.github/workflows/` on release. Do not mention this constraint anywhere else.
+
+## Canvas and themes (added after the first pass)
+The canvas is the product; it must look clearly better than the Homelable docs screenshots.
+- **Themes**: at least 7, selectable in Settings, the command palette (`theme: <name>`) and a
+  quick switcher in the top bar. Persisted per user (server-side setting, localStorage fallback),
+  "System" follows prefers-color-scheme. Required set: Graphite (dark default), Paper (light),
+  Blueprint, Phosphor (green terminal), Dusk (warm dark), Slate Contrast (WCAG AAA), Ink (e-ink mono).
+  Themes are plain token files (`frontend/src/themes/*.ts`, CSS variables) so a new one is one file.
+  Tokens cover surfaces, text, accent, borders, grid/background pattern, node faceplate materials,
+  link colours per kind, status colours (up/down/degraded/unknown, never colour-only: also shape/label),
+  zone fills, selection, shadows and the type pairing. Every theme must pass AA contrast for text and status.
+  Switching is instant, no flash on load, and affects PNG/SVG export (export uses the active theme).
+- **Canvas quality**: orthogonal and curved link routing with edge labels and per-kind styles,
+  snap-to-grid and alignment guides, zones as labelled containers with collapse, auto-layout
+  (dagre or elkjs) as an undoable action, multi-select with align/distribute, undo/redo,
+  level-of-detail (zoomed out shows icon and status only, zoomed in shows ports, IP, services),
+  status halo and animated link flow only when `prefers-reduced-motion` allows, node detail drawer,
+  smooth focus-on-search, background grid/dots/lines as a theme choice.
