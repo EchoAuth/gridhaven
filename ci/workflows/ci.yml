@@ -55,6 +55,7 @@ jobs:
       - run: sudo apt-get update && sudo apt-get install -y shellcheck
       - run: shellcheck scripts/*.sh scripts/tests/*.sh
       - run: bash scripts/tests/test_install.sh
+      - run: bash scripts/tests/test_proxmox_lxc.sh
 
   docker:
     runs-on: ubuntu-latest

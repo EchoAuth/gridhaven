@@ -1,4 +1,4 @@
-.PHONY: install lint test build dev-backend dev-frontend migrate seed docker-build docker-up release shellcheck
+.PHONY: install lint test build dev-backend dev-frontend migrate seed docker-build docker-up release shellcheck test-scripts
 
 install:
 	cd backend && pip install -e '.[dev]'
@@ -38,3 +38,8 @@ release:
 
 shellcheck:
 	shellcheck scripts/*.sh scripts/tests/*.sh
+
+test-scripts:
+	shellcheck scripts/*.sh scripts/tests/*.sh
+	bash scripts/tests/test_install.sh
+	bash scripts/tests/test_proxmox_lxc.sh
