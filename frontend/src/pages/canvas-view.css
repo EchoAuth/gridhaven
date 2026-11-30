@@ -142,9 +142,16 @@
   .canvas-bar__name {
     display: none;
   }
-  .canvas-bar__state,
   .canvas-bar__more {
     display: none;
+  }
+  .canvas-bar__state {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 }
 
@@ -239,6 +246,6 @@
   outline-offset: -1px;
 }
 
-.canvas-view:focus {
-  outline: none;
+.canvas-view:focus-visible {
+  outline-offset: -2px;
 }

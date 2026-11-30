@@ -125,8 +125,8 @@
   background: var(--g-main);
 }
 
-.main:focus {
-  outline: none;
+.main:focus-visible {
+  outline-offset: -2px;
 }
 
 @media (max-width: 1023px) {
@@ -219,5 +219,30 @@
     padding: var(--s-3) var(--s-4);
     text-align: left;
     font-size: var(--t-label);
+  }
+}
+
+@media (max-width: 479px) {
+  .shell {
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .topbar {
+    flex-wrap: wrap;
+    min-height: var(--bar-h);
+    padding-block: var(--s-1);
+    row-gap: var(--s-1);
+  }
+  .topbar__title {
+    flex: 1 1 0;
+  }
+  .topbar__actions {
+    order: 10;
+    flex: 1 1 100%;
+    flex-wrap: wrap;
+    margin-left: 0;
+    overflow: visible;
+  }
+  .topbar__actions:empty {
+    display: none;
   }
 }

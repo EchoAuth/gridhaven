@@ -219,7 +219,7 @@ export default function PageEditor({ page, onSaved, onDeleted, onDirtyChange, on
 
       <section className="docs-refs" aria-label="Links and backlinks">
         <div>
-          <h3>Links</h3>
+          <h2>Links</h2>
           {base.links.length === 0 ? (
             <p className="docs-muted">No outgoing links.</p>
           ) : (
@@ -246,7 +246,7 @@ export default function PageEditor({ page, onSaved, onDeleted, onDirtyChange, on
           )}
         </div>
         <div>
-          <h3>Backlinks</h3>
+          <h2>Backlinks</h2>
           {base.backlinks.length === 0 ? (
             <p className="docs-muted">No pages link here.</p>
           ) : (

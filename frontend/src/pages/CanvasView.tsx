@@ -528,9 +528,9 @@ function Editor({
           <CanvasSwitcher currentId={detail.id} name={detail.name} />
           <LiveIndicator connection={connection} />
           <CanvasSearch ref={searchRef} devices={devices} onPick={goToDevice} />
-          {dirty && <span className="canvas-bar__state">Unsaved changes</span>}
-          {!dirty && imported && <span className="canvas-bar__state">Layout imported</span>}
-          {!dirty && !imported && saved && <span className="canvas-bar__state">Saved</span>}
+          <span className="canvas-bar__state" role="status" aria-live="polite">
+            {dirty ? "Unsaved changes" : imported ? "Layout imported" : saved ? "Saved" : ""}
+          </span>
           {(saveError ?? connectError) && (
             <span role="alert" className="canvas-bar__error">
               {saveError ?? connectError}

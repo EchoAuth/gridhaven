@@ -328,7 +328,7 @@
   font-size: var(--t-small);
 }
 
-.docs-refs h3 {
+.docs-refs h2 {
   font-size: var(--t-label);
   font-weight: 600;
   color: var(--muted);

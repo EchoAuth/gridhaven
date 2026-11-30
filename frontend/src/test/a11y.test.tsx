@@ -1,0 +1,171 @@
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { RouterProvider, createMemoryRouter } from "react-router";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { routes } from "../routes";
+import { mockApi, status, type Handler } from "./mockApi";
+import { expectNoA11yViolations } from "./a11y";
+
+vi.mock("html-to-image", () => ({ toPng: vi.fn(), toSvg: vi.fn() }));
+
+const stamp = { created_at: "2026-01-01T00:00:00Z", updated_at: "2026-01-01T00:00:00Z" };
+const canvas = {
+  id: 1,
+  name: "Home lab",
+  description: "Rack and VLANs",
+  is_default: true,
+  viewport: { x: 0, y: 0, zoom: 1 },
+  node_count: 1,
+  link_count: 0,
+  ...stamp,
+};
+const detail = {
+  ...canvas,
+  zones: [],
+  links: [],
+  nodes: [
+    {
+      id: 5,
+      canvas_id: 1,
+      zone_id: null,
+      parent_id: null,
+      type: "server",
+      label: "nas-01",
+      mac: "",
+      notes: "",
+      meta: {},
+      hostname: "nas-01.lan",
+      ip: "10.0.0.5",
+      x: 10,
+      y: 10,
+      ...stamp,
+    },
+  ],
+};
+const page = {
+  id: 1,
+  slug: "core-switch",
+  title: "Core Switch",
+  node_id: null,
+  rev: 1,
+  body_md: "# Core\n\nNotes",
+  links: [],
+  backlinks: [],
+  ...stamp,
+};
+
+beforeEach(() => {
+  localStorage.clear();
+  vi.stubGlobal(
+    "matchMedia",
+    vi.fn().mockReturnValue({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() }),
+  );
+  Element.prototype.scrollIntoView ??= () => {};
+});
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+function mount(path: string, auth: Record<string, unknown> = {}, extra: Handler = () => undefined) {
+  mockApi((url, init) => {
+    const r = extra(url, init);
+    if (r) return r;
+    if (url === "/api/auth/status") return { body: status(auth) };
+    if (url === "/api/meta") return { body: { app_name: "Gridhaven", version: "0.1.0" } };
+    if (url === "/api/canvases") return { body: [canvas] };
+    if (/^\/api\/canvases\/\d+$/.test(url)) return { body: detail };
+    if (url.startsWith("/api/pages/by-slug/") || /^\/api\/pages\/\d+$/.test(url)) return { body: page };
+    if (url.startsWith("/api/pages") && !url.includes("/")) return { body: [page] };
+    return undefined;
+  });
+  const router = createMemoryRouter(routes, { initialEntries: [path] });
+  return render(<RouterProvider router={router} />);
+}
+
+describe("accessibility", () => {
+  it("/setup", async () => {
+    const { container } = mount("/setup", { setup_required: true, authenticated: false, username: null });
+    await screen.findByRole("heading", { level: 1 });
+    await expectNoA11yViolations(container);
+  });
+  it("/login", async () => {
+    const { container } = mount("/login", { authenticated: false, username: null });
+    await screen.findByRole("heading", { level: 1 });
+    await expectNoA11yViolations(container);
+  });
+  it("/canvas", async () => {
+    const { container } = mount("/canvas");
+    await screen.findByText("Home lab");
+    await expectNoA11yViolations(container);
+  });
+  it("/canvas/:id with the editor panel", async () => {
+    const { container } = mount("/canvas/1");
+    await screen.findByRole("heading", { level: 1 });
+    fireEvent.click(await screen.findByRole("button", { name: /^Add/ }));
+    await screen.findByRole("complementary", { name: "Inspector" });
+    await expectNoA11yViolations(container);
+  });
+  it("/discovery", async () => {
+    const { container } = mount("/discovery");
+    await screen.findByRole("heading", { level: 1, name: "Discovery" });
+    await new Promise((r) => setTimeout(r, 20));
+    await expectNoA11yViolations(container);
+  });
+  it("/import", async () => {
+    const { container } = mount("/import");
+    await screen.findByRole("heading", { level: 1, name: "Import" });
+    await expectNoA11yViolations(container);
+  });
+  it("/docs", async () => {
+    const { container } = mount("/docs");
+    await screen.findByRole("heading", { level: 1, name: "Docs" });
+    await new Promise((r) => setTimeout(r, 20));
+    await expectNoA11yViolations(container);
+  });
+  it("/docs/:slug", async () => {
+    const { container } = mount("/docs/core-switch");
+    await screen.findByRole("heading", { level: 1, name: "Docs" });
+    await new Promise((r) => setTimeout(r, 50));
+    await expectNoA11yViolations(container);
+  });
+  it("/settings", async () => {
+    const { container } = mount("/settings");
+    await screen.findByRole("heading", { level: 1, name: "Settings" });
+    await new Promise((r) => setTimeout(r, 20));
+    await expectNoA11yViolations(container);
+  });
+  it("/share/:key/canvas/:id", async () => {
+    const { container } = mount("/share/abc/canvas/1", { authenticated: false, username: null, share: true });
+    await screen.findByRole("heading", { level: 1 });
+    await new Promise((r) => setTimeout(r, 50));
+    await expectNoA11yViolations(container);
+  });
+  it("NotFound", async () => {
+    const { container } = mount("/nope");
+    await screen.findByRole("heading", { level: 1, name: "Not found" });
+    await expectNoA11yViolations(container);
+  });
+  it("command palette", async () => {
+    const { container } = mount("/canvas");
+    await screen.findByText("Home lab");
+    fireEvent.keyDown(document.body, { key: "k", ctrlKey: true });
+    await screen.findByRole("dialog", { name: "Command palette" });
+    await expectNoA11yViolations(container);
+  });
+});
+
+describe("command palette keyboard", () => {
+  it("traps Tab, closes on Escape and returns focus to the trigger", async () => {
+    mount("/canvas");
+    await screen.findByText("Home lab");
+    const trigger = screen.getByRole("button", { name: "Command palette" });
+    trigger.focus();
+    fireEvent.click(trigger);
+    const input = await screen.findByRole("combobox", { name: "Search commands" });
+    fireEvent.keyDown(input, { key: "Tab" });
+    expect(document.activeElement).toBe(input);
+    fireEvent.keyDown(input, { key: "Escape" });
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(document.activeElement).toBe(trigger);
+  });
+});
