@@ -1,0 +1,85 @@
+import type { CanvasDetail, Layout } from "../api/types";
+import type { DeviceFlowNode, LinkFlowEdge, ZoneFlowNode } from "./flowTypes";
+
+export function toFlow(detail: CanvasDetail): {
+  nodes: (ZoneFlowNode | DeviceFlowNode)[];
+  edges: LinkFlowEdge[];
+} {
+  const zoneById = new Map(detail.zones.map((z) => [z.id, z]));
+
+  const zones: ZoneFlowNode[] = detail.zones.map((z) => ({
+    id: `z-${z.id}`,
+    type: "zone",
+    position: { x: z.x, y: z.y },
+    style: { width: z.width, height: z.height },
+    zIndex: -1,
+    selectable: true,
+    draggable: true,
+    data: { name: z.name, kind: z.kind, vlanId: z.vlan_id, color: z.color },
+  }));
+
+  const devices: DeviceFlowNode[] = detail.nodes.map((n) => {
+    const zone = n.zone_id != null ? zoneById.get(n.zone_id) : undefined;
+    const node: DeviceFlowNode = {
+      id: `n-${n.id}`,
+      type: "device",
+      position: zone ? { x: n.x - zone.x, y: n.y - zone.y } : { x: n.x, y: n.y },
+      data: {
+        type: n.type,
+        label: n.label,
+        ip: n.ip,
+        hostname: n.hostname,
+        apiId: n.id,
+      },
+    };
+    if (zone) node.parentId = `z-${zone.id}`;
+    return node;
+  });
+
+  const nodeIds = new Set(detail.nodes.map((n) => n.id));
+  const edges: LinkFlowEdge[] = detail.links
+    .filter((l) => nodeIds.has(l.source_id) && nodeIds.has(l.target_id))
+    .map((l) => ({
+      id: `l-${l.id}`,
+      source: `n-${l.source_id}`,
+      target: `n-${l.target_id}`,
+      type: "link",
+      data: { kind: l.kind, label: l.label, vlanId: l.vlan_id, speedMbps: l.speed_mbps },
+    }));
+
+  return { nodes: [...zones, ...devices], edges };
+}
+
+type PositionedNode = ZoneFlowNode | DeviceFlowNode;
+
+export function fromFlowPositions(nodes: PositionedNode[]): {
+  nodes: Layout["nodes"];
+  zones: Layout["zones"];
+} {
+  const zonePos = new Map<string, { x: number; y: number }>();
+  for (const n of nodes) if (n.type === "zone") zonePos.set(n.id, n.position);
+
+  const outNodes: Layout["nodes"] = [];
+  const outZones: Layout["zones"] = [];
+  for (const n of nodes) {
+    if (n.type === "zone") {
+      const w = Number(n.measured?.width ?? n.width ?? n.style?.width ?? 0);
+      const h = Number(n.measured?.height ?? n.height ?? n.style?.height ?? 0);
+      outZones.push({
+        id: Number(n.id.slice(2)),
+        x: Math.round(n.position.x),
+        y: Math.round(n.position.y),
+        width: Math.round(w),
+        height: Math.round(h),
+      });
+    } else {
+      const parent = n.parentId ? zonePos.get(n.parentId) : undefined;
+      outNodes.push({
+        id: Number(n.id.slice(2)),
+        x: Math.round(n.position.x + (parent?.x ?? 0)),
+        y: Math.round(n.position.y + (parent?.y ?? 0)),
+      });
+    }
+  }
+  return { nodes: outNodes, zones: outZones };
+}

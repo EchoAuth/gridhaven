@@ -8,7 +8,7 @@ Each milestone is one coding session and leaves `main` green (lint + tests + bui
 - [x] 3. REST API for canvases, nodes, links, zones: CRUD + layout save/restore, OpenAPI tags, pytest coverage
 - [x] 4. Frontend foundation: design tokens (dark/light CSS variables, accent, type pairing, tabular numerals, 4/8 rhythm), app shell (sidebar, top bar, routing), typed API client, theme toggle
 - [x] 5a. Icon set and static faceplates: original SVG icons for 9 node types and 4 link styles, `Faceplate` card, `/dev/faceplates` gallery
-- [ ] 5b. Custom @xyflow node and edge components using `Faceplate`
+- [~] 5b. Custom @xyflow node and edge components using `Faceplate`
 - [ ] 6. Canvas screen: render canvas from API, drag, connect, zone/VLAN groups, minimap, autosave of layout on explicit save, multiple canvases switcher
 - [ ] 7. Node and link editor: side panel forms (create/edit/delete), validation, empty/loading/error states
 - [ ] 8. Canvas search, keyboard shortcuts (/ , n, g c) and command palette

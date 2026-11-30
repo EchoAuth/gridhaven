@@ -1,0 +1,30 @@
+import type { Edge, Node } from "@xyflow/react";
+import type { LinkKind, NodeType, ZoneKind } from "../api/types";
+import type { FaceplateStatus } from "./Faceplate";
+
+export interface DeviceNodeData extends Record<string, unknown> {
+  type: NodeType;
+  label: string;
+  ip: string;
+  hostname: string;
+  status?: FaceplateStatus;
+  apiId: number;
+}
+
+export interface ZoneNodeData extends Record<string, unknown> {
+  name: string;
+  kind: ZoneKind;
+  vlanId: number | null;
+  color: string;
+}
+
+export interface LinkEdgeData extends Record<string, unknown> {
+  kind: LinkKind;
+  label: string;
+  vlanId: number | null;
+  speedMbps: number | null;
+}
+
+export type DeviceFlowNode = Node<DeviceNodeData, "device">;
+export type ZoneFlowNode = Node<ZoneNodeData, "zone">;
+export type LinkFlowEdge = Edge<LinkEdgeData, "link">;
