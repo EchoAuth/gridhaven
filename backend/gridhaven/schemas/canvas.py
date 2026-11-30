@@ -256,9 +256,12 @@ class CanvasDetail(CanvasRead):
 
 
 class LayoutNode(BaseModel):
+    """zone_id: omitted = unchanged, null = remove from zone."""
+
     id: int
     x: float
     y: float
+    zone_id: int | None = None
 
 
 class LayoutZone(BaseModel):

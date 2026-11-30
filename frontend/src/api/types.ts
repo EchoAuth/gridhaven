@@ -88,7 +88,7 @@ export interface CanvasDetail extends Canvas {
 
 export interface Layout {
   viewport: Viewport;
-  nodes: { id: number; x: number; y: number }[];
+  nodes: { id: number; x: number; y: number; zone_id?: number | null }[];
   zones: { id: number; x: number; y: number; width: number; height: number }[];
 }
 

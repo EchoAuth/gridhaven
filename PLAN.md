@@ -10,7 +10,7 @@ Each milestone is one coding session and leaves `main` green (lint + tests + bui
 - [x] 5a. Icon set and static faceplates: original SVG icons for 9 node types and 4 link styles, `Faceplate` card, `/dev/faceplates` gallery
 - [x] 5b. Custom @xyflow node and edge components using `Faceplate`
 - [x] 6a. Canvas screen: `/canvas/:id` renders canvas from API, drag nodes/zones, minimap, explicit Save layout with dirty indicator, canvas list rows open the canvas
-- [ ] 6b. Canvas interactions: connect handles create links via API, dropping a node into/out of a zone updates `zone_id`, canvas switcher in top bar
+- [~] 6b. Canvas interactions: connect handles create links via API, dropping a node into/out of a zone updates `zone_id`, canvas switcher in top bar
 - [ ] 7. Node and link editor: side panel forms (create/edit/delete), validation, empty/loading/error states
 - [ ] 8. Canvas search, keyboard shortcuts (/ , n, g c) and command palette
 - [ ] 9. Canvas export PNG/SVG and JSON layout export/import

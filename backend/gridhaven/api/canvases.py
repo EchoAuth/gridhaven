@@ -112,7 +112,10 @@ def _layout(canvas: Canvas) -> Layout:
     return Layout.model_validate(
         {
             "viewport": canvas.viewport_json,
-            "nodes": [{"id": n.id, "x": n.x, "y": n.y} for n in _sorted(canvas.nodes)],
+            "nodes": [
+                {"id": n.id, "x": n.x, "y": n.y, "zone_id": n.zone_id}
+                for n in _sorted(canvas.nodes)
+            ],
             "zones": [
                 {"id": z.id, "x": z.x, "y": z.y, "width": z.width, "height": z.height}
                 for z in _sorted(canvas.zones)
@@ -132,7 +135,10 @@ def put_layout(canvas_id: int, body: Layout, session: SessionDep) -> Layout:
     nodes = {n.id: n for n in canvas.nodes}
     zones = {z.id: z for z in canvas.zones}
     bad_nodes = sorted({n.id for n in body.nodes} - nodes.keys())
-    bad_zones = sorted({z.id for z in body.zones} - zones.keys())
+    bad_zones = sorted(
+        ({z.id for z in body.zones} | {n.zone_id for n in body.nodes if n.zone_id is not None})
+        - zones.keys()
+    )
     if bad_nodes or bad_zones:
         parts = []
         if bad_nodes:
@@ -142,7 +148,10 @@ def put_layout(canvas_id: int, body: Layout, session: SessionDep) -> Layout:
         raise unprocessable("; ".join(parts))
     canvas.viewport_json = body.viewport.model_dump()
     for item in body.nodes:
-        nodes[item.id].x, nodes[item.id].y = item.x, item.y
+        node = nodes[item.id]
+        node.x, node.y = item.x, item.y
+        if "zone_id" in item.model_fields_set:
+            node.zone_id = item.zone_id
     for z in body.zones:
         zone = zones[z.id]
         zone.x, zone.y, zone.width, zone.height = z.x, z.y, z.width, z.height

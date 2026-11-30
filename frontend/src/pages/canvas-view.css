@@ -103,7 +103,11 @@
   border: 1px solid var(--line);
   border-radius: var(--r-md);
   overflow: hidden;
-  --xy-minimap-mask-background-color-props: color-mix(in oklab, var(--g-sunk) 70%, transparent);
+  --xy-minimap-mask-background-color-props: color-mix(
+    in oklab,
+    var(--g-sunk) 70%,
+    transparent
+  );
 }
 
 .canvas-view .react-flow__minimap-mask {
@@ -127,4 +131,86 @@
   .canvas-bar__name {
     max-width: 12ch;
   }
+}
+
+/* canvas switcher */
+.canvas-switcher {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.canvas-switcher__field {
+  position: relative;
+  display: none;
+}
+
+.canvas-switcher__field::after {
+  content: "";
+  position: absolute;
+  right: var(--s-3);
+  top: 50%;
+  width: 6px;
+  height: 6px;
+  border-right: 1.5px solid var(--muted);
+  border-bottom: 1.5px solid var(--muted);
+  transform: translateY(-70%) rotate(45deg);
+  pointer-events: none;
+}
+
+.canvas-switcher__select {
+  appearance: none;
+  height: 32px;
+  max-width: 28ch;
+  padding: 0 calc(var(--s-3) * 2 + 6px) 0 var(--s-3);
+  font: inherit;
+  font-size: var(--t-small);
+  color: var(--ink);
+  background: var(--g-alt);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  cursor: pointer;
+  text-overflow: ellipsis;
+}
+
+.canvas-switcher__select:hover:not(:disabled) {
+  background: var(--g-sunk);
+}
+
+.canvas-switcher__select:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+@media (min-width: 640px) {
+  .canvas-switcher[data-select] .canvas-bar__name {
+    display: none;
+  }
+  .canvas-switcher__field {
+    display: block;
+  }
+}
+
+/* connect and drop affordances */
+.canvas-view .flow-handle.react-flow__handle {
+  transition:
+    width 120ms,
+    height 120ms,
+    background-color 120ms,
+    border-color 120ms;
+}
+.canvas-view .flow-handle.react-flow__handle:hover,
+.canvas-view .flow-handle.react-flow__handle.connectingto.valid {
+  width: 10px;
+  height: 10px;
+  background: var(--action);
+  border-color: var(--action);
+}
+.canvas-view .flow-handle.react-flow__handle.connectingto:not(.valid) {
+  border-color: var(--line);
+  background: var(--g-alt);
+}
+.canvas-view .react-flow__node-zone[data-drop-target] .flow-zone {
+  outline: 1px solid var(--action);
+  outline-offset: -1px;
 }

@@ -111,11 +111,11 @@ def test_layout_round_trip(client: TestClient) -> None:
     n = client.post(f"/api/canvases/{cid}/nodes", json={"type": "vm", "label": "a"}).json()
     default = client.get(f"/api/canvases/{cid}/layout").json()
     assert default["viewport"] == {"x": 0, "y": 0, "zoom": 1}
-    assert default["nodes"] == [{"id": n["id"], "x": 0, "y": 0}]
+    assert default["nodes"] == [{"id": n["id"], "x": 0, "y": 0, "zone_id": None}]
 
     layout = {
         "viewport": {"x": -120.5, "y": 30, "zoom": 1.75},
-        "nodes": [{"id": n["id"], "x": 11.5, "y": 22.25}],
+        "nodes": [{"id": n["id"], "x": 11.5, "y": 22.25, "zone_id": None}],
         "zones": [{"id": z["id"], "x": 5, "y": 6, "width": 700, "height": 450}],
     }
     res = client.put(f"/api/canvases/{cid}/layout", json=layout)
@@ -161,6 +161,54 @@ def test_layout_foreign_ids_are_atomic(client: TestClient) -> None:
     assert client.put(f"/api/canvases/{cid}/layout", json=body).status_code == 422
     assert client.get(f"/api/canvases/{cid}/layout").json() == before
     assert client.put("/api/canvases/9999/layout", json=before).status_code == 404
+
+
+def _zone_fixture(client: TestClient) -> tuple[int, int, int]:
+    cid = make_canvas(client)["id"]
+    z = client.post(f"/api/canvases/{cid}/zones", json={"name": "z"}).json()
+    n = client.post(f"/api/canvases/{cid}/nodes", json={"type": "vm", "label": "a"}).json()
+    return cid, z["id"], n["id"]
+
+
+def _put(client: TestClient, cid: int, node: dict):  # type: ignore[no-untyped-def]
+    body = {"viewport": {"x": 0, "y": 0, "zoom": 1}, "nodes": [node]}
+    return client.put(f"/api/canvases/{cid}/layout", json=body)
+
+
+def test_layout_zone_id_moves_node_into_zone(client: TestClient) -> None:
+    cid, zid, nid = _zone_fixture(client)
+    res = _put(client, cid, {"id": nid, "x": 1, "y": 2, "zone_id": zid})
+    assert res.status_code == 200
+    assert res.json()["nodes"] == [{"id": nid, "x": 1, "y": 2, "zone_id": zid}]
+    assert client.get(f"/api/canvases/{cid}/layout").json()["nodes"][0]["zone_id"] == zid
+    assert client.get(f"/api/nodes/{nid}").json()["zone_id"] == zid
+
+
+def test_layout_explicit_null_clears_zone(client: TestClient) -> None:
+    cid, zid, nid = _zone_fixture(client)
+    _put(client, cid, {"id": nid, "x": 0, "y": 0, "zone_id": zid})
+    res = _put(client, cid, {"id": nid, "x": 0, "y": 0, "zone_id": None})
+    assert res.status_code == 200
+    assert client.get(f"/api/nodes/{nid}").json()["zone_id"] is None
+
+
+def test_layout_omitted_zone_id_unchanged(client: TestClient) -> None:
+    cid, zid, nid = _zone_fixture(client)
+    _put(client, cid, {"id": nid, "x": 0, "y": 0, "zone_id": zid})
+    res = _put(client, cid, {"id": nid, "x": 5, "y": 5})
+    assert res.status_code == 200
+    assert client.get(f"/api/nodes/{nid}").json()["zone_id"] == zid
+
+
+def test_layout_foreign_zone_rejected(client: TestClient) -> None:
+    cid, _, nid = _zone_fixture(client)
+    other = make_canvas(client, "Other")["id"]
+    foreign = client.post(f"/api/canvases/{other}/zones", json={"name": "f"}).json()["id"]
+    before = client.get(f"/api/canvases/{cid}/layout").json()
+    res = _put(client, cid, {"id": nid, "x": 9, "y": 9, "zone_id": foreign})
+    assert res.status_code == 422
+    assert f"unknown zone ids for this canvas: [{foreign}]" in str(res.json())
+    assert client.get(f"/api/canvases/{cid}/layout").json() == before
 
 
 def test_seeded_canvas_detail(client: TestClient) -> None:

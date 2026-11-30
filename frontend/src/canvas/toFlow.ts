@@ -1,5 +1,20 @@
-import type { CanvasDetail, Layout } from "../api/types";
+import type { CanvasDetail, Layout, Link } from "../api/types";
 import type { DeviceFlowNode, LinkFlowEdge, ZoneFlowNode } from "./flowTypes";
+
+export function linkToEdge(l: Link): LinkFlowEdge {
+  return {
+    id: `l-${l.id}`,
+    source: `n-${l.source_id}`,
+    target: `n-${l.target_id}`,
+    type: "link",
+    data: {
+      kind: l.kind,
+      label: l.label,
+      vlanId: l.vlan_id,
+      speedMbps: l.speed_mbps,
+    },
+  };
+}
 
 export function toFlow(detail: CanvasDetail): {
   nodes: (ZoneFlowNode | DeviceFlowNode)[];
@@ -23,7 +38,9 @@ export function toFlow(detail: CanvasDetail): {
     const node: DeviceFlowNode = {
       id: `n-${n.id}`,
       type: "device",
-      position: zone ? { x: n.x - zone.x, y: n.y - zone.y } : { x: n.x, y: n.y },
+      position: zone
+        ? { x: n.x - zone.x, y: n.y - zone.y }
+        : { x: n.x, y: n.y },
       data: {
         type: n.type,
         label: n.label,
@@ -39,13 +56,7 @@ export function toFlow(detail: CanvasDetail): {
   const nodeIds = new Set(detail.nodes.map((n) => n.id));
   const edges: LinkFlowEdge[] = detail.links
     .filter((l) => nodeIds.has(l.source_id) && nodeIds.has(l.target_id))
-    .map((l) => ({
-      id: `l-${l.id}`,
-      source: `n-${l.source_id}`,
-      target: `n-${l.target_id}`,
-      type: "link",
-      data: { kind: l.kind, label: l.label, vlanId: l.vlan_id, speedMbps: l.speed_mbps },
-    }));
+    .map(linkToEdge);
 
   return { nodes: [...zones, ...devices], edges };
 }
@@ -78,6 +89,7 @@ export function fromFlowPositions(nodes: PositionedNode[]): {
         id: Number(n.id.slice(2)),
         x: Math.round(n.position.x + (parent?.x ?? 0)),
         y: Math.round(n.position.y + (parent?.y ?? 0)),
+        zone_id: parent && n.parentId ? Number(n.parentId.slice(2)) : null,
       });
     }
   }

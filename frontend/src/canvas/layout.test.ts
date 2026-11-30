@@ -20,8 +20,21 @@ const device: DeviceFlowNode = {
 describe("buildLayout", () => {
   it("turns zone-relative devices into absolute positions", () => {
     const l = buildLayout([zone, device], { x: 0, y: 0, zoom: 1 });
-    expect(l.nodes).toEqual([{ id: 7, x: 110, y: 220 }]);
-    expect(l.zones).toEqual([{ id: 3, x: 100, y: 200, width: 300, height: 200 }]);
+    expect(l.nodes).toEqual([{ id: 7, x: 110, y: 220, zone_id: 3 }]);
+    expect(l.zones).toEqual([
+      { id: 3, x: 100, y: 200, width: 300, height: 200 },
+    ]);
+  });
+
+  it("emits zone_id null for a device outside any zone", () => {
+    const free: DeviceFlowNode = {
+      ...device,
+      parentId: undefined,
+      position: { x: 1, y: 2 },
+    };
+    expect(buildLayout([zone, free], { x: 0, y: 0, zoom: 1 }).nodes).toEqual([
+      { id: 7, x: 1, y: 2, zone_id: null },
+    ]);
   });
 
   it("rounds zoom to 2 decimals and x/y to integers", () => {
