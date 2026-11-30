@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "../api/client";
 import type { CheckState, CheckStateEvent } from "../api/types";
 
@@ -11,14 +11,21 @@ const DEBOUNCE_MS = 250;
  * refetched (debounced) when a check_state event arrives over SSE.
  * `ownsNode` narrows which events trigger a refetch; omitted means all.
  */
-export function useLiveStatus(canvasId: number, ownsNode?: (nodeId: number) => boolean) {
+export function useLiveStatus(
+  canvasId: number,
+  ownsNode?: (nodeId: number) => boolean,
+  onCheckState?: (ev: CheckStateEvent) => void,
+) {
   const [statuses, setStatuses] = useState<Map<number, CheckState>>(() => new Map());
   const [connection, setConnection] = useState<Connection>("connecting");
   const ownsRef = useRef(ownsNode);
+  const onEventRef = useRef(onCheckState);
+  const refreshRef = useRef<() => void>(() => {});
   const knownRef = useRef<Map<number, CheckState>>(statuses);
 
   useEffect(() => {
     ownsRef.current = ownsNode;
+    onEventRef.current = onCheckState;
   });
 
   useEffect(() => {
@@ -42,6 +49,7 @@ export function useLiveStatus(canvasId: number, ownsNode?: (nodeId: number) => b
         });
     };
 
+    refreshRef.current = refresh;
     refresh();
 
     if (typeof EventSource === "undefined") return;
@@ -62,6 +70,7 @@ export function useLiveStatus(canvasId: number, ownsNode?: (nodeId: number) => b
       } catch {
         return;
       }
+      onEventRef.current?.(ev);
       if (!knownRef.current.has(ev.node_id) && ownsRef.current && !ownsRef.current(ev.node_id)) return;
       window.clearTimeout(timer);
       timer = window.setTimeout(refresh, DEBOUNCE_MS);
@@ -74,5 +83,7 @@ export function useLiveStatus(canvasId: number, ownsNode?: (nodeId: number) => b
     };
   }, [canvasId]);
 
-  return { statuses, connection };
+  const refreshStatus = useCallback(() => refreshRef.current(), []);
+
+  return { statuses, connection, refreshStatus };
 }

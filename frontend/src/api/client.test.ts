@@ -57,3 +57,12 @@ describe("request", () => {
     expect(fetchMock.mock.calls[1][0]).toBe("/api/links/4");
   });
 });
+
+describe("api.checks", () => {
+  it("requests results with a limit", async () => {
+    const f = respond(200, []);
+    vi.stubGlobal("fetch", f);
+    await api.checks.results(5, 20);
+    expect(f.mock.calls[0][0]).toBe("/api/checks/5/results?limit=20");
+  });
+});

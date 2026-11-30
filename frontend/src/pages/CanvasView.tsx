@@ -35,6 +35,7 @@ import type {
 import EditorPanel from "../canvas/EditorPanel";
 import LinkForm from "../canvas/LinkForm";
 import NodeForm from "../canvas/NodeForm";
+import ChecksSection from "../checks/ChecksSection";
 import { buildLayout } from "../canvas/layout";
 import { edgeTypes, nodeTypes } from "../canvas/registry";
 import { linkToEdge, nodeToFlow, toFlow } from "../canvas/toFlow";
@@ -146,8 +147,17 @@ function Editor({
     recordsRef.current = records;
   }, [records]);
   const ownsNode = useCallback((id: number) => recordsRef.current.has(id), []);
-  const { statuses, connection } = useLiveStatus(detail.id, ownsNode);
   const [panel, setPanel] = useState<PanelState>(CLOSED);
+  const panelRef = useRef(panel);
+  useEffect(() => {
+    panelRef.current = panel;
+  }, [panel]);
+  const [checksTick, setChecksTick] = useState(0);
+  const onCheckState = useCallback((ev: { node_id: number }) => {
+    const p = panelRef.current;
+    if (p.mode === "node" && p.id === ev.node_id) setChecksTick((n) => n + 1);
+  }, []);
+  const { statuses, connection, refreshStatus } = useLiveStatus(detail.id, ownsNode, onCheckState);
   const panelDirtyRef = useRef(false);
   const onPanelDirty = useCallback((d: boolean) => {
     panelDirtyRef.current = d;
@@ -624,6 +634,7 @@ function Editor({
       {panel.mode === "node" && (
         <EditorPanel title="Device" onClose={closePanel}>
           {records.get(panel.id) ? (
+            <>
             <NodeForm
               key={panel.id}
               canvasId={detail.id}
@@ -646,6 +657,14 @@ function Editor({
               onCancel={closePanel}
               onDirtyChange={onPanelDirty}
             />
+            <ChecksSection
+              key={`checks-${panel.id}`}
+              nodeId={panel.id}
+              defaultTarget={records.get(panel.id)?.ip || records.get(panel.id)?.hostname || ""}
+              refreshToken={checksTick}
+              onChanged={refreshStatus}
+            />
+            </>
           ) : (
             <Gone what="device" onClose={closePanel} />
           )}

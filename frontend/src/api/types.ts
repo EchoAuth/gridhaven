@@ -161,3 +161,43 @@ export interface CheckStateEvent {
   previous: CheckState;
   at: string;
 }
+
+export type CheckKind = "icmp" | "tcp" | "http";
+
+export interface Check {
+  id: number;
+  node_id: number;
+  kind: CheckKind;
+  target: string;
+  port: number | null;
+  expect_status: number | null;
+  keyword: string | null;
+  interval_s: number;
+  timeout_s: number;
+  enabled: boolean;
+  last_state: CheckState;
+  last_change_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface CheckCreate {
+  kind: CheckKind;
+  target: string;
+  port?: number | null;
+  expect_status?: number | null;
+  keyword?: string | null;
+  interval_s?: number;
+  timeout_s?: number;
+  enabled?: boolean;
+}
+export type CheckUpdate = Partial<CheckCreate>;
+
+export interface CheckResult {
+  id: number;
+  check_id: number;
+  at: string;
+  state: CheckState;
+  latency_ms: number | null;
+  detail: string;
+}

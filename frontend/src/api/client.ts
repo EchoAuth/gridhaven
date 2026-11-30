@@ -3,6 +3,10 @@ import type {
   CanvasCreate,
   CanvasDetail,
   CanvasUpdate,
+  Check,
+  CheckCreate,
+  CheckResult,
+  CheckUpdate,
   Layout,
   LayoutFile,
   Link,
@@ -111,4 +115,14 @@ export const api = {
   zones: children<Zone, ZoneCreate, ZoneUpdate>("zones"),
   nodes: children<Node, NodeCreate, NodeUpdate>("nodes"),
   links: children<Link, LinkCreate, LinkUpdate>("links"),
+  checks: {
+    list: (nodeId: number) => request<Check[]>("GET", `/nodes/${nodeId}/checks`),
+    create: (nodeId: number, b: CheckCreate) =>
+      request<Check>("POST", `/nodes/${nodeId}/checks`, b),
+    update: (id: number, b: CheckUpdate) => request<Check>("PATCH", `/checks/${id}`, b),
+    remove: (id: number) => request<void>("DELETE", `/checks/${id}`),
+    run: (id: number) => request<CheckResult>("POST", `/checks/${id}/run`),
+    results: (id: number, limit = 50) =>
+      request<CheckResult[]>("GET", `/checks/${id}/results?limit=${limit}`),
+  },
 };
