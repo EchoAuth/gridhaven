@@ -4,6 +4,7 @@ import CanvasView from "./pages/CanvasView";
 import CanvasHome from "./pages/CanvasHome";
 import Discovery from "./pages/Discovery";
 import DevFaceplates from "./pages/DevFaceplates";
+import Docs from "./pages/Docs";
 import Import from "./pages/Import";
 import DevFlow from "./pages/DevFlow";
 import NotFound from "./pages/NotFound";
@@ -19,15 +20,8 @@ export const routes: RouteObject[] = [
       { path: "canvas/:id", element: <CanvasView /> },
       { path: "discovery", element: <Discovery /> },
       { path: "import", element: <Import /> },
-      {
-        path: "docs",
-        element: (
-          <Placeholder
-            title="Docs"
-            text="Generated network documentation from your canvas arrives in milestone 23."
-          />
-        ),
-      },
+      { path: "docs", element: <Docs /> },
+      { path: "docs/:slug", element: <Docs /> },
       {
         path: "settings",
         element: (

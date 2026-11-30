@@ -24,7 +24,8 @@ Each milestone is one coding session and leaves `main` green (lint + tests + bui
 - [x] 15a. Proxmox VE import backend: `POST /api/discovery/proxmox` with read-only API token (never stored or echoed), PVE nodes/VMs/LXCs into the review queue as `source=proxmox`, accept creates `virtual` links to the parent host, pytest with mocked PVE API
 - [x] 15b. Proxmox VE import UI: "Import from Proxmox" form on the Discovery screen (URL, token id, secret, verify TLS), result summary, review queue shows source/kind/parent, palette entry
 - [x] 16. Documentation backend: pages per device and free-form, revisions, `[[wiki links]]` with backlinks, FTS5 search API
-- [ ] 17. Documentation UI: page list, markdown editor with explicit save and unsaved-changes guard, preview, history diff/restore, search
+- [~] 17a. Documentation UI core: `/docs` page list, create/delete, `/docs/:slug` markdown editor with explicit save, 409 conflict handling, unsaved-changes guard, preview with `[[wiki links]]`, links/backlinks
+- [ ] 17b. Documentation history and search: revision list, line diff vs current, restore; full-text search box with snippets; palette entries; "Docs" button in the node panel opening or creating the device page
 - [ ] 18. Auth: single admin (argon2), first-run setup, session cookie, API tokens, read-only share link with key, route protection in UI
 - [ ] 19. Settings screen: API tokens management, share link, app info, Cloudflare tunnel state from cloudflared metrics (never shows token)
 - [ ] 20. Docker: multi-stage Dockerfile (frontend build served by backend), non-root, healthcheck, compose with `app` + `data` volume + `cloudflared` under profile `tunnel`, multi-arch build and GHCR publish on tag

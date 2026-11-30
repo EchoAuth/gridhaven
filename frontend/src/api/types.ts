@@ -337,3 +337,39 @@ export interface ImportReport {
   links: ImportLink[];
   warnings: string[];
 }
+
+export interface PageSummary {
+  id: number;
+  slug: string;
+  title: string;
+  node_id: number | null;
+  updated_at: string;
+  rev: number;
+}
+
+export interface PageLink {
+  slug: string;
+  title: string | null;
+  exists: boolean;
+}
+
+export interface PageRead extends PageSummary {
+  body_md: string;
+  created_at: string;
+  links: PageLink[];
+  backlinks: PageSummary[];
+}
+
+export interface PageCreate {
+  title: string;
+  body_md?: string;
+  slug?: string;
+  node_id?: number | null;
+}
+
+export interface PageUpdate {
+  title: string;
+  body_md: string;
+  slug?: string;
+  base_rev: number;
+}

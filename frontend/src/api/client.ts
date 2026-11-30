@@ -26,6 +26,10 @@ import type {
   Meta,
   Node,
   NodeCreate,
+  PageCreate,
+  PageRead,
+  PageSummary,
+  PageUpdate,
   NodeStatus,
   NodeUpdate,
   Zone,
@@ -142,6 +146,15 @@ export const api = {
     status: (id: number) => request<NodeStatus[]>("GET", `/canvases/${id}/status`),
     getLayout: (id: number) => request<Layout>("GET", `/canvases/${id}/layout`),
     putLayout: (id: number, b: Layout) => request<Layout>("PUT", `/canvases/${id}/layout`, b),
+  },
+  pages: {
+    list: (q?: string) =>
+      request<PageSummary[]>("GET", `/pages${q ? `?q=${encodeURIComponent(q)}` : ""}`),
+    create: (b: PageCreate) => request<PageRead>("POST", "/pages", b),
+    getBySlug: (slug: string) =>
+      request<PageRead>("GET", `/pages/by-slug/${encodeURIComponent(slug)}`),
+    update: (id: number, b: PageUpdate) => request<PageRead>("PUT", `/pages/${id}`, b),
+    remove: (id: number) => request<void>("DELETE", `/pages/${id}`),
   },
   zones: children<Zone, ZoneCreate, ZoneUpdate>("zones"),
   nodes: children<Node, NodeCreate, NodeUpdate>("nodes"),
