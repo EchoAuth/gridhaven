@@ -15,7 +15,7 @@ Each milestone is one coding session and leaves `main` green (lint + tests + bui
 - [x] 8. Canvas search, keyboard shortcuts (/ , n, g c) and command palette
 - [x] 9. Canvas export PNG/SVG and JSON layout export/import
 - [x] 10. Status check engine: ICMP ping, TCP port, HTTP(S) status/keyword checks, async scheduler with per-check interval, results history with retention
-- [~] 11a. Live status: SSE endpoint `/api/events` for check state changes, live node status badges on the canvas, connection indicator
+- [x] 11a. Live status: SSE endpoint `/api/events` for check state changes, live node status badges on the canvas, connection indicator
 - [ ] 11b. Checks in node panel: list/add/edit/delete checks, run now, history sparkline and results table
 - [ ] 12. Discovery scanner backend: subnet scan via nmap when present, pure-Python fallback, scan jobs API, review queue (accept/ignore)
 - [ ] 13. Discovery UI: start scan, progress, review queue screen, accept onto chosen canvas
