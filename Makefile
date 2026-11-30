@@ -1,4 +1,4 @@
-.PHONY: install lint test build dev-backend dev-frontend migrate seed
+.PHONY: install lint test build dev-backend dev-frontend migrate seed docker-build docker-up
 
 install:
 	cd backend && pip install -e '.[dev]'
@@ -26,3 +26,9 @@ migrate:
 
 seed:
 	cd backend && gridhaven seed-demo
+
+docker-build:
+	docker build -t gridhaven:dev .
+
+docker-up:
+	docker compose up -d --build

@@ -1,0 +1,12 @@
+**/node_modules
+frontend/dist
+**/__pycache__
+**/.pytest_cache
+**/.ruff_cache
+**/*.egg-info
+backend/data
+data
+.env
+.git
+graphify-out
+.taste-skill

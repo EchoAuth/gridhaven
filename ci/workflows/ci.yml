@@ -39,3 +39,20 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+
+  docker:
+    runs-on: ubuntu-latest
+    needs: [backend, frontend]
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t gridhaven:ci .
+      - name: Start container and poll health
+        run: |
+          docker run -d --name gh-ci -p 8080:8080 \
+            -e GRIDHAVEN_SECRET_KEY=ci -e GRIDHAVEN_SEED_DEMO=true gridhaven:ci
+          for i in $(seq 1 30); do
+            if curl -fsS localhost:8080/api/health; then exit 0; fi
+            sleep 1
+          done
+          docker logs gh-ci
+          exit 1
