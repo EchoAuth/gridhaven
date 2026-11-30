@@ -12,7 +12,7 @@ Each milestone is one coding session and leaves `main` green (lint + tests + bui
 - [x] 6a. Canvas screen: `/canvas/:id` renders canvas from API, drag nodes/zones, minimap, explicit Save layout with dirty indicator, canvas list rows open the canvas
 - [x] 6b. Canvas interactions: connect handles create links via API, dropping a node into/out of a zone updates `zone_id`, canvas switcher in top bar
 - [x] 7. Node and link editor: side panel forms (create/edit/delete), validation, empty/loading/error states
-- [~] 8. Canvas search, keyboard shortcuts (/ , n, g c) and command palette
+- [x] 8. Canvas search, keyboard shortcuts (/ , n, g c) and command palette
 - [ ] 9. Canvas export PNG/SVG and JSON layout export/import
 - [ ] 10. Status check engine: ICMP ping, TCP port, HTTP(S) status/keyword checks, async scheduler with per-check interval, results history with retention
 - [ ] 11. Live status in UI: SSE endpoint for state changes, node status badges, check history sparkline/table in node panel
