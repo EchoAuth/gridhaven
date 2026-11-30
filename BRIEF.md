@@ -73,3 +73,27 @@ The canvas is the product; it must look clearly better than the Homelable docs s
   level-of-detail (zoomed out shows icon and status only, zoomed in shows ports, IP, services),
   status halo and animated link flow only when `prefers-reduced-motion` allows, node detail drawer,
   smooth focus-on-search, background grid/dots/lines as a theme choice.
+
+## Canvas layout (hard requirement, from review of the first build)
+The first build looked cluttered: nodes overlapped, links ran through zones and each other, edge
+labels stacked on top of one another, there was no visible hierarchy. Target: a calm top-down
+topology like a clean tree diagram.
+- **Default layout is hierarchical top to bottom** (internet/gateway at the top, then switch, then
+  hosts, then VMs/containers/services), computed with elkjs or dagre. Generous spacing: at least
+  80 px between ranks and 48 px between siblings. **No two nodes ever overlap**; the validator checks
+  bounding boxes of the rendered demo canvas and fails on any overlap or on any node outside its zone.
+- Links leave from the bottom handle of the parent and enter the top handle of the child, smooth
+  bezier or orthogonal with rounded corners, uniform thin stroke, no arrowheads by default.
+  Links never cross a node. Parallel links are offset. **Edge labels are hidden by default** and show
+  on hover/selection or when the label toggle is on; they never overlap a node or another label.
+- Handles (ports) are invisible until hover or while connecting, not a dot on every side.
+- **Colour by node type**, one hue per type (router/gateway neutral, switch green, hypervisor orange,
+  VM/container blue, service violet, NAS teal, IoT amber), applied as a 1.5 px outline and tinted icon,
+  consistent across themes. Pill/rounded card, name in 600 weight, IP in monospace beneath, a
+  single small status dot top right that never covers text. Optional service rows (SSH 22,
+  Proxmox 8006) appear inside the card of hosts, as chips.
+- Zones are soft tinted rounded containers sized to their children with 24 px padding, label top left,
+  and do not overlap each other. Never a dashed blue rectangle crossing other nodes.
+- "Auto layout" button and key `l` re-run the layout (undoable); first load of any canvas without saved
+  positions runs it automatically. The demo seed must render as a clean tree with no manual positions.
+- Minimap and zoom controls stay small, bottom right, themed. Fit-to-view on load with padding.

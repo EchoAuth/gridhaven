@@ -5,6 +5,25 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="white" />
     <title>Gridhaven</title>
+    <script>
+      // Theme boot: apply the cached theme before any stylesheet paints (no flash).
+      try {
+        var c = localStorage.getItem("gridhaven.theme") || "system";
+        var css = localStorage.getItem("gridhaven.theme.css");
+        var m = css && /^\/\*([a-z-]+):(dark|light)\*\//.exec(css);
+        var dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+        var want = c === "dark" ? "graphite" : c === "light" ? "paper" : c;
+        var ok = m && (c === "system" ? m[2] === (dark ? "dark" : "light") : m[1] === want);
+        if (ok) {
+          var st = document.createElement("style");
+          st.id = "gh-theme";
+          st.textContent = css;
+          document.head.appendChild(st);
+          document.documentElement.dataset.theme = m[1];
+          document.documentElement.dataset.scheme = m[2];
+        }
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

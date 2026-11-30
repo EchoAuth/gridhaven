@@ -15,7 +15,8 @@ import {
   SettingsIcon,
   SunIcon,
 } from "../icons/nav";
-import { applyTheme, resolveTheme, setTheme, type ResolvedTheme } from "../theme";
+import { DEFAULT_DARK, DEFAULT_LIGHT } from "../themes";
+import { applyTheme, resolveTheme, setTheme } from "../theme";
 import { CommandsProvider, useCommands, useRegisterCommands } from "./commands";
 import { useHotkeys } from "./hotkeys";
 import PageLoading from "./PageLoading";
@@ -48,7 +49,7 @@ function Shell() {
   const base = useBasePath();
   const auth = useContext(AuthContext);
   const [meta, setMeta] = useState<{ app_name: string; version: string } | null>(null);
-  const [theme, setThemeState] = useState<ResolvedTheme>(() => resolveTheme());
+  const [theme, setThemeState] = useState<"dark" | "light">(() => resolveTheme().scheme);
   const [menuOpen, setMenuOpen] = useState(false);
   const [slot, setSlot] = useState<HTMLElement | null>(null);
   const location = useLocation();
@@ -135,7 +136,7 @@ function Shell() {
 
   function toggleTheme() {
     const next = theme === "dark" ? "light" : "dark";
-    setTheme(next);
+    setTheme(next === "dark" ? DEFAULT_DARK : DEFAULT_LIGHT);
     setThemeState(next);
   }
 

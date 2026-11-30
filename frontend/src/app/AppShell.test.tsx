@@ -72,9 +72,9 @@ describe("AppShell", () => {
   it("toggles the theme button label", async () => {
     await mount("/settings");
     fireEvent.click(screen.getByRole("button", { name: "Switch to dark theme" }));
-    expect(document.documentElement.dataset.theme).toBe("dark");
+    expect(document.documentElement.dataset.theme).toBe("graphite");
     fireEvent.click(screen.getByRole("button", { name: "Switch to light theme" }));
-    expect(document.documentElement.dataset.theme).toBe("light");
+    expect(document.documentElement.dataset.theme).toBe("paper");
     expect(screen.getByRole("button", { name: "Switch to dark theme" })).toBeTruthy();
   });
 

@@ -12,8 +12,6 @@
   --r-md: 6px;
   --r-lg: 8px;
 
-  --font-ui: "Geist Variable", system-ui, sans-serif;
-  --font-mono: "Geist Mono Variable", ui-monospace, monospace;
   --t-label: 13px;
   --t-small: 14px;
   --t-body: 16px;
@@ -24,45 +22,89 @@
   --sidebar-w: 232px;
   --rail-w: 56px;
 
-  color-scheme: light;
-  --g-main: oklch(0.985 0.004 85);
-  --g-alt: oklch(0.96 0.005 85);
-  --g-sunk: oklch(0.93 0.006 85);
-  --ink: oklch(0.24 0.012 70);
-  --muted: oklch(0.45 0.012 70);
-  --line: oklch(0.24 0.012 70 / 0.14);
-  --action: oklch(0.47 0.085 190);
-  --action-hover: oklch(0.41 0.08 190);
-  --action-ink: oklch(0.985 0.004 85);
-  --ok: oklch(0.5 0.12 150);
-  --warn: oklch(0.55 0.12 75);
-  --down: oklch(0.52 0.17 28);
-  --unknown: oklch(0.55 0.01 70);
-  --danger: oklch(0.5 0.17 28);
-  --danger-ink: oklch(0.985 0.004 85);
 }
 
-[data-theme="light"] {
-  color-scheme: light;
-}
-
-[data-theme="dark"] {
+/*
+ * Static fallbacks live in a cascade layer so the unlayered #gh-theme rule always wins,
+ * whatever the stylesheet order.
+ */
+@layer theme-fallback {
+:root {
+  --font-ui: "Geist Variable", system-ui, sans-serif;
+  --font-mono: "Geist Mono Variable", ui-monospace, monospace;
+  /* Graphite until the theme engine injects #gh-theme. */
   color-scheme: dark;
-  --g-main: oklch(0.2 0.008 200);
-  --g-alt: oklch(0.235 0.009 200);
-  --g-sunk: oklch(0.165 0.008 200);
-  --ink: oklch(0.95 0.006 90);
-  --muted: oklch(0.74 0.01 200);
-  --line: oklch(0.95 0.006 90 / 0.13);
-  --action: oklch(0.78 0.11 185);
-  --action-hover: oklch(0.84 0.11 185);
-  --action-ink: oklch(0.2 0.02 200);
-  --ok: oklch(0.78 0.14 150);
-  --warn: oklch(0.82 0.13 80);
-  --down: oklch(0.72 0.16 25);
-  --unknown: oklch(0.65 0.01 200);
-  --danger: oklch(0.72 0.16 25);
-  --danger-ink: oklch(0.2 0.02 25);
+  --g-main: #121717;
+  --g-alt: #191f20;
+  --g-sunk: #0a0f10;
+  --ink: #f0eeea;
+  --muted: #a4adad;
+  --line: #f0eeea21;
+  --action: #55cec0;
+  --action-hover: #6ae2d4;
+  --action-ink: #0a191a;
+  --ok: #6fd087;
+  --warn: #f0ba59;
+  --down: #f97770;
+  --unknown: #899191;
+  --danger: #f97770;
+  --danger-ink: #1e1311;
+  --canvas-bg: #0e1313;
+  --canvas-pattern-color: #f0eeea14;
+  --face-bg: #191f20;
+  --face-edge: #f0eeea2e;
+  --face-ink: #f0eeea;
+  --face-muted: #a4adad;
+  --link-ethernet: #55cec0;
+  --link-wifi: #f0ba59;
+  --link-vlan: #8fb4f0;
+  --link-virtual: #a4adad;
+  --zone-fill: #55cec01f;
+  --zone-edge: #55cec066;
+  --zone-ink: #f0eeea;
+  --selection: #55cec0;
+  --shadow: #00000066;
+  --degraded: #e8925a;
+  --canvas-pattern: dots;
+}
+
+/* Static fallback (Paper) for first visits with a light system scheme. */
+@media (prefers-color-scheme: light) {
+  :root {
+    color-scheme: light;
+    --g-main: #fbfaf7;
+    --g-alt: #f3f2ee;
+    --g-sunk: #eae8e3;
+    --ink: #231e19;
+    --muted: #5a544e;
+    --line: #231e1924;
+    --action: #006a65;
+    --action-hover: #005854;
+    --action-ink: #fbfaf7;
+    --ok: #21763c;
+    --warn: #9a6500;
+    --down: #b6322b;
+    --unknown: #75716b;
+    --danger: #af2b25;
+    --danger-ink: #fbfaf7;
+    --canvas-bg: #f3f2ee;
+    --canvas-pattern-color: #231e1922;
+    --face-bg: #fefdfb;
+    --face-edge: #231e1933;
+    --face-ink: #231e19;
+    --face-muted: #5a544e;
+    --link-ethernet: #006a65;
+    --link-wifi: #9a6500;
+    --link-vlan: #2c5fa8;
+    --link-virtual: #75716b;
+    --zone-fill: #006a6514;
+    --zone-edge: #006a6566;
+    --zone-ink: #231e19;
+    --selection: #006a65;
+    --shadow: #231e1926;
+    --degraded: #b3541a;
+  }
+}
 }
 
 .num {
