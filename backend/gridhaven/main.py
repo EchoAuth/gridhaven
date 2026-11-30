@@ -1,3 +1,4 @@
+import asyncio
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -5,7 +6,8 @@ from pathlib import Path
 from fastapi import APIRouter, FastAPI, HTTPException
 from fastapi.responses import FileResponse
 
-from gridhaven.api import canvases, health, links, meta, nodes, zones
+from gridhaven.api import canvases, checks, health, links, meta, nodes, zones
+from gridhaven.checks.scheduler import scheduler_loop
 from gridhaven.config import get_settings
 from gridhaven.db import SessionLocal, get_engine
 from gridhaven.migrate import upgrade_to_head
@@ -18,6 +20,7 @@ OPENAPI_TAGS = [
     {"name": "zones", "description": "Zones and VLAN regions drawn on a canvas."},
     {"name": "nodes", "description": "Devices, guests and services placed on a canvas."},
     {"name": "links", "description": "Connections between two nodes of a canvas."},
+    {"name": "checks", "description": "Status checks, run-now and result history."},
     {"name": "system", "description": "Health and build metadata."},
 ]
 
@@ -30,7 +33,13 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     if settings.seed_demo:
         with SessionLocal(bind=get_engine(settings.db_url)) as session:
             seed_demo(session)
-    yield
+    task = asyncio.create_task(scheduler_loop(settings)) if settings.checks_enabled else None
+    try:
+        yield
+    finally:
+        if task is not None:
+            task.cancel()
+            await asyncio.gather(task, return_exceptions=True)
 
 
 def create_app() -> FastAPI:
@@ -51,6 +60,7 @@ def create_app() -> FastAPI:
     api.include_router(zones.router)
     api.include_router(nodes.router)
     api.include_router(links.router)
+    api.include_router(checks.router)
     app.include_router(api)
 
     static_dir = settings.static_dir or DEFAULT_STATIC_DIR

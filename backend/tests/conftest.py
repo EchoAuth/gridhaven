@@ -1,3 +1,5 @@
+import asyncio
+import inspect
 from collections.abc import Iterator
 from pathlib import Path
 
@@ -19,6 +21,7 @@ def _env(monkeypatch: pytest.MonkeyPatch, tmp_path: Path):
     monkeypatch.delenv("GRIDHAVEN_APP_NAME", raising=False)
     monkeypatch.delenv("GRIDHAVEN_DATABASE_URL", raising=False)
     monkeypatch.delenv("GRIDHAVEN_SEED_DEMO", raising=False)
+    monkeypatch.setenv("GRIDHAVEN_CHECKS_ENABLED", "false")
     get_settings.cache_clear()
     yield
     get_engine().dispose()
@@ -43,3 +46,13 @@ def session(db_url: str) -> Iterator[Session]:
 def client() -> Iterator[TestClient]:
     with TestClient(create_app()) as c:
         yield c
+
+
+@pytest.hookimpl(tryfirst=True)
+def pytest_pyfunc_call(pyfuncitem: pytest.Function):
+    """Run `async def` tests with asyncio.run (no pytest-asyncio dependency)."""
+    if inspect.iscoroutinefunction(pyfuncitem.obj):
+        args = {n: pyfuncitem.funcargs[n] for n in pyfuncitem._fixtureinfo.argnames}
+        asyncio.run(pyfuncitem.obj(**args))
+        return True
+    return None

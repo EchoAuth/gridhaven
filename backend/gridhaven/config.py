@@ -16,6 +16,9 @@ class Settings(BaseSettings):
     static_dir: Path | None = None
     database_url: str | None = None
     seed_demo: bool = False
+    checks_enabled: bool = True
+    check_retention_days: int = 14
+    check_tick_s: float = 1.0
 
     @property
     def db_url(self) -> str:

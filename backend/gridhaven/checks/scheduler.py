@@ -1,0 +1,126 @@
+import asyncio
+import logging
+from collections.abc import Callable
+from contextlib import AbstractContextManager
+from datetime import UTC, datetime, timedelta
+
+from sqlalchemy import delete, func, select
+from sqlalchemy.orm import Session
+
+from gridhaven.checks import events
+from gridhaven.checks.probes import ProbeResult, run_probe
+from gridhaven.config import Settings
+from gridhaven.db import SessionLocal, get_engine, utcnow
+from gridhaven.models import Check, CheckResult
+
+log = logging.getLogger(__name__)
+
+CONCURRENCY = 32
+PURGE_EVERY_S = 3600
+
+SessionFactory = Callable[[], AbstractContextManager[Session]]
+
+
+def _aware(value: datetime) -> datetime:
+    # SQLite hands back naive datetimes; everything we store is UTC.
+    return value.replace(tzinfo=UTC) if value.tzinfo is None else value
+
+
+def _record(session: Session, check: Check, probe: ProbeResult, now: datetime) -> CheckResult:
+    result = CheckResult(
+        check_id=check.id,
+        at=now,
+        state=probe.state,
+        latency_ms=probe.latency_ms,
+        detail=probe.detail,
+    )
+    session.add(result)
+    previous = check.last_state
+    changed = probe.state != previous
+    if changed:
+        check.last_state = probe.state
+        check.last_change_at = now
+    session.commit()
+    if changed:
+        events.publish(
+            {
+                "type": "check_state",
+                "check_id": check.id,
+                "node_id": check.node_id,
+                "state": probe.state.value,
+                "previous": previous.value,
+                "at": now.isoformat(),
+            }
+        )
+    return result
+
+
+async def run_check(session: Session, check: Check, now: datetime | None = None) -> CheckResult:
+    probe = await run_probe(check)
+    return _record(session, check, probe, now or utcnow())
+
+
+async def run_due(session_factory: SessionFactory, now: datetime) -> int:
+    with session_factory() as session:
+        last = (
+            select(CheckResult.check_id, func.max(CheckResult.at).label("last_at"))
+            .group_by(CheckResult.check_id)
+            .subquery()
+        )
+        rows = session.execute(
+            select(Check, last.c.last_at)
+            .outerjoin(last, last.c.check_id == Check.id)
+            .where(Check.enabled.is_(True))
+            .order_by(Check.id)
+        ).all()
+        due = [
+            check
+            for check, last_at in rows
+            if last_at is None or (now - _aware(last_at)).total_seconds() >= check.interval_s
+        ]
+        session.expunge_all()
+    if not due:
+        return 0
+
+    sem = asyncio.Semaphore(CONCURRENCY)
+
+    async def probe(check: Check) -> ProbeResult:
+        async with sem:
+            return await run_probe(check)
+
+    probes = await asyncio.gather(*(probe(c) for c in due))
+    for check, result in zip(due, probes, strict=True):
+        with session_factory() as session:
+            current = session.get(Check, check.id)
+            if current is not None:  # deleted while probing
+                _record(session, current, result, now)
+    return len(due)
+
+
+def purge_old(session: Session, now: datetime, days: int) -> int:
+    cutoff = now - timedelta(days=days)
+    res = session.execute(delete(CheckResult).where(CheckResult.at < cutoff))
+    session.commit()
+    return res.rowcount or 0
+
+
+async def scheduler_loop(settings: Settings) -> None:
+    engine = get_engine(settings.db_url)
+
+    def factory() -> Session:
+        return SessionLocal(bind=engine)
+
+    last_purge: datetime | None = None
+    while True:
+        try:
+            now = utcnow()
+            await run_due(factory, now)
+            if last_purge is None or (now - last_purge).total_seconds() >= PURGE_EVERY_S:
+                with factory() as session:
+                    purge_old(session, now, settings.check_retention_days)
+                last_purge = now
+        except asyncio.CancelledError:
+            raise
+        except Exception:
+            log.exception("check scheduler iteration failed")
+        await asyncio.sleep(settings.check_tick_s)

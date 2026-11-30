@@ -1,0 +1,109 @@
+from datetime import datetime
+from typing import Annotated
+
+from fastapi import APIRouter, Query, Response
+from pydantic import ValidationError
+from sqlalchemy import select
+
+from gridhaven.api.deps import SessionDep, get_or_404, unprocessable
+from gridhaven.checks.scheduler import run_check
+from gridhaven.models import Canvas, Check, CheckResult, CheckState, Node
+from gridhaven.schemas import (
+    CheckCreate,
+    CheckRead,
+    CheckResultRead,
+    CheckUpdate,
+    NodeStatus,
+)
+
+router = APIRouter(tags=["checks"])
+
+_FIELDS = tuple(CheckCreate.model_fields)
+
+
+@router.get("/nodes/{node_id}/checks", response_model=list[CheckRead])
+def list_checks(node_id: int, session: SessionDep) -> list[Check]:
+    get_or_404(session, Node, node_id)
+    return list(session.scalars(select(Check).where(Check.node_id == node_id).order_by(Check.id)))
+
+
+@router.post("/nodes/{node_id}/checks", response_model=CheckRead, status_code=201)
+def create_check(node_id: int, body: CheckCreate, session: SessionDep) -> Check:
+    get_or_404(session, Node, node_id)
+    check = Check(node_id=node_id, **body.model_dump())
+    session.add(check)
+    session.commit()
+    return check
+
+
+@router.get("/checks/{check_id}", response_model=CheckRead)
+def get_check(check_id: int, session: SessionDep) -> Check:
+    return get_or_404(session, Check, check_id)
+
+
+@router.patch("/checks/{check_id}", response_model=CheckRead)
+def update_check(check_id: int, body: CheckUpdate, session: SessionDep) -> Check:
+    check = get_or_404(session, Check, check_id)
+    data = body.model_dump(exclude_unset=True)
+    merged = {name: getattr(check, name) for name in _FIELDS} | data
+    try:
+        CheckCreate.model_validate(merged)
+    except ValidationError as exc:
+        raise unprocessable("; ".join(e["msg"] for e in exc.errors())) from exc
+    for key, value in data.items():
+        setattr(check, key, value)
+    session.commit()
+    return check
+
+
+@router.delete("/checks/{check_id}", status_code=204)
+def delete_check(check_id: int, session: SessionDep) -> Response:
+    session.delete(get_or_404(session, Check, check_id))
+    session.commit()
+    return Response(status_code=204)
+
+
+@router.post("/checks/{check_id}/run", response_model=CheckResultRead)
+async def run_now(check_id: int, session: SessionDep) -> CheckResult:
+    check = get_or_404(session, Check, check_id)
+    return await run_check(session, check)
+
+
+@router.get("/checks/{check_id}/results", response_model=list[CheckResultRead])
+def list_results(
+    check_id: int,
+    session: SessionDep,
+    limit: Annotated[int, Query(ge=1, le=1000)] = 100,
+    since: datetime | None = None,
+) -> list[CheckResult]:
+    get_or_404(session, Check, check_id)
+    stmt = select(CheckResult).where(CheckResult.check_id == check_id)
+    if since is not None:
+        stmt = stmt.where(CheckResult.at >= since)
+    return list(
+        session.scalars(stmt.order_by(CheckResult.at.desc(), CheckResult.id.desc()).limit(limit))
+    )
+
+
+@router.get("/canvases/{canvas_id}/status", response_model=list[NodeStatus])
+def canvas_status(canvas_id: int, session: SessionDep) -> list[NodeStatus]:
+    get_or_404(session, Canvas, canvas_id)
+    rows = session.execute(
+        select(Check.node_id, Check.last_state)
+        .join(Node, Node.id == Check.node_id)
+        .where(Node.canvas_id == canvas_id, Check.enabled.is_(True))
+        .order_by(Check.node_id)
+    ).all()
+    states: dict[int, list[CheckState]] = {}
+    for node_id, state in rows:
+        states.setdefault(node_id, []).append(state)
+    out = []
+    for node_id, items in states.items():
+        if CheckState.down in items:
+            state = CheckState.down
+        elif CheckState.unknown in items:
+            state = CheckState.unknown
+        else:
+            state = CheckState.up
+        out.append(NodeStatus(node_id=node_id, state=state, checks=len(items)))
+    return out

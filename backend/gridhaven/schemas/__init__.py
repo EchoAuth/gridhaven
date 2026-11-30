@@ -18,8 +18,20 @@ from gridhaven.schemas.canvas import (
     ZoneRead,
     ZoneUpdate,
 )
+from gridhaven.schemas.check import (
+    CheckCreate,
+    CheckRead,
+    CheckResultRead,
+    CheckUpdate,
+    NodeStatus,
+)
 
 __all__ = [
+    "CheckCreate",
+    "CheckRead",
+    "CheckResultRead",
+    "CheckUpdate",
+    "NodeStatus",
     "CanvasCreate",
     "CanvasDetail",
     "CanvasRead",
