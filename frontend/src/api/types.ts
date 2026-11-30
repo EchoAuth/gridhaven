@@ -263,3 +263,51 @@ export interface BulkResult {
   ignored: number[];
   skipped: number[];
 }
+
+export type ImportFormat = "csv" | "json";
+export type ImportMode = "skip" | "update";
+
+export interface ImportRequest {
+  canvas_id: number;
+  format: ImportFormat;
+  content: string;
+  mode?: ImportMode;
+  create_zones?: boolean;
+  dry_run?: boolean;
+}
+
+export interface ImportSummary {
+  create: number;
+  update: number;
+  skip: number;
+  error: number;
+  links: number;
+  zones: number;
+}
+
+export type ImportAction = "create" | "update" | "skip" | "error";
+
+export interface ImportRow {
+  row: number;
+  label: string;
+  action: ImportAction;
+  node_id: number | null;
+  errors: string[];
+  changes: Record<string, [unknown, unknown]>;
+}
+
+export interface ImportLink {
+  source: string;
+  target: string;
+  action: "create" | "skip" | "error";
+  errors: string[];
+}
+
+export interface ImportReport {
+  dry_run: boolean;
+  committed: boolean;
+  summary: ImportSummary;
+  rows: ImportRow[];
+  links: ImportLink[];
+  warnings: string[];
+}

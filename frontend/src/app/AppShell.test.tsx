@@ -34,11 +34,11 @@ afterEach(() => {
 });
 
 describe("AppShell", () => {
-  it("has four nav links with the active one marked", async () => {
+  it("has five nav links with the active one marked", async () => {
     mount("/docs");
     const nav = screen.getByRole("navigation", { name: "Primary" });
     const links = nav.querySelectorAll("a");
-    expect(links.length).toBe(4);
+    expect(links.length).toBe(5);
     const active = nav.querySelector('[aria-current="page"]');
     expect(active?.textContent).toBe("Docs");
     expect(await screen.findByText("v1.2.3")).toBeTruthy();

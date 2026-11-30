@@ -4,6 +4,7 @@ import CanvasView from "./pages/CanvasView";
 import CanvasHome from "./pages/CanvasHome";
 import Discovery from "./pages/Discovery";
 import DevFaceplates from "./pages/DevFaceplates";
+import Import from "./pages/Import";
 import DevFlow from "./pages/DevFlow";
 import NotFound from "./pages/NotFound";
 import Placeholder from "./pages/Placeholder";
@@ -17,6 +18,7 @@ export const routes: RouteObject[] = [
       { path: "canvas", element: <CanvasHome /> },
       { path: "canvas/:id", element: <CanvasView /> },
       { path: "discovery", element: <Discovery /> },
+      { path: "import", element: <Import /> },
       {
         path: "docs",
         element: (

@@ -12,6 +12,8 @@ import type {
   BulkResult,
   DiscoveredHost,
   HostStatus,
+  ImportReport,
+  ImportRequest,
   ScanCreate,
   ScanJob,
   Layout,
@@ -32,12 +34,15 @@ import type {
 export class ApiError extends Error {
   status: number;
   detail: unknown;
+  /** The raw parsed JSON error body, when there was one. */
+  body: unknown;
 
-  constructor(status: number, message: string, detail: unknown) {
+  constructor(status: number, message: string, detail: unknown, body?: unknown) {
     super(message);
     this.name = "ApiError";
     this.status = status;
     this.detail = detail;
+    this.body = body;
   }
 }
 
@@ -76,8 +81,10 @@ export async function request<T>(
   if (res.status === 204) return undefined as T;
   if (!res.ok) {
     let detail: unknown;
+    let raw: unknown;
     try {
-      detail = ((await res.json()) as { detail?: unknown }).detail;
+      raw = await res.json();
+      detail = (raw as { detail?: unknown } | null)?.detail;
     } catch {
       detail = undefined;
     }
@@ -85,6 +92,7 @@ export async function request<T>(
       res.status,
       describeDetail(detail, res.statusText || `Request failed (${res.status})`),
       detail,
+      raw,
     );
   }
   return (await res.json()) as T;
@@ -99,7 +107,21 @@ function children<T, C, U>(plural: string) {
   };
 }
 
+const isReport = (b: unknown): b is ImportReport =>
+  !!b && typeof b === "object" && "summary" in b && "rows" in b;
+
+/** A rejected commit answers 422 with the report itself: resolve it, throw anything else. */
+async function runImport(body: ImportRequest): Promise<ImportReport> {
+  try {
+    return await request<ImportReport>("POST", "/imports", body);
+  } catch (e) {
+    if (e instanceof ApiError && e.status === 422 && isReport(e.body)) return e.body;
+    throw e;
+  }
+}
+
 export const api = {
+  imports: { run: runImport },
   meta: () => request<Meta>("GET", "/meta"),
   canvases: {
     list: () => request<Canvas[]>("GET", "/canvases"),

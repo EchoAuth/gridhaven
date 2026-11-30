@@ -7,6 +7,7 @@ import {
   CommandIcon,
   DiscoveryIcon,
   DocsIcon,
+  ImportIcon,
   MenuIcon,
   MoonIcon,
   SettingsIcon,
@@ -22,6 +23,7 @@ import "./shell.css";
 const NAV = [
   { to: "/canvas", label: "Canvas", Icon: CanvasIcon },
   { to: "/discovery", label: "Discovery", Icon: DiscoveryIcon },
+  { to: "/import", label: "Import", Icon: ImportIcon },
   { to: "/docs", label: "Docs", Icon: DocsIcon },
   { to: "/settings", label: "Settings", Icon: SettingsIcon },
 ];
@@ -138,6 +140,18 @@ function Shell() {
         label: "Start network scan",
         group: "Devices" as const,
         run: () => navigate("/discovery", { state: { focusScan: Date.now() } }),
+      },
+      {
+        id: "import:go",
+        label: "Go to Import",
+        group: "Navigate" as const,
+        run: () => navigate("/import"),
+      },
+      {
+        id: "import:file",
+        label: "Import devices from file",
+        group: "Devices" as const,
+        run: () => navigate("/import"),
       },
       {
         id: "app:theme",

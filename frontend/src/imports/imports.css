@@ -1,0 +1,258 @@
+.imp {
+  display: grid;
+  grid-template-columns: minmax(280px, 400px) minmax(0, 1fr);
+  gap: var(--s-5);
+  align-items: start;
+  padding: var(--s-5);
+}
+
+.imp__side,
+.imp__main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-4);
+  min-width: 0;
+}
+
+@media (max-width: 900px) {
+  .imp {
+    grid-template-columns: minmax(0, 1fr);
+    padding: var(--s-4);
+  }
+}
+
+.imp-head,
+.imp-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+}
+
+.imp-file {
+  display: flex;
+  gap: var(--s-2);
+  margin: 0;
+  font-size: var(--t-small);
+}
+
+.imp-drop {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--s-2);
+  padding: var(--s-4);
+  border: 1px dashed var(--line);
+  border-radius: var(--r-md);
+  background: var(--g-main);
+  font-size: var(--t-small);
+}
+
+.imp-drop p {
+  margin: 0;
+}
+
+.imp-drop.is-over {
+  border-color: var(--action);
+  background: var(--g-sunk);
+}
+
+.imp-paste {
+  min-height: 160px;
+}
+
+.imp-radios {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.imp-check {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  font-size: var(--t-small);
+  min-height: 28px;
+}
+
+.imp-check input:focus-visible,
+.imp-drop .btn:focus-visible,
+.imp-source a:focus-visible,
+.tabs__tab:focus-visible,
+.imp-links .btn:focus-visible {
+  outline: 2px solid var(--action);
+  outline-offset: 2px;
+}
+
+.imp-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-3);
+}
+
+.imp-stale {
+  color: var(--warn);
+  font-size: var(--t-small);
+}
+
+.imp-blocked {
+  color: var(--danger);
+  font-size: var(--t-small);
+}
+
+.imp-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-3);
+  padding: var(--s-3) var(--s-4);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--ok);
+  border-radius: var(--r-lg);
+  background: var(--g-alt);
+  font-size: var(--t-small);
+}
+
+.imp-banner--err {
+  border-left-color: var(--danger);
+}
+
+.imp-banner p {
+  margin: 0;
+}
+
+.imp-preview {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+  min-width: 0;
+}
+
+.imp-summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(72px, 1fr));
+  gap: var(--s-2);
+  margin: 0;
+}
+
+.imp-stat {
+  padding: var(--s-2) var(--s-3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--g-alt);
+}
+
+.imp-stat dt {
+  font-size: var(--t-label);
+  color: var(--muted);
+}
+
+.imp-stat dd {
+  margin: 0;
+  font-size: var(--t-h2);
+  font-weight: 600;
+}
+
+.imp-stat--err dd {
+  color: var(--danger);
+}
+
+.imp-warnings {
+  margin: 0;
+  padding: var(--s-2) var(--s-3) var(--s-2) var(--s-5);
+  border-left: 3px solid var(--warn);
+  font-size: var(--t-small);
+}
+
+.imp-scroll {
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+}
+
+.imp-table {
+  width: 100%;
+  min-width: 560px;
+  border-collapse: collapse;
+  font-size: var(--t-small);
+}
+
+.imp-table th,
+.imp-table td {
+  padding: var(--s-2) var(--s-3);
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid var(--line);
+}
+
+.imp-table th {
+  font-size: var(--t-label);
+  font-weight: 500;
+  color: var(--muted);
+  background: var(--g-alt);
+}
+
+.imp-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.imp-col-row {
+  width: 56px;
+}
+
+.imp-details {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.imp-err {
+  color: var(--danger);
+}
+
+.imp-badge {
+  display: inline-block;
+  padding: 0 var(--s-2);
+  border: 1px solid currentColor;
+  border-radius: var(--r-sm);
+  font-size: var(--t-label);
+  font-weight: 600;
+}
+
+.imp-badge--create {
+  color: var(--ok);
+}
+
+.imp-badge--update {
+  color: var(--action);
+}
+
+.imp-badge--skip {
+  color: var(--muted);
+}
+
+.imp-badge--error {
+  color: var(--danger);
+}
+
+.imp-links {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--s-2);
+  min-width: 0;
+  width: 100%;
+}
+
+.imp-links .imp-scroll {
+  width: 100%;
+}
+
+.imp-skeleton {
+  height: 160px;
+}

@@ -92,3 +92,27 @@ describe("api.discovery", () => {
     expect(JSON.parse(init.body as string)).toEqual({ ids: [1, 2], action: "accept", canvas_id: 4 });
   });
 });
+
+describe("api.imports.run", () => {
+  const body = { canvas_id: 1, format: "csv" as const, content: "label\nx" };
+
+  it("throws ApiError with the detail on a 422 parse error", async () => {
+    vi.stubGlobal("fetch", respond(422, { detail: "Missing header: label" }));
+    const err = await api.imports.run(body).catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(ApiError);
+    expect((err as ApiError).message).toBe("Missing header: label");
+  });
+
+  it("resolves the report when a 422 body is an import report", async () => {
+    const report = {
+      dry_run: false,
+      committed: false,
+      summary: { create: 0, update: 0, skip: 0, error: 1, links: 0, zones: 0 },
+      rows: [{ row: 2, label: "x", action: "error", node_id: null, errors: ["bad ip"], changes: {} }],
+      links: [],
+      warnings: [],
+    };
+    vi.stubGlobal("fetch", respond(422, report));
+    await expect(api.imports.run({ ...body, dry_run: false })).resolves.toEqual(report);
+  });
+});

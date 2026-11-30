@@ -76,3 +76,10 @@ export const ExportIcon = (p: SVGProps<SVGSVGElement>) => (
     <path d="M4 11v5.5h12V11" />
   </Icon>
 );
+
+export const ImportIcon = (p: SVGProps<SVGSVGElement>) => (
+  <Icon {...p}>
+    <path d="M10 3v9.5M6.5 9L10 12.5 13.5 9" />
+    <path d="M3.5 12v4.5h13V12" />
+  </Icon>
+);
