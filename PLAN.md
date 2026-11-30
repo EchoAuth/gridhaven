@@ -6,7 +6,7 @@ Each milestone is one coding session and leaves `main` green (lint + tests + bui
 - [x] 1. Repo skeleton and CI: `backend/` FastAPI app with `/api/health`, `frontend/` Vite React TS shell, MIT LICENSE, `.env.example`, single app-name config, ruff/pytest/eslint/vitest, GitHub Actions lint+test+build
 - [x] 2. Data model and migrations: SQLAlchemy models (canvas, node, link, zone, check, check_result, page, page_revision, user, api_token, setting), Alembic baseline, demo seed command
 - [x] 3. REST API for canvases, nodes, links, zones: CRUD + layout save/restore, OpenAPI tags, pytest coverage
-- [~] 4. Frontend foundation: design tokens (dark/light CSS variables, accent, type pairing, tabular numerals, 4/8 rhythm), app shell (sidebar, top bar, routing), typed API client, theme toggle
+- [x] 4. Frontend foundation: design tokens (dark/light CSS variables, accent, type pairing, tabular numerals, 4/8 rhythm), app shell (sidebar, top bar, routing), typed API client, theme toggle
 - [ ] 5. Node faceplates and icon set: original SVG icons for 9 node types and 4 link styles, custom @xyflow node and edge components
 - [ ] 6. Canvas screen: render canvas from API, drag, connect, zone/VLAN groups, minimap, autosave of layout on explicit save, multiple canvases switcher
 - [ ] 7. Node and link editor: side panel forms (create/edit/delete), validation, empty/loading/error states
