@@ -27,6 +27,7 @@ export interface Canvas {
   name: string;
   description: string;
   is_default: boolean;
+  layout_saved: boolean;
   viewport: Viewport;
   node_count: number;
   link_count: number;

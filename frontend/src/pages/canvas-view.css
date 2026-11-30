@@ -45,6 +45,38 @@
   color: var(--down);
 }
 
+.canvas-notice {
+  position: absolute;
+  top: var(--s-3);
+  left: 50%;
+  z-index: 5;
+  transform: translateX(-50%);
+  display: flex;
+  gap: var(--s-3);
+  padding: var(--s-2) var(--s-3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--g-alt);
+  color: var(--ink);
+  font-size: var(--t-label);
+}
+
+.canvas-notice__error {
+  color: var(--down);
+}
+
+.canvas-notice__btn {
+  padding: 0 var(--s-1);
+  border: 0;
+  border-radius: var(--r-sm);
+  background: none;
+  color: var(--action);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
 .canvas-bar .btn:disabled {
   opacity: 0.5;
   cursor: default;
@@ -248,4 +280,18 @@
 
 .canvas-view:focus-visible {
   outline-offset: -2px;
+}
+
+/* The toolbar carries Auto layout too: keep it on one row beside the sidebar. */
+@media (min-width: 640px) {
+  .canvas-bar {
+    flex-wrap: nowrap;
+    gap: var(--s-2);
+  }
+  .canvas-bar .btn {
+    white-space: nowrap;
+  }
+  .canvas-bar .csearch__field {
+    width: 168px;
+  }
 }

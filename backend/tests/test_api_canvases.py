@@ -316,3 +316,19 @@ def test_layout_export_import_unknown_canvas(client: TestClient) -> None:
     _, _, exported = _export_fixture(client)
     assert client.get("/api/canvases/9999/layout/export").status_code == 404
     assert client.post("/api/canvases/9999/layout/import", json=exported).status_code == 404
+
+
+def test_put_layout_flips_layout_saved(client: TestClient) -> None:
+    cid = make_canvas(client)["id"]
+    assert client.get(f"/api/canvases/{cid}").json()["layout_saved"] is False
+    body = {"viewport": {"x": 0, "y": 0, "zoom": 1}}
+    assert client.put(f"/api/canvases/{cid}/layout", json=body).status_code == 200
+    assert client.get(f"/api/canvases/{cid}").json()["layout_saved"] is True
+
+
+def test_layout_import_flips_layout_saved(client: TestClient) -> None:
+    cid = make_canvas(client)["id"]
+    exported = client.get(f"/api/canvases/{cid}/layout/export").json()
+    assert client.get(f"/api/canvases/{cid}").json()["layout_saved"] is False
+    assert client.post(f"/api/canvases/{cid}/layout/import", json=exported).status_code == 200
+    assert client.get(f"/api/canvases/{cid}").json()["layout_saved"] is True

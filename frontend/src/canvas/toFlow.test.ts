@@ -10,6 +10,7 @@ function detail(): CanvasDetail {
     name: "c",
     description: "",
     is_default: true,
+    layout_saved: true,
     viewport: { x: 0, y: 0, zoom: 1 },
     node_count: 3,
     link_count: 2,

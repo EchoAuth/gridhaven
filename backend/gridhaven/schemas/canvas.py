@@ -92,6 +92,7 @@ class CanvasRead(_Read):
     name: str
     description: str
     is_default: bool
+    layout_saved: bool
     viewport: Viewport = Field(validation_alias="viewport_json")
     node_count: int = 0
     link_count: int = 0

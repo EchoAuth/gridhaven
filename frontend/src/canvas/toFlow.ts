@@ -98,3 +98,20 @@ export function fromFlowPositions(nodes: PositionedNode[]): {
   }
   return { nodes: outNodes, zones: outZones };
 }
+
+/** Applies an absolute layout to live flow nodes: zone boxes, and device positions relative to their zone. */
+export function applyLayoutToFlow<T extends PositionedNode>(nodes: T[], layout: Layout): T[] {
+  const zones = new Map(layout.zones.map((z) => [`z-${z.id}`, z]));
+  const devices = new Map(layout.nodes.map((n) => [`n-${n.id}`, n]));
+  return nodes.map((n) => {
+    if (n.type === "zone") {
+      const z = zones.get(n.id);
+      if (!z) return n;
+      return { ...n, position: { x: z.x, y: z.y }, style: { ...n.style, width: z.width, height: z.height } };
+    }
+    const d = devices.get(n.id);
+    if (!d) return n;
+    const parent = n.parentId ? zones.get(n.parentId) : undefined;
+    return { ...n, position: { x: d.x - (parent?.x ?? 0), y: d.y - (parent?.y ?? 0) } };
+  });
+}

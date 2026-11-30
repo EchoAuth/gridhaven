@@ -47,6 +47,7 @@ class Canvas(TimestampMixin, Base):
         JSON, default=lambda: {"x": 0, "y": 0, "zoom": 1}
     )
     is_default: Mapped[bool] = mapped_column(default=False)
+    layout_saved: Mapped[bool] = mapped_column(default=False)
 
     zones: Mapped[list["Zone"]] = relationship(
         back_populates="canvas", cascade="all, delete-orphan", passive_deletes=True

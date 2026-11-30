@@ -64,3 +64,22 @@ def test_models_match_migration(tmp_path: Path) -> None:
         )
         assert compare_metadata(ctx, Base.metadata) == []
     engine.dispose()
+
+
+def test_layout_saved_migration_keeps_existing_canvases(tmp_path: Path) -> None:
+    url = f"sqlite:///{tmp_path / 'm.db'}"
+    cfg = alembic_config(url)
+    command.upgrade(cfg, "0003")
+    engine = create_engine(url)
+    with engine.begin() as conn:
+        conn.exec_driver_sql(
+            "INSERT INTO canvases (name, description, viewport_json, is_default,"
+            " created_at, updated_at)"
+            " VALUES ('old', '', '{}', 0, '2026-01-01', '2026-01-01')"
+        )
+    command.upgrade(cfg, "0004")
+    with engine.connect() as conn:
+        assert conn.exec_driver_sql("SELECT layout_saved FROM canvases").scalar() == 1
+    command.downgrade(cfg, "0003")
+    assert "layout_saved" not in {c["name"] for c in inspect(engine).get_columns("canvases")}
+    engine.dispose()

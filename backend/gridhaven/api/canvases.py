@@ -150,6 +150,7 @@ def _apply_layout(session: Session, canvas: Canvas, body: Layout) -> Layout:
             parts.append(f"unknown zone ids for this canvas: {bad_zones}")
         raise unprocessable("; ".join(parts))
     canvas.viewport_json = body.viewport.model_dump()
+    canvas.layout_saved = True
     for item in body.nodes:
         node = nodes[item.id]
         node.x, node.y = item.x, item.y

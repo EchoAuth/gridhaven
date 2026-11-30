@@ -24,6 +24,7 @@ const fixture: CanvasDetail = {
   name: "fixture",
   description: "",
   is_default: false,
+  layout_saved: true,
   viewport: { x: 0, y: 0, zoom: 1 },
   node_count: 7,
   link_count: 5,

@@ -36,6 +36,17 @@ make shellcheck
 `make lint` runs ruff and the frontend lint and typecheck. `make test` runs pytest and the frontend
 tests. `make build` produces the frontend bundle. `make test-scripts` also runs the installer tests.
 
+Canvas layout has a browser check that CI does not run (it needs the backend and Chromium). After
+`make build`, run it from `frontend/` when you touch the canvas or the auto-layout engine:
+
+```
+cd frontend && npm run build && npm run check:layout
+```
+
+It starts a throwaway backend with the demo seed, opens the demo canvas at 1440x900 and fails if any
+two devices or zones overlap or a device sits outside its zone. Set `CHROMIUM_PATH` if Chromium is not
+at `/usr/bin/chromium`. It writes `docs/screenshots/canvas-layout-after.png`.
+
 ## Repository layout
 
 - `backend/gridhaven/` - the FastAPI app: `api/` routes, `models/`, `schemas/`, `checks/`,

@@ -39,9 +39,10 @@ import LinkForm from "../canvas/LinkForm";
 import NodeForm from "../canvas/NodeForm";
 import NodeDocsButton from "../docs/NodeDocsButton";
 import ChecksSection from "../checks/ChecksSection";
+import { autoLayout } from "../canvas/autoLayout";
 import { buildLayout } from "../canvas/layout";
 import { edgeTypes, nodeTypes } from "../canvas/registry";
-import { linkToEdge, nodeToFlow, toFlow } from "../canvas/toFlow";
+import { applyLayoutToFlow, linkToEdge, nodeToFlow, toFlow } from "../canvas/toFlow";
 import { reparentOnDrop, zoneAtCentre } from "../canvas/zoneDrop";
 import LiveIndicator from "../live/LiveIndicator";
 import { toFaceplateStatus } from "../live/statusMap";
@@ -65,6 +66,7 @@ type PanelState =
 
 const CLOSED: PanelState = { mode: "closed" };
 const DISCARD = "Discard unsaved changes?";
+const UNDO_WINDOW_MS = 8000;
 const isField = (el: EventTarget | null) =>
   el instanceof HTMLElement && /^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName);
 
@@ -131,6 +133,10 @@ function Editor({
   const [connectError, setConnectError] = useState<string | null>(null);
   const viewportRef = useRef<Viewport>(detail.viewport);
   const [dirty, setDirty] = useState(false);
+  const dirtyRef = useRef(false);
+  useEffect(() => {
+    dirtyRef.current = dirty;
+  }, [dirty]);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -279,6 +285,119 @@ function Editor({
     [markDropTarget, withDragged, setNodes],
   );
 
+  // ---- Auto layout ----
+  const needsLayout = !detail.layout_saved && detail.nodes.length > 0;
+  // A zone seeded at 0x0 never counts as measured, so also accept "every device has a size".
+  const nodesInitialized = useNodesInitialized();
+  const devicesMeasured = useMemo(() => {
+    const devs = nodes.filter((n) => n.type === "device");
+    return devs.length > 0 && devs.every((n) => n.measured?.width && n.measured?.height);
+  }, [nodes]);
+  const initialized = nodesInitialized || devicesMeasured;
+  const [arranging, setArranging] = useState(false);
+  const [layoutError, setLayoutError] = useState(false);
+  const [undoNotice, setUndoNotice] = useState(0);
+  const [fitTick, setFitTick] = useState(0);
+  const autoRan = useRef(false);
+  const arrangingRef = useRef(false);
+  const undoRef = useRef<{ nodes: FlowNode[]; dirty: boolean } | null>(null);
+
+  const runAutoLayout = useCallback(async () => {
+    if (arrangingRef.current) return;
+    const current = nodesRef.current;
+    const devs = current.filter((n): n is DeviceFlowNode => n.type === "device");
+    if (devs.length === 0) return;
+    arrangingRef.current = true;
+    setArranging(true);
+    setLayoutError(false);
+    // Let the "Arranging..." state paint before the (synchronous) engine runs.
+    await new Promise((r) => window.setTimeout(r, 0));
+    try {
+      const sizes = new Map<number, { w: number; h: number }>();
+      for (const d of devs) {
+        const m = getInternalNode(d.id)?.measured;
+        if (m?.width && m?.height) sizes.set(d.data.apiId, { w: m.width, h: m.height });
+      }
+      const result = autoLayout(
+        devs.map((d) => ({
+          id: d.data.apiId,
+          type: d.data.type,
+          zone_id: d.parentId ? Number(d.parentId.slice(2)) : null,
+          parent_id: recordsRef.current.get(d.data.apiId)?.parent_id ?? null,
+        })),
+        edgesRef.current.map((e) => ({
+          source_id: Number(e.source.slice(2)),
+          target_id: Number(e.target.slice(2)),
+        })),
+        current.flatMap((n) => (n.type === "zone" ? [{ id: Number(n.id.slice(2)) }] : [])),
+        sizes,
+      );
+      undoRef.current = { nodes: current, dirty: dirtyRef.current };
+      setNodes(applyLayoutToFlow(current, result));
+      if (!readOnly) {
+        setDirty(true);
+        setSaved(false);
+      }
+      setUndoNotice((n) => n + 1);
+      setFitTick((n) => n + 1);
+    } catch {
+      setLayoutError(true);
+    } finally {
+      arrangingRef.current = false;
+      setArranging(false);
+    }
+  }, [getInternalNode, setNodes, readOnly]);
+
+  const undoLayout = useCallback(() => {
+    const prev = undoRef.current;
+    if (!prev) return;
+    undoRef.current = null;
+    setNodes(prev.nodes);
+    if (!readOnly) setDirty(prev.dirty);
+    setUndoNotice(0);
+    setFitTick((n) => n + 1);
+  }, [setNodes, readOnly]);
+
+  useEffect(() => {
+    if (!needsLayout || !initialized || autoRan.current) return;
+    autoRan.current = true;
+    void runAutoLayout();
+  }, [needsLayout, initialized, runAutoLayout]);
+
+  useEffect(() => {
+    if (fitTick === 0) return;
+    // Zone boxes are re-measured a frame after the new sizes land: fit once they have.
+    let inner = 0;
+    const outer = window.requestAnimationFrame(() => {
+      inner = window.requestAnimationFrame(() => void fitView({ padding: "15%" }));
+    });
+    return () => {
+      window.cancelAnimationFrame(outer);
+      window.cancelAnimationFrame(inner);
+    };
+  }, [fitTick, fitView]);
+
+  useEffect(() => {
+    if (undoNotice === 0) return;
+    const t = window.setTimeout(() => {
+      undoRef.current = null;
+      setUndoNotice(0);
+    }, UNDO_WINDOW_MS);
+    return () => window.clearTimeout(t);
+  }, [undoNotice]);
+
+  useEffect(() => {
+    if (undoNotice === 0) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.key.toLowerCase() !== "z") return;
+      if (e.defaultPrevented || isField(e.target)) return;
+      e.preventDefault();
+      undoLayout();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [undoNotice, undoLayout]);
+
   const save = useCallback(async () => {
     if (!dirty || saving) return;
     setSaving(true);
@@ -402,7 +521,11 @@ function Editor({
   const focusSearch = useCallback(() => searchRef.current?.focus(), []);
   const addDevice = useCallback(() => requestPanel({ mode: "create-node" }), [requestPanel]);
 
-  useHotkeys(readOnly ? { "/": focusSearch } : { "/": focusSearch, n: addDevice });
+  useHotkeys(
+    readOnly
+      ? { "/": focusSearch }
+      : { "/": focusSearch, n: addDevice, l: () => void runAutoLayout() },
+  );
 
   const exportImage = useCallback(
     async (kind: "png" | "svg") => {
@@ -465,6 +588,9 @@ function Editor({
       ...(dirty && !readOnly
         ? [{ id: "canvas:save", label: "Save layout", group: "Canvas" as const, hint: "Ctrl S", run: () => void save() }]
         : []),
+      ...(readOnly || isEmpty
+        ? []
+        : [{ id: "canvas:auto-layout", label: "Auto layout", group: "Canvas" as const, hint: "L", run: () => void runAutoLayout() }]),
       { id: "canvas:search", label: "Search devices", group: "Canvas", hint: "/", run: focusSearch },
       ...(isEmpty
         ? []
@@ -484,7 +610,7 @@ function Editor({
         run: () => goToDevice(d.id),
       })),
     ],
-    [readOnly, addDevice, dirty, save, focusSearch, fitView, devices, goToDevice, isEmpty, exportImage, exportLayoutJson, openImport],
+    [readOnly, addDevice, runAutoLayout, dirty, save, focusSearch, fitView, devices, goToDevice, isEmpty, exportImage, exportLayoutJson, openImport],
   );
 
   useEffect(() => {
@@ -545,6 +671,22 @@ function Editor({
                 onClick={() => requestPanel({ mode: "create-node" })}
               >
                 Add<span className="canvas-bar__more"> device</span>
+              </button>
+              <button
+                type="button"
+                className="btn btn--secondary"
+                aria-keyshortcuts="L"
+                disabled={isEmpty || arranging}
+                {...(arranging ? {} : { "aria-label": "Auto layout" })}
+                onClick={() => void runAutoLayout()}
+              >
+                {arranging ? (
+                  "Arranging..."
+                ) : (
+                  <>
+                    Auto<span className="canvas-bar__more"> layout</span>
+                  </>
+                )}
               </button>
               <ExportMenu
                 ref={exportRef}
@@ -612,10 +754,31 @@ function Editor({
           size={1}
           color="var(--line)"
         />
-        {!hasSavedViewport && !startedEmpty && <FitOnce />}
+        {!hasSavedViewport && !startedEmpty && !needsLayout && <FitOnce />}
         <Controls showInteractive={false} />
         <MiniMap pannable zoomable nodeClassName={miniMapClass} />
       </ReactFlow>
+
+      {(undoNotice > 0 || layoutError) && (
+        <div className="canvas-notice">
+          {undoNotice > 0 && (
+            <span role="status">
+              Layout applied.{" "}
+              <button type="button" className="canvas-notice__btn" onClick={undoLayout}>
+                Undo
+              </button>
+            </span>
+          )}
+          {layoutError && (
+            <span role="alert" className="canvas-notice__error">
+              Auto layout failed{" "}
+              <button type="button" className="canvas-notice__btn" onClick={() => void runAutoLayout()}>
+                Retry
+              </button>
+            </span>
+          )}
+        </div>
+      )}
 
       {isEmpty && panel.mode === "closed" && (
         <div className="canvas-empty">

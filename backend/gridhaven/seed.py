@@ -67,6 +67,7 @@ def seed_demo(session: Session) -> bool:
         description="Demo homelab: one rack, one AP, a few VLANs.",
         viewport_json={"x": 0, "y": 0, "zoom": 1},
         is_default=True,
+        layout_saved=False,
     )
     session.add(canvas)
     session.flush()
@@ -78,8 +79,8 @@ def seed_demo(session: Session) -> bool:
         color="slate",
         x=0,
         y=0,
-        width=640,
-        height=200,
+        width=0,
+        height=0,
     )
     servers = Zone(
         canvas=canvas,
@@ -88,9 +89,9 @@ def seed_demo(session: Session) -> bool:
         vlan_id=20,
         color="blue",
         x=0,
-        y=320,
-        width=640,
-        height=320,
+        y=0,
+        width=0,
+        height=0,
     )
     iot = Zone(
         canvas=canvas,
@@ -98,10 +99,10 @@ def seed_demo(session: Session) -> bool:
         kind=ZoneKind.vlan,
         vlan_id=30,
         color="amber",
-        x=680,
-        y=320,
-        width=320,
-        height=320,
+        x=0,
+        y=0,
+        width=0,
+        height=0,
     )
     session.add_all([core, servers, iot])
     session.flush()
@@ -113,36 +114,36 @@ def seed_demo(session: Session) -> bool:
         session.add(n)
         return n
 
-    gw = node(NodeType.router, "edge-gw", core, 40, 40, ip="192.168.1.1", mac="52:54:00:00:01:01")
-    sw = node(NodeType.switch, "core-sw", core, 240, 40, ip="192.168.1.2", mac="52:54:00:00:01:02")
-    ap = node(NodeType.ap, "ap-hall", core, 440, 40, ip="192.168.1.3", mac="52:54:00:00:01:03")
+    gw = node(NodeType.router, "edge-gw", core, 0, 0, ip="192.168.1.1", mac="52:54:00:00:01:01")
+    sw = node(NodeType.switch, "core-sw", core, 0, 0, ip="192.168.1.2", mac="52:54:00:00:01:02")
+    ap = node(NodeType.ap, "ap-hall", core, 0, 0, ip="192.168.1.3", mac="52:54:00:00:01:03")
     pve = node(
         NodeType.server,
         "pve-01",
         servers,
-        40,
-        360,
+        0,
+        0,
         ip="192.168.20.10",
         mac="52:54:00:00:20:10",
         notes="Proxmox VE host.",
         meta_json={"cpu_cores": 8, "ram_gb": 64},
     )
-    nas = node(NodeType.nas, "nas-01", servers, 440, 360, ip="192.168.20.20")
-    plug = node(NodeType.iot, "plug-office", iot, 720, 360, ip="192.168.30.31")
+    nas = node(NodeType.nas, "nas-01", servers, 0, 0, ip="192.168.20.20")
+    plug = node(NodeType.iot, "plug-office", iot, 0, 0, ip="192.168.30.31")
     session.flush()
 
-    docker = node(NodeType.vm, "vm-docker", servers, 40, 480, ip="192.168.20.11", parent_id=pve.id)
-    ha = node(NodeType.vm, "vm-ha", servers, 200, 480, ip="192.168.20.12", parent_id=pve.id)
+    docker = node(NodeType.vm, "vm-docker", servers, 0, 0, ip="192.168.20.11", parent_id=pve.id)
+    ha = node(NodeType.vm, "vm-ha", servers, 0, 0, ip="192.168.20.12", parent_id=pve.id)
     pihole = node(
-        NodeType.container, "ct-pihole", servers, 360, 480, ip="192.168.20.13", parent_id=pve.id
+        NodeType.container, "ct-pihole", servers, 0, 0, ip="192.168.20.13", parent_id=pve.id
     )
     session.flush()
     grafana = node(
         NodeType.service,
         "grafana",
         servers,
-        200,
-        580,
+        0,
+        0,
         ip="192.168.20.11",
         notes="Dashboards, port 3000.",
         parent_id=docker.id,

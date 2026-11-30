@@ -12,17 +12,36 @@ import type { ReactFlowProps } from "@xyflow/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ActionsSlotContext } from "../app/TopbarActions";
+import { ReadOnlyContext } from "../auth/readOnly";
 import type { CanvasDetail } from "../api/types";
 import type { DeviceFlowNode } from "../canvas/flowTypes";
 import CanvasView, { saveLayout } from "./CanvasView";
 
 vi.mock("html-to-image", () => ({ toPng: vi.fn(), toSvg: vi.fn() }));
 
+let failLayout = false;
+vi.mock("../canvas/autoLayout", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../canvas/autoLayout")>();
+  return {
+    ...actual,
+    autoLayout: (...a: Parameters<typeof actual.autoLayout>) => {
+      if (failLayout) throw new Error("boom");
+      return actual.autoLayout(...a);
+    },
+  };
+});
+
 let flowProps: ReactFlowProps | undefined;
+// jsdom never measures nodes, so tests that need the measured state force it.
+let forceInitialized = false;
 vi.mock("@xyflow/react", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@xyflow/react")>();
   return {
     ...actual,
+    useNodesInitialized: (...a: Parameters<typeof actual.useNodesInitialized>) => {
+      const real = actual.useNodesInitialized(...a);
+      return forceInitialized || real;
+    },
     ReactFlow: (props: ReactFlowProps) => {
       flowProps = props;
       return createElement(actual.ReactFlow, props);
@@ -36,6 +55,7 @@ const detail: CanvasDetail = {
   name: "Home lab",
   description: "",
   is_default: true,
+  layout_saved: true,
   viewport: { x: 0, y: 0, zoom: 1 },
   node_count: 1,
   link_count: 0,
@@ -75,7 +95,7 @@ const fail = (status: number, detail: string) => ({
   json: () => Promise.resolve({ detail }),
 });
 
-function renderAt(path = "/canvas/1") {
+function renderAt(path = "/canvas/1", readOnly = false) {
   const slot = document.createElement("div");
   document.body.appendChild(slot);
   const router = createMemoryRouter(
@@ -86,13 +106,17 @@ function renderAt(path = "/canvas/1") {
   );
   render(
     <ActionsSlotContext.Provider value={slot}>
-      <RouterProvider router={router} />
+      <ReadOnlyContext.Provider value={{ readOnly, base: "" }}>
+        <RouterProvider router={router} />
+      </ReadOnlyContext.Provider>
     </ActionsSlotContext.Provider>,
   );
 }
 
 afterEach(() => {
   cleanup();
+  forceInitialized = false;
+  failLayout = false;
   vi.unstubAllGlobals();
 });
 
@@ -553,5 +577,123 @@ describe("CanvasView layout import", () => {
     );
     expect(posts(fetchMock)).toHaveLength(0);
     confirm.mockRestore();
+  });
+});
+
+describe("CanvasView auto layout", () => {
+  const router = detail.nodes[0]!;
+  const unsaved: CanvasDetail = {
+    ...detail,
+    layout_saved: false,
+    node_count: 2,
+    link_count: 1,
+    nodes: [
+      { ...router, x: 0, y: 0 },
+      { ...router, id: 6, type: "switch", label: "core-sw", x: 0, y: 0 },
+    ],
+    links: [
+      { id: 1, canvas_id: 1, source_id: 5, target_id: 6, kind: "ethernet", label: "", vlan_id: null, speed_mbps: null, ...stamp },
+    ],
+  };
+  const pos = (id: string) => flowProps!.nodes!.find((n) => n.id === id)!.position;
+
+  function setup(body: CanvasDetail, readOnly = false) {
+    forceInitialized = true;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockImplementation((url: string) =>
+        Promise.resolve(ok(url === "/api/canvases" ? [] : body)),
+      ),
+    );
+    renderAt("/canvas/1", readOnly);
+  }
+
+  it("arranges an unsaved canvas on load and marks it dirty without saving", async () => {
+    setup(unsaved);
+    expect(await screen.findByText("Unsaved changes")).toBeTruthy();
+    expect(pos("n-5").y).toBeLessThan(pos("n-6").y);
+    expect(pos("n-6").y - pos("n-5").y).toBeGreaterThanOrEqual(72 + 80);
+    const fetchMock = vi.mocked(fetch);
+    expect(fetchMock.mock.calls.some(([, init]) => (init as RequestInit | undefined)?.method === "PUT")).toBe(false);
+    expect(screen.getByText("Layout applied.", { exact: false }).textContent).toContain("Undo");
+  });
+
+  it("leaves a saved canvas alone", async () => {
+    setup({ ...unsaved, layout_saved: true });
+    await screen.findByText("core-sw");
+    expect(screen.queryByText("Unsaved changes")).toBeNull();
+    expect(pos("n-5")).toEqual({ x: 0, y: 0 });
+  });
+
+  it("re-runs from the button and from l, and ignores l in a field", async () => {
+    setup({ ...unsaved, layout_saved: true });
+    await screen.findByText("core-sw");
+    fireEvent.click(screen.getByRole("button", { name: "Auto layout" }));
+    expect(await screen.findByText("Unsaved changes")).toBeTruthy();
+    expect(pos("n-5").y).toBeLessThan(pos("n-6").y);
+
+    fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+    await waitFor(() => expect(screen.queryByText("Unsaved changes")).toBeNull());
+    expect(pos("n-6")).toEqual({ x: 0, y: 0 });
+
+    fireEvent.keyDown(screen.getByRole("combobox", { name: "Search devices" }), { key: "l" });
+    expect(screen.queryByText("Unsaved changes")).toBeNull();
+    fireEvent.keyDown(document.body, { key: "l" });
+    expect(await screen.findByText("Unsaved changes")).toBeTruthy();
+  });
+
+  it("restores previous positions with Undo and Ctrl+Z", async () => {
+    setup(unsaved);
+    await screen.findByText("Unsaved changes");
+    const arranged = { ...pos("n-6") };
+    expect(arranged).not.toEqual({ x: 0, y: 0 });
+    fireEvent.keyDown(document.body, { key: "z", ctrlKey: true });
+    await waitFor(() => expect(pos("n-6")).toEqual({ x: 0, y: 0 }));
+    expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
+    expect(screen.queryByText("Unsaved changes")).toBeNull();
+  });
+
+  it("forgets the undo after 8 seconds", async () => {
+    setup(unsaved);
+    await screen.findByText("Unsaved changes");
+    vi.useFakeTimers();
+    try {
+      fireEvent.click(screen.getByRole("button", { name: "Auto layout" }));
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(10);
+      });
+      expect(screen.getByRole("button", { name: "Undo" })).toBeTruthy();
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(8100);
+      });
+    } finally {
+      vi.useRealTimers();
+    }
+    expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
+  });
+
+  it("shows an error with Retry and leaves positions unchanged on failure", async () => {
+    failLayout = true;
+    setup(unsaved);
+    expect((await screen.findByRole("alert")).textContent).toContain("Auto layout failed");
+    expect(pos("n-6")).toEqual({ x: 0, y: 0 });
+    expect(screen.queryByText("Unsaved changes")).toBeNull();
+    failLayout = false;
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect(await screen.findByText("Unsaved changes")).toBeTruthy();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("lays out a read-only view without a button or a dirty state", async () => {
+    setup(unsaved, true);
+    await waitFor(() => expect(pos("n-6").y).toBeGreaterThan(pos("n-5").y));
+    expect(screen.queryByRole("button", { name: "Auto layout" })).toBeNull();
+    expect(screen.queryByText("Unsaved changes")).toBeNull();
+  });
+
+  it("disables the button on an empty canvas", async () => {
+    setup({ ...unsaved, nodes: [], links: [], node_count: 0, link_count: 0 });
+    await screen.findByText("This canvas is empty");
+    expect((screen.getByRole("button", { name: "Auto layout" }) as HTMLButtonElement).disabled).toBe(true);
   });
 });

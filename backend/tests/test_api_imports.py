@@ -70,7 +70,7 @@ def test_commit_creates_nodes_and_links(client: TestClient) -> None:
     assert by["vm-x"]["parent_id"] == by["pve-02"]["id"]
     assert by["pve-02"]["type"] == "server" and by["pve-02"]["zone_id"] is not None
     assert by["pve-02"]["meta"]["import"]["format"] == "json"
-    assert by["pve-02"]["y"] >= 580 + 200 and by["vm-x"]["x"] == 220
+    assert by["pve-02"]["y"] >= 200 and by["vm-x"]["x"] == 220
 
 
 def test_second_run_skips_and_update_changes_ip(client: TestClient) -> None:

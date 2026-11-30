@@ -1,77 +1,23 @@
 // Takes README screenshots from the real app: a throwaway backend with demo data, driven by Chromium.
 // Run `npm run build` first. Env: CHROMIUM_PATH (default /usr/bin/chromium).
-import { spawn } from "node:child_process";
-import { existsSync } from "node:fs";
-import { mkdir, mkdtemp, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { mkdir } from "node:fs/promises";
+import { join } from "node:path";
 import { chromium } from "playwright-core";
+import { BASE, chromiumPath, outDir, requireDist, signIn, startBackend } from "./harness.mjs";
 
-const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
-const dist = join(root, "frontend", "dist");
-const outDir = join(root, "docs", "screenshots");
-const PORT = 8765;
-const BASE = `http://127.0.0.1:${PORT}`;
+requireDist();
 
-if (!existsSync(join(dist, "index.html"))) {
-  console.error("frontend/dist/index.html is missing: run npm run build first");
+const backend = await startBackend().catch((err) => {
+  console.error(err instanceof Error ? err.message : err);
   process.exit(1);
-}
-
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-
-async function waitHealthy(server) {
-  const deadline = Date.now() + 30_000;
-  while (Date.now() < deadline) {
-    if (server.exitCode !== null) throw new Error("backend exited before becoming healthy");
-    try {
-      if ((await fetch(`${BASE}/api/health`)).status === 200) return;
-    } catch {
-      /* not up yet */
-    }
-    await sleep(300);
-  }
-  throw new Error("backend did not become healthy within 30 s");
-}
-
-// Interpreter: $PYTHON, else the repo .venv, else python on PATH (python3 as a last resort).
-function findPython() {
-  if (process.env.PYTHON) return process.env.PYTHON;
-  const venv = join(root, ".venv", "bin", "python");
-  if (existsSync(venv)) return venv;
-  const dirs = (process.env.PATH ?? "").split(":");
-  for (const name of ["python", "python3"]) {
-    if (dirs.some((d) => d && existsSync(join(d, name)))) return name;
-  }
-  return "python";
-}
-
-const tmp = await mkdtemp(join(tmpdir(), "gridhaven-shots-"));
-const server = spawn(
-  findPython(),
-  ["-m", "uvicorn", "gridhaven.main:create_app", "--factory", "--port", String(PORT)],
-  {
-    cwd: join(root, "backend"),
-    env: {
-      ...process.env,
-      GRIDHAVEN_DATA_DIR: tmp,
-      GRIDHAVEN_SECRET_KEY: "screenshots",
-      GRIDHAVEN_SEED_DEMO: "true",
-      GRIDHAVEN_CHECKS_ENABLED: "false",
-      GRIDHAVEN_STATIC_DIR: dist,
-    },
-    stdio: "ignore",
-  },
-);
+});
 
 let browser;
 let failed = false;
 try {
-  await waitHealthy(server);
   await mkdir(outDir, { recursive: true });
   browser = await chromium.launch({
-    executablePath: process.env.CHROMIUM_PATH || "/usr/bin/chromium",
+    executablePath: chromiumPath(),
     args: ["--no-sandbox"],
   });
 
@@ -84,11 +30,7 @@ try {
     try {
       await context.addInitScript((t) => localStorage.setItem("gridhaven.theme", t), theme);
       const page = await context.newPage();
-      const creds = { username: "admin", password: "screenshots-demo-pass" };
-      let res = await page.request.post(`${BASE}/api/auth/setup`, { data: creds });
-      // The admin exists after the first context: sign in instead (409 means setup is done).
-      if (res.status() === 409) res = await page.request.post(`${BASE}/api/auth/login`, { data: creds });
-      if (!res.ok()) throw new Error(`auth failed: ${res.status()}`);
+      await signIn(page);
       const canvases = await (await page.request.get(`${BASE}/api/canvases`)).json();
       const pages = await (await page.request.get(`${BASE}/api/pages`)).json();
       const target = path({ canvas: canvases[0], doc: pages[0] });
@@ -165,9 +107,6 @@ try {
   console.error(err instanceof Error ? err.message : err);
 } finally {
   if (browser) await browser.close();
-  server.kill("SIGTERM");
-  await sleep(500);
-  if (server.exitCode === null) server.kill("SIGKILL");
-  await rm(tmp, { recursive: true, force: true });
+  await backend.stop();
 }
 process.exit(failed ? 1 : 0);

@@ -85,3 +85,11 @@ def test_cli_requires_subcommand() -> None:
     with pytest.raises(SystemExit) as exc:
         main([])
     assert exc.value.code == 2
+
+
+def test_seed_demo_is_unarranged(session: Session) -> None:
+    seed_demo(session)
+    canvas = session.scalar(select(Canvas))
+    assert canvas.layout_saved is False
+    assert all(n.x == 0 and n.y == 0 for n in canvas.nodes)
+    assert all(z.width == 0 and z.height == 0 for z in session.scalars(select(Zone)))
