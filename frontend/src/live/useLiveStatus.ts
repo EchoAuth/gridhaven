@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { api } from "../api/client";
+import { api, eventsUrl } from "../api/client";
 import type { CheckState, CheckStateEvent } from "../api/types";
 
 export type Connection = "connecting" | "live" | "reconnecting";
@@ -53,7 +53,7 @@ export function useLiveStatus(
     refresh();
 
     if (typeof EventSource === "undefined") return;
-    const source = new EventSource("/api/events");
+    const source = new EventSource(eventsUrl());
     source.onopen = () => {
       open = true;
       setConnection("live");

@@ -32,6 +32,30 @@
   display: none;
 }
 
+.topbar__user {
+  font-size: var(--t-label);
+  color: var(--muted);
+  max-width: 16ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.topbar__badge {
+  padding: 2px var(--s-2);
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--g-alt);
+  font-size: var(--t-label);
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.topbar__logout {
+  flex: none;
+  white-space: nowrap;
+}
+
 .sidebar {
   grid-area: side;
   display: flex;
@@ -160,6 +184,9 @@
   }
   .topbar__menu {
     display: inline-flex;
+  }
+  .topbar__user {
+    display: none;
   }
   .sidebar {
     display: none;

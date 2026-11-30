@@ -394,3 +394,20 @@ export interface PageUpdate {
   slug?: string;
   base_rev: number;
 }
+
+export interface AuthStatus {
+  setup_required: boolean;
+  authenticated: boolean;
+  username: string | null;
+  share: boolean;
+}
+
+export interface SetupBody {
+  username: string;
+  password: string;
+}
+
+export interface LoginBody {
+  username: string;
+  password: string;
+}

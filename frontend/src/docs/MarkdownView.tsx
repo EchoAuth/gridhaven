@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { Link } from "react-router";
+import { useBasePath } from "../auth/readOnly";
 import type { PageLink } from "../api/types";
 import { wikiToMarkdown } from "./slug";
 
@@ -13,6 +14,7 @@ interface Props {
 }
 
 export default function MarkdownView({ body, links = [], onMissing }: Props) {
+  const base = useBasePath();
   const missing = useMemo(
     () => new Set(links.filter((l) => !l.exists).map((l) => l.slug)),
     [links],
@@ -32,7 +34,7 @@ export default function MarkdownView({ body, links = [], onMissing }: Props) {
               const isMissing = missing.has(slug);
               return (
                 <Link
-                  to={href}
+                  to={`${base}${href}`}
                   className={isMissing ? "wikilink wikilink--missing" : "wikilink"}
                   onClick={(e) => {
                     if (isMissing && onMissing) {

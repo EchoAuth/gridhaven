@@ -8,6 +8,9 @@ import type {
   CheckResult,
   CheckUpdate,
   AcceptBody,
+  AuthStatus,
+  LoginBody,
+  SetupBody,
   BulkBody,
   BulkResult,
   DiscoveredHost,
@@ -74,21 +77,48 @@ function describeDetail(detail: unknown, fallback: string): string {
   return fallback;
 }
 
+let shareKey: string | null = null;
+let unauthorizedCb: (() => void) | null = null;
+
+/** While set, every request carries the share key and the event stream is opened with it. */
+export function setShareKey(key: string | null): void {
+  shareKey = key;
+}
+
+export function getShareKey(): string | null {
+  return shareKey;
+}
+
+/** Registers the handler called on a 401 from any non-auth path; returns an unregister function. */
+export function onUnauthorized(cb: (() => void) | null): () => void {
+  unauthorizedCb = cb;
+  return () => {
+    if (unauthorizedCb === cb) unauthorizedCb = null;
+  };
+}
+
+export function eventsUrl(): string {
+  return shareKey ? `/api/events?share=${encodeURIComponent(shareKey)}` : "/api/events";
+}
+
 export async function request<T>(
   method: string,
   path: string,
   body?: unknown,
   onResponse?: (res: Response) => void,
 ): Promise<T> {
-  const init: RequestInit = { method, credentials: "same-origin", headers: {} };
+  const headers: Record<string, string> = {};
+  if (shareKey) headers["X-Share-Key"] = shareKey;
+  const init: RequestInit = { method, credentials: "same-origin", headers };
   if (body !== undefined) {
     init.body = JSON.stringify(body);
-    init.headers = { "Content-Type": "application/json" };
+    headers["Content-Type"] = "application/json";
   }
   const res = await fetch(`/api${path}`, init);
   onResponse?.(res);
   if (res.status === 204) return undefined as T;
   if (!res.ok) {
+    if (res.status === 401 && !path.startsWith("/auth/")) unauthorizedCb?.();
     let detail: unknown;
     let raw: unknown;
     try {
@@ -130,6 +160,12 @@ async function runImport(body: ImportRequest): Promise<ImportReport> {
 }
 
 export const api = {
+  auth: {
+    status: () => request<AuthStatus>("GET", "/auth/status"),
+    setup: (b: SetupBody) => request<{ username: string }>("POST", "/auth/setup", b),
+    login: (b: LoginBody) => request<{ username: string }>("POST", "/auth/login", b),
+    logout: () => request<void>("POST", "/auth/logout"),
+  },
   imports: { run: runImport },
   meta: () => request<Meta>("GET", "/meta"),
   canvases: {

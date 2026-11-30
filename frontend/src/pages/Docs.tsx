@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useBlocker, useLocation, useNavigate, useParams, useSearchParams } from "react-router";
 import { ApiError, api } from "../api/client";
 import type { PageRead, PageSummary } from "../api/types";
+import { useBasePath, useReadOnly } from "../auth/readOnly";
 import PageList from "../docs/PageList";
 import NewPageForm from "../docs/NewPageForm";
 import PageEditor from "../docs/PageEditor";
@@ -23,6 +24,8 @@ const messageOf = (e: unknown) => (e instanceof Error ? e.message : "Request fai
 
 export default function Docs() {
   const { slug } = useParams();
+  const readOnly = useReadOnly();
+  const base = useBasePath();
   const navigate = useNavigate();
   const location = useLocation();
   const [params, setParams] = useSearchParams();
@@ -56,7 +59,7 @@ export default function Docs() {
   const [seenNew, setSeenNew] = useState<number | undefined>(undefined);
   if (newToken !== seenNew) {
     setSeenNew(newToken);
-    if (newToken) setCreating({ title: "", slug: "" });
+    if (newToken && !readOnly) setCreating({ title: "", slug: "" });
   }
   const dirtyRef = useRef(false);
   const onDirtyChange = useCallback((d: boolean) => {
@@ -113,7 +116,7 @@ export default function Docs() {
     return () => window.removeEventListener("beforeunload", onUnload);
   }, []);
 
-  const blocker = useBlocker(() => dirtyRef.current);
+  const blocker = useBlocker(() => !readOnly && dirtyRef.current);
   useEffect(() => {
     if (blocker.state !== "blocked") return;
     if (window.confirm("Discard unsaved changes to this page?")) blocker.proceed();
@@ -129,21 +132,24 @@ export default function Docs() {
   );
   const onDeleted = useCallback(() => {
     reloadList();
-    void navigate("/docs");
-  }, [navigate, reloadList]);
-  const onMissing = useCallback((s: string, label: string) => {
-    setCreating({ title: label, slug: s });
-  }, []);
+    void navigate(`${base}/docs`);
+  }, [navigate, base, reloadList]);
+  const onMissing = useCallback(
+    (s: string, label: string) => {
+      if (!readOnly) setCreating({ title: label, slug: s });
+    },
+    [readOnly],
+  );
   const onCreated = useCallback(
     (page: PageRead) => {
       setCreating(null);
       reloadList();
-      void navigate(`/docs/${page.slug}`);
+      void navigate(`${base}/docs/${page.slug}`);
     },
-    [navigate, reloadList],
+    [navigate, base, reloadList],
   );
 
-  const showRight = !!slug || creating !== null;
+  const showRight = !!slug || (!readOnly && creating !== null);
 
   return (
     <section
@@ -162,9 +168,9 @@ export default function Docs() {
         />
       </aside>
       <div className="docs__main">
-        {creating && (
+        {!readOnly && creating && (
           <div className="docs-newwrap">
-            <Link to={slug ? `/docs/${slug}` : "/docs"} className="docs-back" onClick={() => setCreating(null)}>
+            <Link to={slug ? `${base}/docs/${slug}` : `${base}/docs`} className="docs-back" onClick={() => setCreating(null)}>
               {slug ? "Back to page" : "All pages"}
             </Link>
             <NewPageForm
@@ -177,11 +183,13 @@ export default function Docs() {
           </div>
         )}
 
-        {!slug && !creating && (
+        {!slug && (readOnly || !creating) && (
           <div className="docs-prompt">
             <h2>Docs</h2>
             <p className="docs-muted">
-              Pick a page from the list, or create one. Link pages to each other with [[Page title]].
+              {readOnly
+                ? "Pick a page from the list."
+                : "Pick a page from the list, or create one. Link pages to each other with [[Page title]]."}
             </p>
           </div>
         )}
@@ -195,19 +203,21 @@ export default function Docs() {
         )}
         {slug && pageState.status === "missing" && (
           <div className="docs-prompt">
-            <Link to="/docs" className="docs-back">
+            <Link to={`${base}/docs`} className="docs-back">
               All pages
             </Link>
             <h2>No page called {slug}</h2>
-            <div className="docs-row">
-              <button
-                type="button"
-                className="btn btn--primary"
-                onClick={() => setCreating({ title: slug, slug })}
-              >
-                Create it
-              </button>
-            </div>
+            {!readOnly && (
+              <div className="docs-row">
+                <button
+                  type="button"
+                  className="btn btn--primary"
+                  onClick={() => setCreating({ title: slug, slug })}
+                >
+                  Create it
+                </button>
+              </div>
+            )}
           </div>
         )}
         {slug && pageState.status === "error" && (

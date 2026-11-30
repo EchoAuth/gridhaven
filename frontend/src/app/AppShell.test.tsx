@@ -3,9 +3,13 @@ import { RouterProvider, createMemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { routes } from "../routes";
 
-function mount(path: string) {
+const AUTHED = { setup_required: false, authenticated: true, username: "admin", share: false };
+
+async function mount(path: string) {
   const router = createMemoryRouter(routes, { initialEntries: [path] });
-  return render(<RouterProvider router={router} />);
+  const view = render(<RouterProvider router={router} />);
+  await screen.findByRole("navigation", { name: "Primary" });
+  return { ...view, router };
 }
 
 beforeEach(() => {
@@ -22,7 +26,13 @@ beforeEach(() => {
         status: 200,
         statusText: "",
         json: () =>
-          Promise.resolve(url === "/api/meta" ? { app_name: "Gridhaven", version: "1.2.3" } : []),
+          Promise.resolve(
+            url === "/api/meta"
+              ? { app_name: "Gridhaven", version: "1.2.3" }
+              : url === "/api/auth/status"
+                ? { setup_required: false, authenticated: true, username: "admin", share: false }
+                : [],
+          ),
       }),
     ),
   );
@@ -35,7 +45,7 @@ afterEach(() => {
 
 describe("AppShell", () => {
   it("has five nav links with the active one marked", async () => {
-    mount("/docs");
+    await mount("/docs");
     const nav = screen.getByRole("navigation", { name: "Primary" });
     const links = nav.querySelectorAll("a");
     expect(links.length).toBe(5);
@@ -45,12 +55,12 @@ describe("AppShell", () => {
   });
 
   it("redirects / to the canvas", async () => {
-    mount("/");
+    await mount("/");
     expect(await screen.findByRole("heading", { level: 2, name: "Canvases" })).toBeTruthy();
   });
 
-  it("toggles the theme button label", () => {
-    mount("/settings");
+  it("toggles the theme button label", async () => {
+    await mount("/settings");
     fireEvent.click(screen.getByRole("button", { name: "Switch to dark theme" }));
     expect(document.documentElement.dataset.theme).toBe("dark");
     fireEvent.click(screen.getByRole("button", { name: "Switch to light theme" }));
@@ -58,8 +68,8 @@ describe("AppShell", () => {
     expect(screen.getByRole("button", { name: "Switch to dark theme" })).toBeTruthy();
   });
 
-  it("shows not-found with a way back", () => {
-    mount("/nowhere");
+  it("shows not-found with a way back", async () => {
+    await mount("/nowhere");
     expect(screen.getByRole("link", { name: "Back to Canvas" })).toBeTruthy();
   });
 
@@ -75,15 +85,16 @@ describe("AppShell", () => {
             Promise.resolve(
               url === "/api/meta"
                 ? { app_name: "Gridhaven", version: "1.2.3" }
-                : url.endsWith("/api/canvases")
+                : url === "/api/auth/status"
+                  ? AUTHED
+                  : url.endsWith("/api/canvases")
                   ? [{ id: 7, name: "Lab", created_at: "", updated_at: "" }]
                   : [],
             ),
         }),
       ),
     );
-    const router = createMemoryRouter(routes, { initialEntries: ["/settings"] });
-    render(<RouterProvider router={router} />);
+    const { router } = await mount("/settings");
     fireEvent.keyDown(document.body, { key: "k", ctrlKey: true });
     expect(screen.getByText("Loading canvases")).toBeTruthy();
     const opt = await screen.findByRole("option", { name: /Open canvas: Lab/ });
@@ -98,10 +109,15 @@ describe("AppShell", () => {
       vi.fn().mockImplementation((url: string) =>
         url.endsWith("/api/canvases")
           ? Promise.reject(new Error("down"))
-          : Promise.resolve({ ok: true, status: 200, statusText: "", json: () => Promise.resolve({}) }),
+          : Promise.resolve({
+              ok: true,
+              status: 200,
+              statusText: "",
+              json: () => Promise.resolve(url === "/api/auth/status" ? AUTHED : {}),
+            }),
       ),
     );
-    mount("/settings");
+    await mount("/settings");
     fireEvent.keyDown(document.body, { key: "k", ctrlKey: true });
     expect(await screen.findByText("Canvases unavailable")).toBeTruthy();
     expect(screen.queryByText("Loading canvases")).toBeNull();
@@ -109,8 +125,7 @@ describe("AppShell", () => {
   });
 
   it("runs Import from Proxmox from the palette and focuses the URL input", async () => {
-    const router = createMemoryRouter(routes, { initialEntries: ["/settings"] });
-    render(<RouterProvider router={router} />);
+    const { router } = await mount("/settings");
     fireEvent.keyDown(document.body, { key: "k", ctrlKey: true });
     fireEvent.click(await screen.findByRole("option", { name: /Import from Proxmox/ }));
     expect(router.state.location.pathname).toBe("/discovery");

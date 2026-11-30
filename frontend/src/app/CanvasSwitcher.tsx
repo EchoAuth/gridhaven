@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
 import { api } from "../api/client";
+import { useBasePath } from "../auth/readOnly";
 import type { Canvas } from "../api/types";
 
 type State =
@@ -17,6 +18,7 @@ export function CanvasSwitcher({
   name: string;
 }) {
   const navigate = useNavigate();
+  const base = useBasePath();
   const [state, setState] = useState<State>({ status: "loading" });
 
   useEffect(() => {
@@ -58,7 +60,7 @@ export function CanvasSwitcher({
             disabled={state.status === "loading" || canvases.length <= 1}
             onChange={(e) => {
               const next = Number(e.target.value);
-              if (next !== currentId) navigate(`/canvas/${next}`);
+              if (next !== currentId) navigate(`${base}/canvas/${next}`);
             }}
           >
             {state.status === "loading" ? (

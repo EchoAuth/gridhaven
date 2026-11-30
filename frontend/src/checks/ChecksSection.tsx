@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "../api/client";
+import { useReadOnly } from "../auth/readOnly";
 import type { Check, CheckResult, CheckState } from "../api/types";
 import CheckForm from "./CheckForm";
 import Sparkline from "./Sparkline";
@@ -108,6 +109,7 @@ export default function ChecksSection({
   refreshToken = 0,
   onChanged,
 }: Props) {
+  const readOnly = useReadOnly();
   const [checks, setChecks] = useState<Check[] | null>(null);
   const [error, setError] = useState("");
   const [adding, setAdding] = useState(false);
@@ -218,7 +220,7 @@ export default function ChecksSection({
         <h3 id={`checks-h-${nodeId}`} className="checks__title">
           Checks
         </h3>
-        {checks && checks.length > 0 && !adding && (
+        {!readOnly && checks && checks.length > 0 && !adding && (
           <button
             type="button"
             className="btn btn--secondary"
@@ -257,22 +259,26 @@ export default function ChecksSection({
       {checks && checks.length === 0 && !adding && (
         <div className="checks__empty">
           <p>
-            No checks yet. Add a ping, TCP or HTTP check to watch this device.
+            {readOnly
+              ? "No checks on this device."
+              : "No checks yet. Add a ping, TCP or HTTP check to watch this device."}
           </p>
-          <button
-            type="button"
-            className="btn btn--primary"
-            onClick={() => setAdding(true)}
-          >
-            Add check
-          </button>
+          {!readOnly && (
+            <button
+              type="button"
+              className="btn btn--primary"
+              onClick={() => setAdding(true)}
+            >
+              Add check
+            </button>
+          )}
         </div>
       )}
 
       {checks && checks.length > 0 && (
         <ul className="checks__list">
           {checks.map((c) =>
-            editing === c.id ? (
+            !readOnly && editing === c.id ? (
               <li key={c.id} className="check">
                 <CheckForm
                   nodeId={nodeId}
@@ -313,7 +319,7 @@ export default function ChecksSection({
                   {rowError[c.id] && (
                     <p className="field__error">{rowError[c.id]}</p>
                   )}
-                  {confirming === c.id ? (
+                  {readOnly ? null : confirming === c.id ? (
                     <div
                       className="check__actions"
                       role="group"
@@ -373,7 +379,7 @@ export default function ChecksSection({
         </ul>
       )}
 
-      {adding && (
+      {!readOnly && adding && (
         <div className="check check--new">
           <CheckForm
             nodeId={nodeId}

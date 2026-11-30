@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router";
 import { ApiError, api } from "../api/client";
+import { useBasePath, useReadOnly } from "../auth/readOnly";
 import { slugify } from "./slug";
 import "./docs.css";
 
@@ -14,6 +15,8 @@ const messageOf = (e: unknown) => (e instanceof Error ? e.message : "Request fai
 
 export default function NodeDocsButton({ nodeId, nodeName }: { nodeId: number; nodeName: string }) {
   const navigate = useNavigate();
+  const readOnly = useReadOnly();
+  const prefix = useBasePath();
   const [state, setState] = useState<State>({ status: "loading" });
   const [tries, setTries] = useState(0);
   const [busy, setBusy] = useState(false);
@@ -54,12 +57,12 @@ export default function NodeDocsButton({ nodeId, nodeName }: { nodeId: number; n
           page = await api.pages.forNode(nodeId);
         } else throw e;
       }
-      void navigate(`/docs/${page.slug}`);
+      void navigate(`${prefix}/docs/${page.slug}`);
     } catch (e) {
       setProblem(messageOf(e));
       setBusy(false);
     }
-  }, [navigate, nodeId, nodeName]);
+  }, [navigate, prefix, nodeId, nodeName]);
 
   if (state.status === "error") {
     return (
@@ -81,6 +84,7 @@ export default function NodeDocsButton({ nodeId, nodeName }: { nodeId: number; n
     );
   }
 
+  if (readOnly && state.status !== "found") return null;
   const label =
     state.status === "found" ? "Open docs" : state.status === "missing" ? "Create docs page" : "Docs";
   return (
@@ -89,7 +93,7 @@ export default function NodeDocsButton({ nodeId, nodeName }: { nodeId: number; n
         type="button"
         className="btn btn--secondary"
         disabled={state.status === "loading" || busy}
-        onClick={() => (state.status === "found" ? void navigate(`/docs/${state.slug}`) : void create())}
+        onClick={() => (state.status === "found" ? void navigate(`${prefix}/docs/${state.slug}`) : void create())}
       >
         {label}
       </button>

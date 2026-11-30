@@ -18,6 +18,8 @@ import {
   type OnNodesChange,
   type Viewport,
 } from "@xyflow/react";
+import { useBasePath, useReadOnly } from "../auth/readOnly";
+import { DetailList } from "../canvas/ReadOnlyDetails";
 import { CanvasSwitcher } from "../app/CanvasSwitcher";
 import { useRegisterCommands } from "../app/commands";
 import { useHotkeys } from "../app/hotkeys";
@@ -98,8 +100,9 @@ const miniMapClass = (n: RFNode) =>
   n.type === "zone" ? "mm-zone" : "mm-device";
 
 function BackLink() {
+  const base = useBasePath();
   return (
-    <Link to="/canvas" className="btn btn--secondary">
+    <Link to={`${base}/canvas`} className="btn btn--secondary">
       Back to canvases
     </Link>
   );
@@ -114,6 +117,7 @@ function Editor({
   justImported: boolean;
   onReloaded: (d: CanvasDetail) => void;
 }) {
+  const readOnly = useReadOnly();
   const [initial] = useState(() => toFlow(detail));
   const [nodes, setNodes, onNodesChange] = useNodesState<FlowNode>(
     initial.nodes,
@@ -184,8 +188,9 @@ function Editor({
       onNodesChange(changes);
       for (const c of changes) {
         if (
-          (c.type === "position" && c.dragging === false) ||
-          (c.type === "dimensions" && c.resizing === false)
+          !readOnly &&
+          ((c.type === "position" && c.dragging === false) ||
+          (c.type === "dimensions" && c.resizing === false))
         ) {
           setDirty(true);
           setSaved(false);
@@ -193,7 +198,7 @@ function Editor({
         }
       }
     },
-    [onNodesChange],
+    [onNodesChange, readOnly],
   );
 
   const nodesRef = useRef(nodes);
@@ -397,7 +402,7 @@ function Editor({
   const focusSearch = useCallback(() => searchRef.current?.focus(), []);
   const addDevice = useCallback(() => requestPanel({ mode: "create-node" }), [requestPanel]);
 
-  useHotkeys({ "/": focusSearch, n: addDevice });
+  useHotkeys(readOnly ? { "/": focusSearch } : { "/": focusSearch, n: addDevice });
 
   const exportImage = useCallback(
     async (kind: "png" | "svg") => {
@@ -454,8 +459,10 @@ function Editor({
 
   useRegisterCommands(
     [
-      { id: "canvas:add", label: "Add device", group: "Canvas", hint: "N", run: addDevice },
-      ...(dirty
+      ...(readOnly
+        ? []
+        : [{ id: "canvas:add", label: "Add device", group: "Canvas" as const, hint: "N", run: addDevice }]),
+      ...(dirty && !readOnly
         ? [{ id: "canvas:save", label: "Save layout", group: "Canvas" as const, hint: "Ctrl S", run: () => void save() }]
         : []),
       { id: "canvas:search", label: "Search devices", group: "Canvas", hint: "/", run: focusSearch },
@@ -466,7 +473,9 @@ function Editor({
             { id: "canvas:export-svg", label: "Export as SVG", group: "Canvas" as const, run: () => void exportImage("svg") },
           ]),
       { id: "canvas:export-json", label: "Export layout JSON", group: "Canvas", run: () => void exportLayoutJson() },
-      { id: "canvas:import-json", label: "Import layout JSON", group: "Canvas", run: openImport },
+      ...(readOnly
+        ? []
+        : [{ id: "canvas:import-json", label: "Import layout JSON", group: "Canvas" as const, run: openImport }]),
       { id: "canvas:fit", label: "Fit view", group: "Canvas", run: () => void fitView({ padding: "15%" }) },
       ...devices.map((d) => ({
         id: `device:${d.id}`,
@@ -475,7 +484,7 @@ function Editor({
         run: () => goToDevice(d.id),
       })),
     ],
-    [addDevice, dirty, save, focusSearch, fitView, devices, goToDevice, isEmpty, exportImage, exportLayoutJson, openImport],
+    [readOnly, addDevice, dirty, save, focusSearch, fitView, devices, goToDevice, isEmpty, exportImage, exportLayoutJson, openImport],
   );
 
   useEffect(() => {
@@ -527,32 +536,36 @@ function Editor({
               {saveError ?? connectError}
             </span>
           )}
-          <button
-            type="button"
-            className="btn btn--secondary"
-            aria-label="Add device"
-            onClick={() => requestPanel({ mode: "create-node" })}
-          >
-            Add<span className="canvas-bar__more"> device</span>
-          </button>
-          <ExportMenu
-            ref={exportRef}
-            empty={isEmpty}
-            busy={exporting}
-            dirty={dirty}
-            onImage={(k) => void exportImage(k)}
-            onExportLayout={() => void exportLayoutJson()}
-            onImportFile={(f) => void importFile(f)}
-          />
-          <button
-            type="button"
-            className="btn btn--primary"
-            disabled={!dirty || saving}
-            aria-label="Save layout"
-            onClick={() => void save()}
-          >
-            Save<span className="canvas-bar__more"> layout</span>
-          </button>
+          {!readOnly && (
+            <>
+              <button
+                type="button"
+                className="btn btn--secondary"
+                aria-label="Add device"
+                onClick={() => requestPanel({ mode: "create-node" })}
+              >
+                Add<span className="canvas-bar__more"> device</span>
+              </button>
+              <ExportMenu
+                ref={exportRef}
+                empty={isEmpty}
+                busy={exporting}
+                dirty={dirty}
+                onImage={(k) => void exportImage(k)}
+                onExportLayout={() => void exportLayoutJson()}
+                onImportFile={(f) => void importFile(f)}
+              />
+              <button
+                type="button"
+                className="btn btn--primary"
+                disabled={!dirty || saving}
+                aria-label="Save layout"
+                onClick={() => void save()}
+              >
+                Save<span className="canvas-bar__more"> layout</span>
+              </button>
+            </>
+          )}
         </div>
       </TopbarActions>
 
@@ -562,6 +575,10 @@ function Editor({
         onNodesChange={handleNodesChange}
         onEdgesChange={onEdgesChange}
         onConnect={onConnect}
+        nodesDraggable={!readOnly}
+        nodesConnectable={!readOnly}
+        edgesReconnectable={!readOnly}
+        deleteKeyCode={readOnly ? null : undefined}
         isValidConnection={isValidConnection}
         onNodeClick={(_e, n) => {
           if (n.type === "device")
@@ -580,7 +597,7 @@ function Editor({
         {...(hasSavedViewport ? { defaultViewport: vp } : {})}
         onMoveEnd={(event, viewport) => {
           viewportRef.current = viewport;
-          if (event) {
+          if (event && !readOnly) {
             setDirty(true);
             setSaved(false);
           }
@@ -605,21 +622,23 @@ function Editor({
           <div className="empty">
             <h3 className="empty__title">This canvas is empty</h3>
             <p className="page__lede">
-              Add a device to start mapping this network.
+              {readOnly ? "Nothing has been mapped here yet." : "Add a device to start mapping this network."}
             </p>
-            <button
-              type="button"
-              className="btn btn--primary"
-              onClick={() => requestPanel({ mode: "create-node" })}
-            >
-              Add device
-            </button>
+            {!readOnly && (
+              <button
+                type="button"
+                className="btn btn--primary"
+                onClick={() => requestPanel({ mode: "create-node" })}
+              >
+                Add device
+              </button>
+            )}
             <BackLink />
           </div>
         </div>
       )}
 
-      {panel.mode === "create-node" && (
+      {!readOnly && panel.mode === "create-node" && (
         <EditorPanel title="New device" onClose={closePanel}>
           <NodeForm
             key="new"
@@ -634,7 +653,29 @@ function Editor({
 
       {panel.mode === "node" && (
         <EditorPanel title="Device" onClose={closePanel}>
-          {records.get(panel.id) ? (
+          {records.get(panel.id) && readOnly ? (
+            <>
+              <DetailList
+                rows={(() => {
+                  const n = records.get(panel.id)!;
+                  return [
+                    ["Name", n.label],
+                    ["Type", n.type],
+                    ["Hostname", n.hostname],
+                    ["IP address", n.ip],
+                    ["MAC address", n.mac],
+                    ["Notes", n.notes],
+                  ];
+                })()}
+              />
+              <NodeDocsButton
+                key={`docs-${panel.id}`}
+                nodeId={panel.id}
+                nodeName={records.get(panel.id)?.label ?? ""}
+              />
+              <ChecksSection key={`checks-${panel.id}`} nodeId={panel.id} refreshToken={checksTick} />
+            </>
+          ) : records.get(panel.id) ? (
             <>
             <NodeForm
               key={panel.id}
@@ -695,6 +736,20 @@ function Editor({
               updated_at: "",
             };
             const nameOf = (id: number) => records.get(id)?.label ?? "Unknown device";
+            if (readOnly) {
+              return (
+                <DetailList
+                  rows={[
+                    ["From", nameOf(link.source_id)],
+                    ["To", nameOf(link.target_id)],
+                    ["Kind", link.kind],
+                    ["Label", link.label],
+                    ["VLAN", link.vlan_id === null ? "" : String(link.vlan_id)],
+                    ["Speed", link.speed_mbps === null ? "" : `${link.speed_mbps} Mbps`],
+                  ]}
+                />
+              );
+            }
             return (
               <LinkForm
                 key={panel.id}

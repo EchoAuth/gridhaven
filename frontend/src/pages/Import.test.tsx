@@ -37,6 +37,8 @@ beforeEach(() => {
       let status = 200;
       let body: unknown = [];
       if (url === "/api/meta") body = { app_name: "Gridhaven", version: "1" };
+      else if (url === "/api/auth/status")
+        body = { setup_required: false, authenticated: true, username: "admin", share: false };
       else if (url === "/api/canvases") body = [{ id: 1, name: "Home" }, { id: 2, name: "Lab" }];
       else if (url === "/api/imports") {
         const b = JSON.parse(init?.body as string) as Record<string, unknown>;

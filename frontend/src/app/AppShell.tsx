@@ -1,6 +1,8 @@
-import { useEffect, useState } from "react";
+import { useContext, useEffect, useState } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router";
 import { api } from "../api/client";
+import { AuthContext } from "../auth/context";
+import { useBasePath, useReadOnly } from "../auth/readOnly";
 import {
   CanvasIcon,
   CloseIcon,
@@ -28,6 +30,10 @@ const NAV = [
   { to: "/settings", label: "Settings", Icon: SettingsIcon },
 ];
 
+const stamp = () => Date.now();
+
+const SHARE_NAV = new Set(["/canvas", "/docs"]);
+
 export default function AppShell() {
   return (
     <CommandsProvider>
@@ -37,6 +43,9 @@ export default function AppShell() {
 }
 
 function Shell() {
+  const readOnly = useReadOnly();
+  const base = useBasePath();
+  const auth = useContext(AuthContext);
   const [meta, setMeta] = useState<{ app_name: string; version: string } | null>(null);
   const [theme, setThemeState] = useState<ResolvedTheme>(() => resolveTheme());
   const [menuOpen, setMenuOpen] = useState(false);
@@ -48,7 +57,7 @@ function Shell() {
   const setNotice = palette?.setNotice;
   const [canvases, setCanvases] = useState<Canvas[]>([]);
 
-  useHotkeys({ "g c": () => navigate("/canvas") });
+  useHotkeys({ "g c": () => navigate(`${base}/canvas`) });
 
   useEffect(() => {
     if (!paletteOpen || !setNotice) return;
@@ -77,6 +86,7 @@ function Shell() {
   }, []);
 
   useEffect(() => {
+    if (readOnly) return;
     let live = true;
     api
       .meta()
@@ -87,7 +97,7 @@ function Shell() {
     return () => {
       live = false;
     };
-  }, []);
+  }, [readOnly]);
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -99,10 +109,24 @@ function Shell() {
   }, [menuOpen]);
 
   const appName = meta?.app_name ?? "Gridhaven";
-  const current = NAV.find((n) => location.pathname.startsWith(n.to));
-  const title =
-    current?.label ??
-    (location.pathname === "/dev/faceplates" ? "Faceplates" : "Not found");
+  const nav = (readOnly ? NAV.filter((n) => SHARE_NAV.has(n.to)) : NAV).map((n) => ({
+    ...n,
+    href: `${base}${n.to}`,
+  }));
+  const inner = base && location.pathname.startsWith(base) ? location.pathname.slice(base.length) : location.pathname;
+  const current = NAV.find((n) => inner.startsWith(n.to));
+  const title = current?.label ?? (inner === "/dev/faceplates" ? "Faceplates" : "Not found");
+  const username = auth?.status?.username ?? null;
+
+  async function logOut() {
+    if (!auth) return;
+    try {
+      await auth.logout();
+    } catch {
+      // The session may already be gone; leave for the login screen either way.
+    }
+    void navigate("/login", { replace: true });
+  }
 
   useEffect(() => {
     document.title = `${title} - ${appName}`;
@@ -116,61 +140,69 @@ function Shell() {
 
   useRegisterCommands(
     [
-      ...NAV.map((n) => ({
+      ...nav.map((n) => ({
         id: `nav:${n.to}`,
         label: `Navigate to ${n.label}`,
         group: "Navigate" as const,
         hint: n.to === "/canvas" ? "G C" : undefined,
-        run: () => navigate(n.to),
+        run: () => navigate(n.href),
       })),
       ...canvases.map((c) => ({
         id: `canvas:${c.id}`,
         label: `Open canvas: ${c.name}`,
         group: "Navigate" as const,
-        run: () => navigate(`/canvas/${c.id}`),
+        run: () => navigate(`${base}/canvas/${c.id}`),
       })),
-      {
-        id: "discovery:go",
-        label: "Go to Discovery",
-        group: "Navigate" as const,
-        run: () => navigate("/discovery"),
-      },
-      {
-        id: "discovery:scan",
-        label: "Start network scan",
-        group: "Devices" as const,
-        run: () => navigate("/discovery", { state: { focusScan: Date.now() } }),
-      },
-      {
-        id: "discovery:proxmox",
-        label: "Import from Proxmox",
-        group: "Devices" as const,
-        run: () => navigate("/discovery", { state: { focusProxmox: Date.now() } }),
-      },
-      {
-        id: "import:go",
-        label: "Go to Import",
-        group: "Navigate" as const,
-        run: () => navigate("/import"),
-      },
-      {
-        id: "import:file",
-        label: "Import devices from file",
-        group: "Devices" as const,
-        run: () => navigate("/import"),
-      },
+      ...(readOnly
+        ? []
+        : [
+            {
+              id: "discovery:go",
+              label: "Go to Discovery",
+              group: "Navigate" as const,
+              run: () => navigate("/discovery"),
+            },
+            {
+              id: "discovery:scan",
+              label: "Start network scan",
+              group: "Devices" as const,
+              run: () => navigate("/discovery", { state: { focusScan: stamp() } }),
+            },
+            {
+              id: "discovery:proxmox",
+              label: "Import from Proxmox",
+              group: "Devices" as const,
+              run: () => navigate("/discovery", { state: { focusProxmox: stamp() } }),
+            },
+            {
+              id: "import:go",
+              label: "Go to Import",
+              group: "Navigate" as const,
+              run: () => navigate("/import"),
+            },
+            {
+              id: "import:file",
+              label: "Import devices from file",
+              group: "Devices" as const,
+              run: () => navigate("/import"),
+            },
+          ]),
       {
         id: "docs:search",
         label: "Search docs",
         group: "Docs" as const,
-        run: () => navigate("/docs", { state: { focusSearch: Date.now() } }),
+        run: () => navigate(`${base}/docs`, { state: { focusSearch: stamp() } }),
       },
-      {
-        id: "docs:new",
-        label: "New docs page",
-        group: "Docs" as const,
-        run: () => navigate("/docs", { state: { newPage: Date.now() } }),
-      },
+      ...(readOnly
+        ? []
+        : [
+            {
+              id: "docs:new",
+              label: "New docs page",
+              group: "Docs" as const,
+              run: () => navigate("/docs", { state: { newPage: stamp() } }),
+            },
+          ]),
       {
         id: "app:theme",
         label: "Toggle theme",
@@ -178,7 +210,7 @@ function Shell() {
         run: toggleTheme,
       },
     ],
-    [canvases, theme, navigate],
+    [canvases, theme, navigate, readOnly, base],
   );
 
   return (
@@ -199,6 +231,17 @@ function Shell() {
         </button>
         <h1 className="topbar__title">{title}</h1>
         <div className="topbar__actions" ref={setSlot} />
+        {readOnly && <span className="topbar__badge">Read-only</span>}
+        {!readOnly && username && (
+          <span className="topbar__user" title="Signed in as">
+            {username}
+          </span>
+        )}
+        {!readOnly && auth && (
+          <button type="button" className="btn btn--secondary topbar__logout" onClick={() => void logOut()}>
+            Log out
+          </button>
+        )}
         <button
           type="button"
           className="icon-btn"
@@ -221,8 +264,8 @@ function Shell() {
       <aside className={`sidebar${menuOpen ? " is-open" : ""}`} id="primary-nav">
         <div className="sidebar__brand">{appName}</div>
         <nav aria-label="Primary" className="sidebar__nav">
-          {NAV.map(({ to, label, Icon }) => (
-            <NavLink key={to} to={to} className="navlink" title={label} onClick={() => setMenuOpen(false)}>
+          {nav.map(({ to, href, label, Icon }) => (
+            <NavLink key={to} to={href} className="navlink" title={label} onClick={() => setMenuOpen(false)}>
               <Icon />
               <span className="navlink__label">{label}</span>
             </NavLink>

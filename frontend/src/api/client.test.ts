@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ApiError, api, request } from "./client";
+import { ApiError, api, eventsUrl, onUnauthorized, request, setShareKey } from "./client";
 
 function respond(status: number, body?: unknown) {
   return vi.fn().mockResolvedValue({
@@ -10,7 +10,11 @@ function respond(status: number, body?: unknown) {
   });
 }
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  setShareKey(null);
+  onUnauthorized(null);
+});
 
 describe("request", () => {
   it("resolves undefined on 204", async () => {
@@ -151,5 +155,61 @@ describe("pages search and forNode", () => {
     vi.stubGlobal("fetch", f);
     await api.pages.forNode(7);
     expect(f.mock.calls[0][0]).toBe("/api/nodes/7/page");
+  });
+});
+
+describe("auth", () => {
+  it("calls the auth endpoints", async () => {
+    const f = respond(200, { setup_required: false, authenticated: true, username: "a", share: false });
+    vi.stubGlobal("fetch", f);
+    await api.auth.status();
+    await api.auth.login({ username: "a", password: "pw" });
+    await api.auth.setup({ username: "a", password: "pw" });
+    await api.auth.logout();
+    const calls = f.mock.calls as [string, RequestInit][];
+    expect(calls.map((c) => `${c[1].method} ${c[0]}`)).toEqual([
+      "GET /api/auth/status",
+      "POST /api/auth/login",
+      "POST /api/auth/setup",
+      "POST /api/auth/logout",
+    ]);
+  });
+
+  it("calls the unauthorized handler on a 401 outside /auth, then still throws", async () => {
+    const cb = vi.fn();
+    onUnauthorized(cb);
+    vi.stubGlobal("fetch", respond(401, { detail: "Not authenticated" }));
+    const err = await api.canvases.list().catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(ApiError);
+    expect((err as ApiError).status).toBe(401);
+    expect(cb).toHaveBeenCalledTimes(1);
+  });
+
+  it("ignores a 401 from /auth paths", async () => {
+    const cb = vi.fn();
+    onUnauthorized(cb);
+    vi.stubGlobal("fetch", respond(401, { detail: "Invalid credentials" }));
+    await expect(api.auth.login({ username: "a", password: "b" })).rejects.toBeInstanceOf(ApiError);
+    expect(cb).not.toHaveBeenCalled();
+  });
+});
+
+describe("share key", () => {
+  it("sends X-Share-Key on every request while set", async () => {
+    const f = respond(200, []);
+    vi.stubGlobal("fetch", f);
+    setShareKey("k 1");
+    await api.canvases.list();
+    await api.canvases.create({ name: "x" });
+    const calls = f.mock.calls as [string, RequestInit][];
+    for (const [, init] of calls) {
+      expect((init.headers as Record<string, string>)["X-Share-Key"]).toBe("k 1");
+    }
+    expect((calls[1][1].headers as Record<string, string>)["Content-Type"]).toBe("application/json");
+    expect(eventsUrl()).toBe("/api/events?share=k%201");
+    setShareKey(null);
+    await api.canvases.list();
+    expect((f.mock.calls[2][1].headers as Record<string, string>)["X-Share-Key"]).toBeUndefined();
+    expect(eventsUrl()).toBe("/api/events");
   });
 });

@@ -183,3 +183,23 @@
     width: 44px;
   }
 }
+
+.ro-details {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+  margin: 0;
+}
+
+.ro-details__row dt {
+  font-size: var(--t-label);
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.ro-details__row dd {
+  margin: 0;
+  font-size: var(--t-small);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}

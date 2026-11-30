@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { api } from "../api/client";
+import { api, eventsUrl } from "../api/client";
 import type { ScanJob, ScanStatus } from "../api/types";
 
 export interface ScanProgressEvent {
@@ -41,7 +41,7 @@ export function useScanEvents(opts: Options): { connected: boolean } {
 
   useEffect(() => {
     if (typeof EventSource === "undefined") return;
-    const source = new EventSource("/api/events");
+    const source = new EventSource(eventsUrl());
     source.onopen = () => setConnected(true);
     source.onerror = () => setConnected(false);
     source.addEventListener("scan.progress", (e) => {

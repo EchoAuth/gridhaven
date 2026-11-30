@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router";
 import { api } from "../api/client";
+import { useBasePath } from "../auth/readOnly";
 import type { SearchResult } from "../api/types";
 import Snippet from "./Snippet";
 
@@ -10,6 +11,7 @@ type State =
   | { status: "ready"; results: SearchResult[] };
 
 export default function SearchResults({ q }: { q: string }) {
+  const base = useBasePath();
   const [state, setState] = useState<State>({ status: "loading" });
   const [tries, setTries] = useState(0);
   const query = q.trim();
@@ -63,7 +65,7 @@ export default function SearchResults({ q }: { q: string }) {
     <ul className="docs-items">
       {state.results.map((r) => (
         <li key={r.page_id}>
-          <Link to={`/docs/${r.slug}`} className="docs-item">
+          <Link to={`${base}/docs/${r.slug}`} className="docs-item">
             <span className="docs-item__title">{r.title}</span>
             <span className="docs-item__snippet">
               <Snippet text={r.snippet} />

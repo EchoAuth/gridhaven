@@ -1,5 +1,6 @@
 import { forwardRef, type Ref } from "react";
 import { Link } from "react-router";
+import { useBasePath, useReadOnly } from "../auth/readOnly";
 import SearchResults from "./SearchResults";
 import type { PageSummary } from "../api/types";
 
@@ -30,6 +31,8 @@ function PageList(
   { state, filter, onFilter, activeSlug, onRetry, onNew }: Props,
   inputRef: Ref<HTMLInputElement>,
 ) {
+  const readOnly = useReadOnly();
+  const base = useBasePath();
   const searching = filter.trim() !== "";
   return (
     <div className="docs-list">
@@ -42,9 +45,11 @@ function PageList(
           value={filter}
           onChange={(e) => onFilter(e.target.value)}
         />
-        <button type="button" className="btn btn--secondary" onClick={onNew}>
-          New page
-        </button>
+        {!readOnly && (
+          <button type="button" className="btn btn--secondary" onClick={onNew}>
+            New page
+          </button>
+        )}
       </div>
 
       {state.status === "loading" && (
@@ -71,10 +76,16 @@ function PageList(
             <p>No page title matches “{filter}”.</p>
           ) : (
             <>
-              <p>No pages yet. Device pages and free notes live here.</p>
-              <button type="button" className="btn btn--primary" onClick={onNew}>
-                New page
-              </button>
+              <p>
+                {readOnly
+                  ? "No pages yet."
+                  : "No pages yet. Device pages and free notes live here."}
+              </p>
+              {!readOnly && (
+                <button type="button" className="btn btn--primary" onClick={onNew}>
+                  New page
+                </button>
+              )}
             </>
           )}
         </div>
@@ -89,7 +100,7 @@ function PageList(
           {state.pages.map((p) => (
             <li key={p.id}>
               <Link
-                to={`/docs/${p.slug}`}
+                to={`${base}/docs/${p.slug}`}
                 className="docs-item"
                 aria-current={p.slug === activeSlug ? "page" : undefined}
               >

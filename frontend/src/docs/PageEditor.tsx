@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router";
 import { ApiError, api } from "../api/client";
+import { useBasePath, useReadOnly } from "../auth/readOnly";
 import type { PageRead } from "../api/types";
 import HistoryPanel from "./HistoryPanel";
 import MarkdownView from "./MarkdownView";
@@ -24,10 +25,12 @@ interface Props {
 }
 
 export default function PageEditor({ page, onSaved, onDeleted, onDirtyChange, onReload, onMissing }: Props) {
+  const readOnly = useReadOnly();
+  const prefix = useBasePath();
   const [base, setBase] = useState(page);
   const [title, setTitle] = useState(page.title);
   const [body, setBody] = useState(page.body_md);
-  const [mode, setMode] = useState<Mode>("split");
+  const [mode, setMode] = useState<Mode>(readOnly ? "preview" : "split");
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -77,14 +80,14 @@ export default function PageEditor({ page, onSaved, onDeleted, onDirtyChange, on
   }, [save]);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
+      if (!readOnly && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
         e.preventDefault();
         void saveRef.current();
       }
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, []);
+  }, [readOnly]);
 
   function onRestored(restoredFrom: number, next: PageRead) {
     setBase(next);
@@ -115,49 +118,59 @@ export default function PageEditor({ page, onSaved, onDeleted, onDirtyChange, on
   return (
     <article className="docs-editor">
       <header className="docs-editor__head">
-        <Link to="/docs" className="docs-back">
+        <Link to={`${prefix}/docs`} className="docs-back">
           All pages
         </Link>
-        <input
-          className="docs-title"
-          aria-label="Page title"
-          value={title}
-          onChange={(e) => setTitle(e.target.value)}
-        />
+        {readOnly ? (
+          <h2 className="docs-title docs-title--static">{base.title}</h2>
+        ) : (
+          <input
+            className="docs-title"
+            aria-label="Page title"
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+          />
+        )}
         <div className="docs-editor__bar">
-          <div role="tablist" aria-label="Editor view" className="docs-tabs">
-            {MODES.map((m) => (
-              <button
-                key={m.id}
-                type="button"
-                role="tab"
-                aria-selected={mode === m.id}
-                className="docs-tab"
-                onClick={() => setMode(m.id)}
-              >
-                {m.label}
-              </button>
-            ))}
-          </div>
+          {!readOnly && (
+            <div role="tablist" aria-label="Editor view" className="docs-tabs">
+              {MODES.map((m) => (
+                <button
+                  key={m.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={mode === m.id}
+                  className="docs-tab"
+                  onClick={() => setMode(m.id)}
+                >
+                  {m.label}
+                </button>
+              ))}
+            </div>
+          )}
           <span className="docs-mono docs-editor__slug">{base.slug}</span>
           <span className="docs-editor__meta num">
             rev {base.rev} · {relativeTime(base.updated_at)}
           </span>
           <span className="docs-editor__spacer" />
-          <span className="docs-editor__state" role="status">
-            {dirty ? "Unsaved changes" : (restored ?? (saved ? "Saved" : ""))}
-          </span>
-          <button type="button" className="btn btn--secondary btn--danger" onClick={remove}>
-            Delete
-          </button>
-          <button
-            type="button"
-            className="btn btn--primary"
-            onClick={() => void save()}
-            disabled={!dirty || saving}
-          >
-            {saving ? "Saving…" : "Save"}
-          </button>
+          {!readOnly && (
+            <>
+              <span className="docs-editor__state" role="status">
+                {dirty ? "Unsaved changes" : (restored ?? (saved ? "Saved" : ""))}
+              </span>
+              <button type="button" className="btn btn--secondary btn--danger" onClick={remove}>
+                Delete
+              </button>
+              <button
+                type="button"
+                className="btn btn--primary"
+                onClick={() => void save()}
+                disabled={!dirty || saving}
+              >
+                {saving ? "Saving…" : "Save"}
+              </button>
+            </>
+          )}
         </div>
       </header>
 
@@ -214,7 +227,9 @@ export default function PageEditor({ page, onSaved, onDeleted, onDirtyChange, on
               {base.links.map((l) => (
                 <li key={l.slug}>
                   {l.exists ? (
-                    <Link to={`/docs/${l.slug}`}>{l.title ?? l.slug}</Link>
+                    <Link to={`${prefix}/docs/${l.slug}`}>{l.title ?? l.slug}</Link>
+                  ) : readOnly ? (
+                    <span className="wikilink wikilink--missing">{l.slug}</span>
                   ) : (
                     <button
                       type="button"
@@ -238,7 +253,7 @@ export default function PageEditor({ page, onSaved, onDeleted, onDirtyChange, on
             <ul>
               {base.backlinks.map((b) => (
                 <li key={b.id}>
-                  <Link to={`/docs/${b.slug}`}>{b.title}</Link>
+                  <Link to={`${prefix}/docs/${b.slug}`}>{b.title}</Link>
                 </li>
               ))}
             </ul>

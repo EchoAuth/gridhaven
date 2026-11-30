@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router";
+import { useBasePath, useReadOnly } from "../auth/readOnly";
 import { TopbarActions } from "../app/TopbarActions";
 import { ApiError, api } from "../api/client";
 import type { Canvas } from "../api/types";
@@ -15,6 +16,8 @@ function messageOf(e: unknown): string {
 }
 
 export default function CanvasHome() {
+  const readOnly = useReadOnly();
+  const base = useBasePath();
   const [state, setState] = useState<State>({ status: "loading" });
   const [attempt, setAttempt] = useState(0);
   const [creating, setCreating] = useState(false);
@@ -77,29 +80,33 @@ export default function CanvasHome() {
           <p className="page__lede">
             A canvas holds the devices, links and zones of one network, laid out the way you read it.
           </p>
-          <button type="button" className="btn btn--primary" onClick={create} disabled={creating}>
-            New canvas
-          </button>
+          {!readOnly && (
+            <button type="button" className="btn btn--primary" onClick={create} disabled={creating}>
+              New canvas
+            </button>
+          )}
         </div>
       )}
 
       {state.status === "ready" && state.canvases.length > 0 && (
         <>
-          <TopbarActions>
-            <button
-              type="button"
-              className="btn btn--secondary"
-              onClick={create}
-              disabled={creating}
-            >
-              New canvas
-            </button>
-          </TopbarActions>
+          {!readOnly && (
+            <TopbarActions>
+              <button
+                type="button"
+                className="btn btn--secondary"
+                onClick={create}
+                disabled={creating}
+              >
+                New canvas
+              </button>
+            </TopbarActions>
+          )}
           <ul className="canvas-list">
             {state.canvases.map((c) => (
               <li key={c.id} className="canvas-row">
                 <div className="canvas-row__main">
-                  <Link className="canvas-row__name" to={`/canvas/${c.id}`}>
+                  <Link className="canvas-row__name" to={`${base}/canvas/${c.id}`}>
                     {c.name}
                   </Link>
                   {c.is_default && <span className="tag">Default</span>}

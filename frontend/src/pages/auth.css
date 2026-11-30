@@ -1,0 +1,117 @@
+.auth-screen {
+  min-height: 100%;
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-start;
+  padding: var(--s-8) var(--s-7);
+  background: var(--g-main);
+}
+
+.auth-screen--quiet {
+  align-items: center;
+  justify-content: center;
+}
+
+.auth-quiet {
+  color: var(--muted);
+  font-size: var(--t-small);
+}
+
+.auth-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-4);
+  width: 100%;
+  max-width: 360px;
+  padding: var(--s-5);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--g-alt);
+}
+
+.auth-brand {
+  font-size: var(--t-label);
+  font-weight: 600;
+  color: var(--muted);
+  letter-spacing: 0.02em;
+}
+
+.auth-lede {
+  color: var(--muted);
+  font-size: var(--t-small);
+}
+
+.auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-4);
+}
+
+.auth-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-1);
+}
+
+.auth-label {
+  font-size: var(--t-label);
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.auth-input {
+  width: 100%;
+  min-height: 40px;
+  padding: var(--s-1) var(--s-3);
+  font: inherit;
+  font-size: var(--t-small);
+  color: var(--ink);
+  background: var(--g-main);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+}
+
+.auth-input[aria-invalid="true"] {
+  border-color: var(--down);
+}
+
+.auth-error {
+  font-size: var(--t-label);
+  color: var(--down);
+}
+
+.auth-hint {
+  font-size: var(--t-label);
+  color: var(--muted);
+}
+
+.auth-form .btn {
+  min-height: 40px;
+}
+
+.auth-form .btn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.auth-notice {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--s-2);
+  padding: var(--s-3);
+  border-left: 3px solid var(--down);
+  border-radius: var(--r-sm);
+  background: var(--g-main);
+  font-size: var(--t-small);
+}
+
+@media (max-width: 640px) {
+  .auth-screen {
+    padding: var(--s-5) var(--s-4);
+  }
+  .auth-panel {
+    max-width: none;
+    padding: var(--s-4);
+  }
+}
