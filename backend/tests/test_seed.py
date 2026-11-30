@@ -4,6 +4,7 @@ from sqlalchemy.orm import Session
 
 from gridhaven.cli import main
 from gridhaven.config import get_settings
+from gridhaven.docs.links import extract_links
 from gridhaven.models import Canvas, Check, Link, LinkKind, Node, Page, PageRevision, Zone
 from gridhaven.seed import seed_demo
 
@@ -22,9 +23,9 @@ def test_seed_demo_counts_and_idempotence(session: Session) -> None:
     assert counts["zones"] == 3
     assert counts["nodes"] == 10
     assert counts["links"] >= 10
-    assert counts["checks"] == 3
-    assert counts["pages"] == 2
-    assert counts["page_revisions"] == 2
+    assert counts["checks"] == 6
+    assert counts["pages"] == 3
+    assert counts["page_revisions"] == 3
 
     assert seed_demo(session) is False
     assert _counts(session) == counts
@@ -45,6 +46,26 @@ def test_seed_content(session: Session) -> None:
     device = session.scalar(select(Page).where(Page.node_id == pve.id))
     assert device is not None
     assert all(r.rev == 1 for p in (overview, device) for r in p.revisions)
+
+
+def test_seed_wiki_links_resolve(session: Session) -> None:
+    seed_demo(session)
+    pages = session.scalars(select(Page)).all()
+    slugs = {p.slug for p in pages}
+    assert len(pages) == 3
+    for p in pages:
+        links = extract_links(p.body_md)
+        assert links and set(links) <= slugs, p.slug
+    backlinks = [
+        p.slug for p in pages if p.slug != "pve-01" and "pve-01" in extract_links(p.body_md)
+    ]
+    assert len(backlinks) >= 2
+
+
+def test_seed_checks_distinct_nodes(session: Session) -> None:
+    seed_demo(session)
+    node_ids = session.scalars(select(Check.node_id)).all()
+    assert len(node_ids) == 6 and len(set(node_ids)) == 6
 
 
 def test_cli_migrate_and_seed(capsys: pytest.CaptureFixture[str]) -> None:

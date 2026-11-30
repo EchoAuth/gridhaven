@@ -65,7 +65,7 @@ function Results({ checkId, reload }: { checkId: number; reload: number }) {
 
   if (failed) return <p className="field__error">Could not load results.</p>;
   if (!rows) return <p className="checks__note">Loading results</p>;
-  if (!rows.length) return <p className="checks__note">No results yet</p>;
+  if (!rows.length) return <p className="checks__note">No results yet. The first run happens within one interval.</p>;
   return (
     <div className="results">
       <Sparkline results={rows} />

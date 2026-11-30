@@ -23,7 +23,7 @@ IoT gear sits on VLAN 30 and only reaches the internet.
 
 ## Maintenance
 
-- Back up the Proxmox host to `nas-01` every night.
+- Back up the Proxmox host to [[nas-01]] every night.
 - Firmware for `ap-hall` is updated by hand, one month after release.
 """
 
@@ -36,6 +36,24 @@ Proxmox VE host, 8 cores, 64 GB RAM. Web UI on port 8006.
 - `vm-docker`: container workloads, including Grafana.
 - `vm-ha`: Home Assistant OS.
 - `ct-pihole`: DNS and ad blocking.
+
+Backed up nightly to [[nas-01]]; see [[network-overview]] for the wider layout.
+"""
+
+NAS_MD = """# nas-01
+
+Storage host on VLAN 20, reachable at 192.168.20.20.
+
+## Shares
+
+- `media`: SMB share for the media library.
+- `backups`: SMB share, target for the nightly [[pve-01]] backup.
+- `documents`: SMB share for scanned paperwork.
+
+## Backup target
+
+[[pve-01]] writes a full backup to `backups` every night. Keep two weeks of history.
+See [[network-overview]] for where this host sits.
 """
 
 
@@ -53,7 +71,16 @@ def seed_demo(session: Session) -> bool:
     session.add(canvas)
     session.flush()
 
-    core = Zone(canvas=canvas, name="Core", kind=ZoneKind.zone, color="slate", x=0, y=0)
+    core = Zone(
+        canvas=canvas,
+        name="Core",
+        kind=ZoneKind.zone,
+        color="slate",
+        x=0,
+        y=0,
+        width=640,
+        height=200,
+    )
     servers = Zone(
         canvas=canvas,
         name="VLAN 20 Servers",
@@ -151,6 +178,9 @@ def seed_demo(session: Session) -> bool:
     session.add_all(
         [
             Check(node_id=gw.id, kind=CheckKind.icmp, target="192.168.1.1"),
+            Check(node_id=sw.id, kind=CheckKind.icmp, target="192.168.1.2"),
+            Check(node_id=nas.id, kind=CheckKind.tcp, target="192.168.20.20", port=445),
+            Check(node_id=pihole.id, kind=CheckKind.tcp, target="192.168.20.13", port=53),
             Check(node_id=pve.id, kind=CheckKind.tcp, target="192.168.20.10", port=8006),
             Check(
                 node_id=grafana.id,
@@ -166,6 +196,7 @@ def seed_demo(session: Session) -> bool:
     for slug, title, body, node_id in [
         ("network-overview", "Network overview", OVERVIEW_MD, None),
         ("pve-01", "pve-01", PVE_MD, pve.id),
+        ("nas-01", "nas-01", NAS_MD, nas.id),
     ]:
         page = Page(slug=slug, title=title, body_md=body, node_id=node_id)
         page.revisions.append(PageRevision(rev=1, title=title, body_md=body))

@@ -246,3 +246,10 @@
     display: none;
   }
 }
+
+.page-loading {
+  margin: 0;
+  padding: var(--s-5);
+  color: var(--muted);
+  font-size: 13px;
+}

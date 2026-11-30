@@ -478,7 +478,7 @@ describe("CanvasView keyboard and search", () => {
     await screen.findByText("opnsense");
     const input = screen.getByRole("combobox", { name: "Search devices" });
     fireEvent.change(input, { target: { value: "zzzz" } });
-    expect(screen.getByText("No devices match")).toBeTruthy();
+    expect(screen.getByText("No devices match “zzzz”")).toBeTruthy();
     cleanup();
     setup({ ...detail, nodes: [] });
     const empty = (await screen.findByPlaceholderText("No devices yet")) as HTMLInputElement;

@@ -139,7 +139,7 @@ const CanvasSearch = forwardRef<CanvasSearchHandle, { devices: SearchDevice[]; o
           >
             {showList && results.length === 0 && (
               <li role="presentation" className="csearch__empty">
-                No devices match
+                No devices match &ldquo;{q}&rdquo;
               </li>
             )}
             {showList &&

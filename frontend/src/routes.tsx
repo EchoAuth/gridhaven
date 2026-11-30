@@ -1,19 +1,46 @@
-import { Navigate, createBrowserRouter, type RouteObject } from "react-router";
+import { Suspense, lazy, useEffect } from "react";
+import { Navigate, createBrowserRouter, useParams, type RouteObject } from "react-router";
 import AppShell from "./app/AppShell";
 import { AuthLayout } from "./auth/AuthProvider";
 import RequireAuth from "./auth/RequireAuth";
-import CanvasView from "./pages/CanvasView";
-import CanvasHome from "./pages/CanvasHome";
-import Discovery from "./pages/Discovery";
-import DevFaceplates from "./pages/DevFaceplates";
-import Docs from "./pages/Docs";
-import Import from "./pages/Import";
-import DevFlow from "./pages/DevFlow";
+import { setShareKey } from "./api/client";
+import PageLoading from "./app/PageLoading";
 import NotFound from "./pages/NotFound";
 import Login from "./pages/Login";
-import Settings from "./pages/Settings";
 import Setup from "./pages/Setup";
-import ShareView from "./pages/ShareView";
+
+const CanvasView = lazy(() => import("./pages/CanvasView"));
+const CanvasHome = lazy(() => import("./pages/CanvasHome"));
+const Discovery = lazy(() => import("./pages/Discovery"));
+const Docs = lazy(() => import("./pages/Docs"));
+const Import = lazy(() => import("./pages/Import"));
+const Settings = lazy(() => import("./pages/Settings"));
+const ShareView = lazy(() => import("./pages/ShareView"));
+const DevFaceplates = import.meta.env.DEV ? lazy(() => import("./pages/DevFaceplates")) : null;
+const DevFlow = import.meta.env.DEV ? lazy(() => import("./pages/DevFlow")) : null;
+
+// Eager so the share key is set before the auth status request, while the
+// ShareView chunk is still loading.
+function ShareRoute() {
+  const { key } = useParams();
+  useEffect(() => {
+    setShareKey(key ?? null);
+    return () => setShareKey(null);
+  }, [key]);
+  return (
+    <Suspense fallback={<PageLoading />}>
+      <ShareView />
+    </Suspense>
+  );
+}
+
+const devChildren: RouteObject[] =
+  DevFaceplates && DevFlow
+    ? [
+        { path: "dev/faceplates", element: <DevFaceplates /> },
+        { path: "dev/flow", element: <DevFlow /> },
+      ]
+    : [];
 
 const appChildren: RouteObject[] = [
   { index: true, element: <Navigate to="/canvas" replace /> },
@@ -24,8 +51,7 @@ const appChildren: RouteObject[] = [
   { path: "docs", element: <Docs /> },
   { path: "docs/:slug", element: <Docs /> },
   { path: "settings", element: <Settings /> },
-  { path: "dev/faceplates", element: <DevFaceplates /> },
-  { path: "dev/flow", element: <DevFlow /> },
+  ...devChildren,
   { path: "*", element: <NotFound /> },
 ];
 
@@ -44,7 +70,8 @@ export const routes: RouteObject[] = [
     children: [
       { path: "/setup", element: <Setup /> },
       { path: "/login", element: <Login /> },
-      { path: "/share/:key", element: <ShareView />, children: shareChildren },
+      { path: "/share/:key", element: (
+<ShareRoute />), children: shareChildren },
       {
         path: "/",
         element: (

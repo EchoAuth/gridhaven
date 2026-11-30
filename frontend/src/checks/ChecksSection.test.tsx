@@ -166,6 +166,6 @@ describe("ChecksSection", () => {
     ]);
     render(<ChecksSection nodeId={3} />);
     fireEvent.click(await screen.findByRole("button", { name: /history/ }));
-    expect(await screen.findByText("No results yet")).toBeTruthy();
+    expect(await screen.findByText("No results yet. The first run happens within one interval.")).toBeTruthy();
   });
 });

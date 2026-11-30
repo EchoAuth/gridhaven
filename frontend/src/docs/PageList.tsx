@@ -78,7 +78,7 @@ function PageList(
             <>
               <p>
                 {readOnly
-                  ? "No pages yet."
+                  ? "No pages have been written yet."
                   : "No pages yet. Device pages and free notes live here."}
               </p>
               {!readOnly && (

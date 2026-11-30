@@ -1,4 +1,4 @@
-import { useContext, useEffect, useState } from "react";
+import { Suspense, useContext, useEffect, useState } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router";
 import { api } from "../api/client";
 import { AuthContext } from "../auth/context";
@@ -18,6 +18,7 @@ import {
 import { applyTheme, resolveTheme, setTheme, type ResolvedTheme } from "../theme";
 import { CommandsProvider, useCommands, useRegisterCommands } from "./commands";
 import { useHotkeys } from "./hotkeys";
+import PageLoading from "./PageLoading";
 import { ActionsSlotContext } from "./TopbarActions";
 import type { Canvas } from "../api/types";
 import "./shell.css";
@@ -115,7 +116,7 @@ function Shell() {
   }));
   const inner = base && location.pathname.startsWith(base) ? location.pathname.slice(base.length) : location.pathname;
   const current = NAV.find((n) => inner.startsWith(n.to));
-  const title = current?.label ?? (inner === "/dev/faceplates" ? "Faceplates" : "Not found");
+  const title = current?.label ?? (import.meta.env.DEV && inner === "/dev/faceplates" ? "Faceplates" : "Not found");
   const username = auth?.status?.username ?? null;
 
   async function logOut() {
@@ -291,7 +292,9 @@ function Shell() {
       </aside>
       <main id="main" className="main" tabIndex={-1}>
         <ActionsSlotContext.Provider value={slot}>
-          <Outlet />
+          <Suspense fallback={<PageLoading />}>
+            <Outlet />
+          </Suspense>
         </ActionsSlotContext.Provider>
       </main>
     </div>

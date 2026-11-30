@@ -54,6 +54,16 @@ describe("AppShell", () => {
     expect(await screen.findByText("v1.2.3")).toBeTruthy();
   });
 
+  it("keeps the shell rendered while a lazy page chunk loads", async () => {
+    const router = createMemoryRouter(routes, { initialEntries: ["/canvas"] });
+    render(<RouterProvider router={router} />);
+    const nav = await screen.findByRole("navigation", { name: "Primary" });
+    expect(nav).toBeTruthy();
+    expect(screen.queryByRole("heading", { level: 2, name: "Canvases" }) ?? screen.getByRole("status")).toBeTruthy();
+    expect(await screen.findByRole("heading", { level: 2, name: "Canvases" })).toBeTruthy();
+    expect(screen.getByRole("navigation", { name: "Primary" })).toBe(nav);
+  });
+
   it("redirects / to the canvas", async () => {
     await mount("/");
     expect(await screen.findByRole("heading", { level: 2, name: "Canvases" })).toBeTruthy();
