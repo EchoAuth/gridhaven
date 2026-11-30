@@ -31,7 +31,7 @@ Each milestone is one coding session and leaves `main` green (lint + tests + bui
 - [x] 18b. API tokens and share link backend: `/api/tokens` create/list/revoke (Bearer auth, hash only stored, secret shown once), read-only share key (`/api/share` enable/rotate/disable, GET-only access with key), `gridhaven reset-admin` CLI
 - [x] 18c. Auth UI: first-run setup screen, login screen, logout in top bar, route guard on 401, read-only share view (`/share/:key`) with editing hidden
 - [x] 19a. System info and tunnel status backend: `GET /api/system` (app info, uptime, tunnel state from cloudflared `/ready` + metrics, token never exposed), `GRIDHAVEN_TUNNEL_METRICS_URL`, typed client methods for system/tokens/share, pytest with mocked metrics
-- [~] 19b. Settings screen UI: `/settings` with API tokens management (create, show-once secret, revoke), share link (enable/rotate/disable, copy), app info, tunnel state card; palette entry
+- [x] 19b. Settings screen UI: `/settings` with API tokens management (create, show-once secret, revoke), share link (enable/rotate/disable, copy), app info, tunnel state card; palette entry
 - [ ] 20. Docker: multi-stage Dockerfile (frontend build served by backend), non-root, healthcheck, compose with `app` + `data` volume + `cloudflared` under profile `tunnel`, multi-arch build and GHCR publish on tag
 - [ ] 21. Bare-metal installer: `scripts/install.sh` (Debian/Ubuntu, release tarball, systemd unit, idempotent, `update`, optional cloudflared service when token set), release tarball CI job
 - [ ] 22. Proxmox LXC script: `scripts/proxmox-lxc.sh` (flags/prompts for CTID, storage, bridge, cores, RAM, disk; unprivileged Debian 12/13; runs install.sh inside; `update`), shellcheck in CI
