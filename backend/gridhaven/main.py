@@ -19,6 +19,7 @@ from gridhaven.api import (
     nodes,
     pages,
     share,
+    system,
     tokens,
     zones,
 )
@@ -92,6 +93,7 @@ def create_app() -> FastAPI:
     protected.include_router(events.router)
     protected.include_router(tokens.router)
     protected.include_router(share.router)
+    protected.include_router(system.router)
     api.include_router(protected)
     app.include_router(api)
 

@@ -411,3 +411,49 @@ export interface LoginBody {
   username: string;
   password: string;
 }
+
+export type TunnelState =
+  | "not_configured"
+  | "unknown"
+  | "connected"
+  | "disconnected"
+  | "unreachable";
+
+export interface TunnelInfo {
+  configured: boolean;
+  state: TunnelState;
+  connections: number | null;
+  metrics_url: string | null;
+  detail: string | null;
+  checked_at: string;
+}
+
+export interface SystemInfo {
+  app_name: string;
+  version: string;
+  python: string;
+  database: string;
+  data_dir: string;
+  checks_enabled: boolean;
+  uptime_s: number;
+  started_at: string;
+  tunnel: TunnelInfo;
+}
+
+export interface ApiTokenInfo {
+  id: number;
+  name: string;
+  prefix: string;
+  created_at: string;
+  last_used_at: string | null;
+}
+
+export interface ApiTokenCreated extends ApiTokenInfo {
+  token: string;
+}
+
+export interface ShareState {
+  enabled: boolean;
+  created_at: string | null;
+  key?: string;
+}

@@ -213,3 +213,40 @@ describe("share key", () => {
     expect(eventsUrl()).toBe("/api/events");
   });
 });
+
+describe("system, tokens and share", () => {
+  async function call(status: number, fn: () => Promise<unknown>) {
+    const fetchMock = respond(status, {});
+    vi.stubGlobal("fetch", fetchMock);
+    await fn();
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    return { url, method: init.method, body: init.body };
+  }
+
+  it("reads system info", async () => {
+    expect(await call(200, () => api.system.get())).toMatchObject({
+      url: "/api/system",
+      method: "GET",
+    });
+  });
+
+  it("lists, creates and revokes tokens", async () => {
+    expect(await call(200, () => api.tokens.list())).toMatchObject({ url: "/api/tokens", method: "GET" });
+    const created = await call(201, () => api.tokens.create("ci"));
+    expect(created).toMatchObject({ url: "/api/tokens", method: "POST" });
+    expect(JSON.parse(created.body as string)).toEqual({ name: "ci" });
+    expect(await call(204, () => api.tokens.revoke(3))).toMatchObject({
+      url: "/api/tokens/3",
+      method: "DELETE",
+    });
+  });
+
+  it("gets, enables and disables the share link", async () => {
+    expect(await call(200, () => api.share.get())).toMatchObject({ url: "/api/share", method: "GET" });
+    expect(await call(201, () => api.share.enable())).toMatchObject({ url: "/api/share", method: "POST" });
+    expect(await call(204, () => api.share.disable())).toMatchObject({
+      url: "/api/share",
+      method: "DELETE",
+    });
+  });
+});

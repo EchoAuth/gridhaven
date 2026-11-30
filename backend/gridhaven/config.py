@@ -13,6 +13,8 @@ class Settings(BaseSettings):
     data_dir: Path = Path("./data")
     secret_key: str
     cf_tunnel_token: str = Field(default="", validation_alias="CF_TUNNEL_TOKEN")
+    tunnel_metrics_url: str = ""
+    tunnel_timeout_s: float = 2.0
     static_dir: Path | None = None
     database_url: str | None = None
     seed_demo: bool = False
