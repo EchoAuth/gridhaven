@@ -248,3 +248,57 @@ def test_openapi_lists_tags_and_paths(client: TestClient) -> None:
     assert spec["paths"]["/api/health"]["get"]["tags"] == ["system"]
     assert spec["paths"]["/api/meta"]["get"]["tags"] == ["system"]
     assert spec["paths"]["/api/nodes/{node_id}"]["get"]["tags"] == ["nodes"]
+
+
+def _export_fixture(client: TestClient) -> tuple[int, int, dict]:
+    cid = make_canvas(client, name="Home Lab")["id"]
+    n = client.post(
+        f"/api/canvases/{cid}/nodes", json={"type": "vm", "label": "a", "x": 5, "y": 6}
+    ).json()
+    res = client.get(f"/api/canvases/{cid}/layout/export")
+    assert res.status_code == 200
+    return cid, n["id"], res.json()
+
+
+def test_layout_export_shape_and_header(client: TestClient) -> None:
+    cid = make_canvas(client, name="Home Lab!")["id"]
+    res = client.get(f"/api/canvases/{cid}/layout/export")
+    assert res.status_code == 200
+    assert res.headers["content-disposition"] == (
+        'attachment; filename="gridhaven-home-lab-layout.json"'
+    )
+    body = res.json()
+    assert body["format"] == "gridhaven.layout" and body["version"] == 1
+    assert body["canvas_id"] == cid and body["canvas_name"] == "Home Lab!"
+    assert body["exported_at"].endswith(("Z", "+00:00"))
+    assert body["layout"] == client.get(f"/api/canvases/{cid}/layout").json()
+
+
+def test_layout_export_then_import_restores_positions(client: TestClient) -> None:
+    cid, nid, exported = _export_fixture(client)
+    moved = {**exported["layout"], "nodes": [{"id": nid, "x": 500, "y": 600}]}
+    assert client.put(f"/api/canvases/{cid}/layout", json=moved).status_code == 200
+    res = client.post(f"/api/canvases/{cid}/layout/import", json=exported)
+    assert res.status_code == 200
+    assert res.json() == exported["layout"]
+    node = res.json()["nodes"][0]
+    assert (node["x"], node["y"]) == (5, 6)
+
+
+def test_layout_import_rejects_bad_file(client: TestClient) -> None:
+    cid, nid, exported = _export_fixture(client)
+    url = f"/api/canvases/{cid}/layout/import"
+    assert client.post(url, json={**exported, "format": "other"}).status_code == 422
+    assert client.post(url, json={**exported, "version": 2}).status_code == 422
+    res = client.post(url, json={**exported, "canvas_id": cid + 1})
+    assert res.status_code == 422
+    assert res.json()["detail"] == f"layout was exported from canvas {cid + 1}, not {cid}"
+    bad = {**exported, "layout": {**exported["layout"], "nodes": [{"id": 9999, "x": 1, "y": 1}]}}
+    res = client.post(url, json=bad)
+    assert res.status_code == 422 and "unknown node ids" in res.json()["detail"]
+
+
+def test_layout_export_import_unknown_canvas(client: TestClient) -> None:
+    _, _, exported = _export_fixture(client)
+    assert client.get("/api/canvases/9999/layout/export").status_code == 404
+    assert client.post("/api/canvases/9999/layout/import", json=exported).status_code == 404

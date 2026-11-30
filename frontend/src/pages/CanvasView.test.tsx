@@ -16,6 +16,8 @@ import type { CanvasDetail } from "../api/types";
 import type { DeviceFlowNode } from "../canvas/flowTypes";
 import CanvasView, { saveLayout } from "./CanvasView";
 
+vi.mock("html-to-image", () => ({ toPng: vi.fn(), toSvg: vi.fn() }));
+
 let flowProps: ReactFlowProps | undefined;
 vi.mock("@xyflow/react", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@xyflow/react")>();
@@ -439,6 +441,8 @@ describe("CanvasView keyboard and search", () => {
   });
 
   it("opens a node's panel from a search result", async () => {
+    // Reduced motion: no animated setCenter, which is timing-sensitive in jsdom.
+    vi.stubGlobal("matchMedia", (q: string) => ({ matches: true, media: q, addEventListener() {}, removeEventListener() {} }));
     setup();
     await screen.findByText("opnsense");
     const input = screen.getByRole("combobox", { name: "Search devices" });
@@ -447,7 +451,7 @@ describe("CanvasView keyboard and search", () => {
     expect(opt.textContent).toContain("opnsense");
     fireEvent.keyDown(input, { key: "Enter" });
     expect(await screen.findByText("Device")).toBeTruthy();
-    expect(screen.getByDisplayValue("opnsense")).toBeTruthy();
+    expect(await screen.findByDisplayValue("opnsense")).toBeTruthy();
   });
 
   it("says when nothing matches and disables the field on an empty canvas", async () => {
@@ -460,5 +464,75 @@ describe("CanvasView keyboard and search", () => {
     setup({ ...detail, nodes: [] });
     const empty = (await screen.findByPlaceholderText("No devices yet")) as HTMLInputElement;
     expect(empty.disabled).toBe(true);
+  });
+});
+
+describe("CanvasView layout import", () => {
+  const layoutFile = {
+    format: "gridhaven.layout",
+    version: 1,
+    canvas_id: 1,
+    canvas_name: "Home lab",
+    exported_at: "2026-01-01T00:00:00Z",
+    layout: { viewport: { x: 0, y: 0, zoom: 1 }, nodes: [{ id: 5, x: 1, y: 2 }], zones: [] },
+  };
+
+  function setup() {
+    let detailCalls = 0;
+    const fetchMock = vi.fn().mockImplementation((url: string, init?: RequestInit) => {
+      if (init?.method === "POST") return Promise.resolve(ok(layoutFile.layout));
+      if (url === "/api/canvases/1") {
+        detailCalls += 1;
+        return Promise.resolve(ok(detail));
+      }
+      return Promise.resolve(ok([]));
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    renderAt();
+    return { fetchMock, detailCalls: () => detailCalls };
+  }
+  const posts = (m: ReturnType<typeof vi.fn>) =>
+    m.mock.calls.filter(([, init]) => (init as RequestInit | undefined)?.method === "POST");
+  const pick = (text: string) => {
+    const input = document.querySelector<HTMLInputElement>('input[type="file"]')!;
+    const f = new File([text], "layout.json", { type: "application/json" });
+    fireEvent.change(input, { target: { files: [f] } });
+  };
+
+  it("imports a valid file, refetches and confirms", async () => {
+    const { fetchMock, detailCalls } = setup();
+    await screen.findByText("opnsense");
+    pick(JSON.stringify(layoutFile));
+    expect(await screen.findByText("Layout imported")).toBeTruthy();
+    const p = posts(fetchMock);
+    expect(p).toHaveLength(1);
+    expect(String(p[0][0])).toBe("/api/canvases/1/layout/import");
+    expect(detailCalls()).toBe(2);
+    expect(
+      (screen.getByRole("button", { name: "Save layout" }) as HTMLButtonElement).disabled,
+    ).toBe(true);
+  });
+
+  it("shows an alert for a non-layout file and calls nothing", async () => {
+    const { fetchMock } = setup();
+    await screen.findByText("opnsense");
+    const before = fetchMock.mock.calls.length;
+    pick("not json");
+    expect((await screen.findByRole("alert")).textContent).toContain("Not a Gridhaven layout file");
+    expect(fetchMock.mock.calls.length).toBe(before);
+  });
+
+  it("aborts when dirty and the confirm is cancelled", async () => {
+    const { fetchMock } = setup();
+    await screen.findByText("opnsense");
+    await act(async () => flowProps?.onMoveEnd?.(new MouseEvent("mouseup"), { x: 5, y: 5, zoom: 1 }));
+    await screen.findByText("Unsaved changes");
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+    pick(JSON.stringify(layoutFile));
+    await waitFor(() =>
+      expect(confirm).toHaveBeenCalledWith("Discard unsaved layout changes and import?"),
+    );
+    expect(posts(fetchMock)).toHaveLength(0);
+    confirm.mockRestore();
   });
 });

@@ -21,6 +21,8 @@ import {
 import { CanvasSwitcher } from "../app/CanvasSwitcher";
 import { useRegisterCommands } from "../app/commands";
 import { useHotkeys } from "../app/hotkeys";
+import ExportMenu, { type ExportMenuHandle } from "../canvas/ExportMenu";
+import { downloadJson, exportCanvasImage, parseLayoutFile, slug } from "../canvas/exportImage";
 import CanvasSearch, { type CanvasSearchHandle } from "../canvas/CanvasSearch";
 import { TopbarActions } from "../app/TopbarActions";
 import { ApiError, api } from "../api/client";
@@ -98,7 +100,15 @@ function BackLink() {
   );
 }
 
-function Editor({ detail }: { detail: CanvasDetail }) {
+function Editor({
+  detail,
+  justImported,
+  onReloaded,
+}: {
+  detail: CanvasDetail;
+  justImported: boolean;
+  onReloaded: (d: CanvasDetail) => void;
+}) {
   const [initial] = useState(() => toFlow(detail));
   const [nodes, setNodes, onNodesChange] = useNodesState<FlowNode>(
     initial.nodes,
@@ -115,12 +125,15 @@ function Editor({ detail }: { detail: CanvasDetail }) {
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
+  const [imported, setImported] = useState(justImported);
+  const [exporting, setExporting] = useState(false);
+  const exportRef = useRef<ExportMenuHandle>(null);
 
   const vp = detail.viewport;
   const hasSavedViewport = vp.zoom !== 1 || vp.x !== 0 || vp.y !== 0;
   const startedEmpty = detail.nodes.length === 0 && detail.zones.length === 0;
   const isEmpty = nodes.length === 0;
-  const { screenToFlowPosition, setCenter, getZoom, fitView, getInternalNode } = useReactFlow();
+  const { screenToFlowPosition, setCenter, getZoom, fitView, getInternalNode, getNodes } = useReactFlow();
   const searchRef = useRef<CanvasSearchHandle>(null);
   const [records, setRecords] = useState(
     () => new Map(detail.nodes.map((n) => [n.id, n])),
@@ -356,6 +369,59 @@ function Editor({ detail }: { detail: CanvasDetail }) {
 
   useHotkeys({ "/": focusSearch, n: addDevice });
 
+  const exportImage = useCallback(
+    async (kind: "png" | "svg") => {
+      const root = viewRef.current;
+      if (!root || exporting) return;
+      setExporting(true);
+      setSaveError(null);
+      try {
+        await exportCanvasImage(kind, root, getNodes(), `${slug(detail.name) || "canvas"}.${kind}`);
+      } catch (e) {
+        setSaveError(messageOf(e));
+      } finally {
+        setExporting(false);
+      }
+    },
+    [exporting, getNodes, detail.name],
+  );
+
+  const exportLayoutJson = useCallback(async () => {
+    setSaveError(null);
+    try {
+      let name = `gridhaven-${slug(detail.name) || "canvas"}-layout.json`;
+      const file = await api.canvases.exportLayout(detail.id, (n) => {
+        name = n;
+      });
+      downloadJson(file, name);
+    } catch (e) {
+      setSaveError(messageOf(e));
+    }
+  }, [detail.id, detail.name]);
+
+  const importFile = useCallback(
+    async (file: File) => {
+      setSaveError(null);
+      try {
+        const parsed = parseLayoutFile(await file.text());
+        if (dirty && !window.confirm("Discard unsaved layout changes and import?")) return;
+        await api.canvases.importLayout(detail.id, parsed);
+        onReloaded(await api.canvases.get(detail.id));
+      } catch (e) {
+        setSaveError(messageOf(e));
+      }
+    },
+    [dirty, detail.id, onReloaded],
+  );
+
+  const openImport = useCallback(() => exportRef.current?.openImport(), []);
+
+  useEffect(() => {
+    if (!imported) return;
+    const t = window.setTimeout(() => setImported(false), 2000);
+    return () => window.clearTimeout(t);
+  }, [imported]);
+
   useRegisterCommands(
     [
       { id: "canvas:add", label: "Add device", group: "Canvas", hint: "N", run: addDevice },
@@ -363,6 +429,14 @@ function Editor({ detail }: { detail: CanvasDetail }) {
         ? [{ id: "canvas:save", label: "Save layout", group: "Canvas" as const, hint: "Ctrl S", run: () => void save() }]
         : []),
       { id: "canvas:search", label: "Search devices", group: "Canvas", hint: "/", run: focusSearch },
+      ...(isEmpty
+        ? []
+        : [
+            { id: "canvas:export-png", label: "Export as PNG", group: "Canvas" as const, run: () => void exportImage("png") },
+            { id: "canvas:export-svg", label: "Export as SVG", group: "Canvas" as const, run: () => void exportImage("svg") },
+          ]),
+      { id: "canvas:export-json", label: "Export layout JSON", group: "Canvas", run: () => void exportLayoutJson() },
+      { id: "canvas:import-json", label: "Import layout JSON", group: "Canvas", run: openImport },
       { id: "canvas:fit", label: "Fit view", group: "Canvas", run: () => void fitView({ padding: "15%" }) },
       ...devices.map((d) => ({
         id: `device:${d.id}`,
@@ -371,7 +445,7 @@ function Editor({ detail }: { detail: CanvasDetail }) {
         run: () => goToDevice(d.id),
       })),
     ],
-    [addDevice, dirty, save, focusSearch, fitView, devices, goToDevice],
+    [addDevice, dirty, save, focusSearch, fitView, devices, goToDevice, isEmpty, exportImage, exportLayoutJson, openImport],
   );
 
   useEffect(() => {
@@ -415,7 +489,8 @@ function Editor({ detail }: { detail: CanvasDetail }) {
           <CanvasSwitcher currentId={detail.id} name={detail.name} />
           <CanvasSearch ref={searchRef} devices={devices} onPick={goToDevice} />
           {dirty && <span className="canvas-bar__state">Unsaved changes</span>}
-          {!dirty && saved && <span className="canvas-bar__state">Saved</span>}
+          {!dirty && imported && <span className="canvas-bar__state">Layout imported</span>}
+          {!dirty && !imported && saved && <span className="canvas-bar__state">Saved</span>}
           {(saveError ?? connectError) && (
             <span role="alert" className="canvas-bar__error">
               {saveError ?? connectError}
@@ -429,6 +504,15 @@ function Editor({ detail }: { detail: CanvasDetail }) {
           >
             Add<span className="canvas-bar__more"> device</span>
           </button>
+          <ExportMenu
+            ref={exportRef}
+            empty={isEmpty}
+            busy={exporting}
+            dirty={dirty}
+            onImage={(k) => void exportImage(k)}
+            onExportLayout={() => void exportLayoutJson()}
+            onImportFile={(f) => void importFile(f)}
+          />
           <button
             type="button"
             className="btn btn--primary"
@@ -627,6 +711,7 @@ export default function CanvasView() {
   const { id } = useParams();
   const [state, setState] = useState<State>({ status: "loading" });
   const [attempt, setAttempt] = useState(0);
+  const [rev, setRev] = useState(0);
   const num = Number(id);
   const invalidId = !Number.isInteger(num);
 
@@ -653,6 +738,11 @@ export default function CanvasView() {
   const retry = useCallback(() => {
     setState({ status: "loading" });
     setAttempt((n) => n + 1);
+  }, []);
+
+  const onReloaded = useCallback((detail: CanvasDetail) => {
+    setState({ status: "ready", detail });
+    setRev((n) => n + 1);
   }, []);
 
   const view: State = invalidId
@@ -694,8 +784,8 @@ export default function CanvasView() {
   }
 
   return (
-    <ReactFlowProvider>
-      <Editor key={view.detail.id} detail={view.detail} />
+    <ReactFlowProvider key={`${view.detail.id}:${rev}`}>
+      <Editor detail={view.detail} justImported={rev > 0} onReloaded={onReloaded} />
     </ReactFlowProvider>
   );
 }

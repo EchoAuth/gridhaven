@@ -1,9 +1,13 @@
+import re
+from datetime import UTC, datetime
+
 from fastapi import APIRouter, HTTPException, Response
 from sqlalchemy import func, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from gridhaven.api.deps import SessionDep, get_or_404, unprocessable
+from gridhaven.config import get_settings
 from gridhaven.models import Canvas, Link, Node
 from gridhaven.schemas import (
     CanvasCreate,
@@ -11,6 +15,7 @@ from gridhaven.schemas import (
     CanvasRead,
     CanvasUpdate,
     Layout,
+    LayoutFile,
 )
 
 router = APIRouter(prefix="/canvases", tags=["canvases"])
@@ -129,9 +134,7 @@ def get_layout(canvas_id: int, session: SessionDep) -> Layout:
     return _layout(get_or_404(session, Canvas, canvas_id))
 
 
-@router.put("/{canvas_id}/layout", response_model=Layout)
-def put_layout(canvas_id: int, body: Layout, session: SessionDep) -> Layout:
-    canvas = get_or_404(session, Canvas, canvas_id)
+def _apply_layout(session: Session, canvas: Canvas, body: Layout) -> Layout:
     nodes = {n.id: n for n in canvas.nodes}
     zones = {z.id: z for z in canvas.zones}
     bad_nodes = sorted({n.id for n in body.nodes} - nodes.keys())
@@ -158,3 +161,40 @@ def put_layout(canvas_id: int, body: Layout, session: SessionDep) -> Layout:
     session.commit()
     session.refresh(canvas)
     return _layout(canvas)
+
+
+@router.put("/{canvas_id}/layout", response_model=Layout)
+def put_layout(canvas_id: int, body: Layout, session: SessionDep) -> Layout:
+    canvas = get_or_404(session, Canvas, canvas_id)
+    return _apply_layout(session, canvas, body)
+
+
+def _slug(value: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "-", value.lower()).strip("-")
+
+
+@router.get("/{canvas_id}/layout/export", response_model=LayoutFile)
+def export_layout(canvas_id: int, session: SessionDep) -> Response:
+    canvas = get_or_404(session, Canvas, canvas_id)
+    payload = LayoutFile(
+        format="gridhaven.layout",
+        version=1,
+        canvas_id=canvas.id,
+        canvas_name=canvas.name,
+        exported_at=datetime.now(UTC),
+        layout=_layout(canvas),
+    )
+    name = f"{_slug(get_settings().app_name)}-{_slug(canvas.name)}-layout.json"
+    return Response(
+        content=payload.model_dump_json(),
+        media_type="application/json",
+        headers={"Content-Disposition": f'attachment; filename="{name}"'},
+    )
+
+
+@router.post("/{canvas_id}/layout/import", response_model=Layout)
+def import_layout(canvas_id: int, body: LayoutFile, session: SessionDep) -> Layout:
+    canvas = get_or_404(session, Canvas, canvas_id)
+    if body.canvas_id != canvas_id:
+        raise unprocessable(f"layout was exported from canvas {body.canvas_id}, not {canvas_id}")
+    return _apply_layout(session, canvas, body.layout)

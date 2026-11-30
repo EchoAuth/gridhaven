@@ -92,6 +92,15 @@ export interface Layout {
   zones: { id: number; x: number; y: number; width: number; height: number }[];
 }
 
+export interface LayoutFile {
+  format: "gridhaven.layout";
+  version: 1;
+  canvas_id: number;
+  canvas_name: string;
+  exported_at: string;
+  layout: Layout;
+}
+
 export interface CanvasCreate {
   name: string;
   description?: string;

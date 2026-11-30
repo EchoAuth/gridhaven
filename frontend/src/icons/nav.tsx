@@ -69,3 +69,10 @@ export const CommandIcon = (p: SVGProps<SVGSVGElement>) => (
     <path d="M7 7V5a2 2 0 1 0-2 2h10a2 2 0 1 0-2-2v10a2 2 0 1 0 2-2H5a2 2 0 1 0 2 2z" />
   </Icon>
 );
+
+export const ExportIcon = (p: SVGProps<SVGSVGElement>) => (
+  <Icon {...p}>
+    <path d="M10 12.5V3M6.5 6.5L10 3l3.5 3.5" />
+    <path d="M4 11v5.5h12V11" />
+  </Icon>
+);

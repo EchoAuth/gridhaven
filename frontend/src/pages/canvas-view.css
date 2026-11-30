@@ -131,7 +131,7 @@
   .canvas-bar {
     flex-wrap: nowrap;
     gap: var(--s-2);
-    overflow: hidden;
+    overflow: visible;
   }
   .canvas-bar .btn {
     white-space: nowrap;

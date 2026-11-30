@@ -1,7 +1,7 @@
 import ipaddress
 import re
 from datetime import UTC, datetime
-from typing import Annotated, Any, ClassVar
+from typing import Annotated, Any, ClassVar, Literal
 
 from pydantic import (
     AfterValidator,
@@ -276,3 +276,12 @@ class Layout(BaseModel):
     viewport: Viewport
     nodes: list[LayoutNode] = []
     zones: list[LayoutZone] = []
+
+
+class LayoutFile(BaseModel):
+    format: Literal["gridhaven.layout"]
+    version: Literal[1]
+    canvas_id: int
+    canvas_name: str
+    exported_at: datetime
+    layout: Layout

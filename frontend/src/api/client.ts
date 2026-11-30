@@ -4,6 +4,7 @@ import type {
   CanvasDetail,
   CanvasUpdate,
   Layout,
+  LayoutFile,
   Link,
   LinkCreate,
   LinkUpdate,
@@ -47,13 +48,19 @@ function describeDetail(detail: unknown, fallback: string): string {
   return fallback;
 }
 
-export async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+export async function request<T>(
+  method: string,
+  path: string,
+  body?: unknown,
+  onResponse?: (res: Response) => void,
+): Promise<T> {
   const init: RequestInit = { method, credentials: "same-origin", headers: {} };
   if (body !== undefined) {
     init.body = JSON.stringify(body);
     init.headers = { "Content-Type": "application/json" };
   }
   const res = await fetch(`/api${path}`, init);
+  onResponse?.(res);
   if (res.status === 204) return undefined as T;
   if (!res.ok) {
     let detail: unknown;
@@ -88,6 +95,14 @@ export const api = {
     create: (b: CanvasCreate) => request<Canvas>("POST", "/canvases", b),
     update: (id: number, b: CanvasUpdate) => request<Canvas>("PATCH", `/canvases/${id}`, b),
     remove: (id: number) => request<void>("DELETE", `/canvases/${id}`),
+    /** `onFileName` receives the server's attachment name, when it sends one. */
+    exportLayout: (id: number, onFileName?: (name: string) => void) =>
+      request<LayoutFile>("GET", `/canvases/${id}/layout/export`, undefined, (res) => {
+        const m = /filename="([^"]+)"/.exec(res.headers.get("Content-Disposition") ?? "");
+        if (m && onFileName) onFileName(m[1]);
+      }),
+    importLayout: (id: number, file: LayoutFile) =>
+      request<Layout>("POST", `/canvases/${id}/layout/import`, file),
     getLayout: (id: number) => request<Layout>("GET", `/canvases/${id}/layout`),
     putLayout: (id: number, b: Layout) => request<Layout>("PUT", `/canvases/${id}/layout`, b),
   },
