@@ -1,4 +1,4 @@
-.PHONY: install lint test build dev-backend dev-frontend migrate seed docker-build docker-up release shellcheck test-scripts
+.PHONY: install lint test build dev-backend dev-frontend migrate seed docker-build docker-up release shellcheck test-scripts screenshots
 
 install:
 	cd backend && pip install -e '.[dev]'
@@ -43,3 +43,6 @@ test-scripts:
 	shellcheck scripts/*.sh scripts/tests/*.sh
 	bash scripts/tests/test_install.sh
 	bash scripts/tests/test_proxmox_lxc.sh
+
+screenshots:
+	cd frontend && npm run build && npm run screenshots
