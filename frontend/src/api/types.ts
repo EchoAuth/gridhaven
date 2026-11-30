@@ -1,0 +1,137 @@
+export type NodeType =
+  | "server"
+  | "vm"
+  | "container"
+  | "switch"
+  | "router"
+  | "ap"
+  | "nas"
+  | "iot"
+  | "service";
+export type LinkKind = "ethernet" | "wifi" | "vlan" | "virtual";
+export type ZoneKind = "zone" | "vlan";
+
+export interface Meta {
+  app_name: string;
+  version: string;
+}
+
+export interface Viewport {
+  x: number;
+  y: number;
+  zoom: number;
+}
+
+export interface Canvas {
+  id: number;
+  name: string;
+  description: string;
+  is_default: boolean;
+  viewport: Viewport;
+  node_count: number;
+  link_count: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface Zone {
+  id: number;
+  canvas_id: number;
+  name: string;
+  kind: ZoneKind;
+  vlan_id: number | null;
+  color: string;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface Node {
+  id: number;
+  canvas_id: number;
+  zone_id: number | null;
+  parent_id: number | null;
+  type: NodeType;
+  label: string;
+  hostname: string;
+  ip: string;
+  mac: string;
+  notes: string;
+  x: number;
+  y: number;
+  meta: Record<string, unknown>;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface Link {
+  id: number;
+  canvas_id: number;
+  source_id: number;
+  target_id: number;
+  kind: LinkKind;
+  label: string;
+  vlan_id: number | null;
+  speed_mbps: number | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface CanvasDetail extends Canvas {
+  zones: Zone[];
+  nodes: Node[];
+  links: Link[];
+}
+
+export interface Layout {
+  viewport: Viewport;
+  nodes: { id: number; x: number; y: number }[];
+  zones: { id: number; x: number; y: number; width: number; height: number }[];
+}
+
+export interface CanvasCreate {
+  name: string;
+  description?: string;
+  is_default?: boolean;
+}
+export type CanvasUpdate = Partial<CanvasCreate>;
+
+export interface ZoneCreate {
+  name: string;
+  kind?: ZoneKind;
+  vlan_id?: number | null;
+  color?: string;
+  x?: number;
+  y?: number;
+  width?: number;
+  height?: number;
+}
+export type ZoneUpdate = Partial<ZoneCreate>;
+
+export interface NodeCreate {
+  type: NodeType;
+  label: string;
+  hostname?: string;
+  ip?: string;
+  mac?: string;
+  notes?: string;
+  x?: number;
+  y?: number;
+  zone_id?: number | null;
+  parent_id?: number | null;
+  meta?: Record<string, unknown>;
+}
+export type NodeUpdate = Partial<NodeCreate>;
+
+export interface LinkCreate {
+  source_id: number;
+  target_id: number;
+  kind?: LinkKind;
+  label?: string;
+  vlan_id?: number | null;
+  speed_mbps?: number | null;
+}
+export type LinkUpdate = Partial<LinkCreate>;

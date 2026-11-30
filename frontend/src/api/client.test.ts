@@ -1,0 +1,59 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { ApiError, api, request } from "./client";
+
+function respond(status: number, body?: unknown) {
+  return vi.fn().mockResolvedValue({
+    ok: status >= 200 && status < 300,
+    status,
+    statusText: "",
+    json: () => Promise.resolve(body),
+  });
+}
+
+afterEach(() => vi.unstubAllGlobals());
+
+describe("request", () => {
+  it("resolves undefined on 204", async () => {
+    vi.stubGlobal("fetch", respond(204));
+    await expect(api.canvases.remove(1)).resolves.toBeUndefined();
+  });
+
+  it("throws ApiError with the server detail on 404", async () => {
+    vi.stubGlobal("fetch", respond(404, { detail: "Canvas not found" }));
+    const err = await request("GET", "/canvases/9").catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(ApiError);
+    expect((err as ApiError).status).toBe(404);
+    expect((err as ApiError).message).toBe("Canvas not found");
+  });
+
+  it("names the field for 422 array details", async () => {
+    vi.stubGlobal(
+      "fetch",
+      respond(422, { detail: [{ loc: ["body", "name"], msg: "String should have at least 1 character" }] }),
+    );
+    const err = (await api.canvases.create({ name: "" }).catch((e: unknown) => e)) as ApiError;
+    expect(err.status).toBe(422);
+    expect(err.message).toContain("name");
+  });
+
+  it("sends a JSON body with a content-type header", async () => {
+    const fetchMock = respond(201, { id: 1 });
+    vi.stubGlobal("fetch", fetchMock);
+    await api.canvases.create({ name: "Lab" });
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe("/api/canvases");
+    expect(init.method).toBe("POST");
+    expect(init.credentials).toBe("same-origin");
+    expect(init.body).toBe(JSON.stringify({ name: "Lab" }));
+    expect((init.headers as Record<string, string>)["Content-Type"]).toBe("application/json");
+  });
+
+  it("builds nested paths", async () => {
+    const fetchMock = respond(200, []);
+    vi.stubGlobal("fetch", fetchMock);
+    await api.nodes.list(3);
+    await api.links.update(4, { label: "x" });
+    expect(fetchMock.mock.calls[0][0]).toBe("/api/canvases/3/nodes");
+    expect(fetchMock.mock.calls[1][0]).toBe("/api/links/4");
+  });
+});

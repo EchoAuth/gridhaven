@@ -1,0 +1,66 @@
+:root {
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-5: 24px;
+  --s-6: 32px;
+  --s-7: 48px;
+  --s-8: 64px;
+
+  --r-sm: 4px;
+  --r-md: 6px;
+  --r-lg: 8px;
+
+  --font-ui: "Geist Variable", system-ui, sans-serif;
+  --font-mono: "Geist Mono Variable", ui-monospace, monospace;
+  --t-label: 13px;
+  --t-small: 14px;
+  --t-body: 16px;
+  --t-h2: 20px;
+  --t-h1: 24px;
+
+  --bar-h: 48px;
+  --sidebar-w: 232px;
+  --rail-w: 56px;
+
+  color-scheme: light;
+  --g-main: oklch(0.985 0.004 85);
+  --g-alt: oklch(0.96 0.005 85);
+  --g-sunk: oklch(0.93 0.006 85);
+  --ink: oklch(0.24 0.012 70);
+  --muted: oklch(0.45 0.012 70);
+  --line: oklch(0.24 0.012 70 / 0.14);
+  --action: oklch(0.47 0.085 190);
+  --action-hover: oklch(0.41 0.08 190);
+  --action-ink: oklch(0.985 0.004 85);
+  --ok: oklch(0.5 0.12 150);
+  --warn: oklch(0.55 0.12 75);
+  --down: oklch(0.52 0.17 28);
+  --unknown: oklch(0.55 0.01 70);
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --g-main: oklch(0.2 0.008 200);
+  --g-alt: oklch(0.235 0.009 200);
+  --g-sunk: oklch(0.165 0.008 200);
+  --ink: oklch(0.95 0.006 90);
+  --muted: oklch(0.74 0.01 200);
+  --line: oklch(0.95 0.006 90 / 0.13);
+  --action: oklch(0.78 0.11 185);
+  --action-hover: oklch(0.84 0.11 185);
+  --action-ink: oklch(0.2 0.02 200);
+  --ok: oklch(0.78 0.14 150);
+  --warn: oklch(0.82 0.13 80);
+  --down: oklch(0.72 0.16 25);
+  --unknown: oklch(0.65 0.01 200);
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+}
