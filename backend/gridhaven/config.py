@@ -21,6 +21,8 @@ class Settings(BaseSettings):
     check_tick_s: float = 1.0
     scan_max_hosts: int = 1024
     scan_prefer_nmap: bool = True
+    session_days: int = 14
+    cookie_secure: bool = False
 
     @property
     def db_url(self) -> str:

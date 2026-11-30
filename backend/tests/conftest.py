@@ -42,10 +42,23 @@ def session(db_url: str) -> Iterator[Session]:
     engine.dispose()
 
 
+ADMIN_USER = "admin"
+ADMIN_PASSWORD = "correct-horse-battery"
+
+
 @pytest.fixture
-def client() -> Iterator[TestClient]:
+def anon_client() -> Iterator[TestClient]:
     with TestClient(create_app()) as c:
         yield c
+
+
+@pytest.fixture
+def client(anon_client: TestClient) -> TestClient:
+    res = anon_client.post(
+        "/api/auth/setup", json={"username": ADMIN_USER, "password": ADMIN_PASSWORD}
+    )
+    assert res.status_code == 201
+    return anon_client
 
 
 @pytest.hookimpl(tryfirst=True)

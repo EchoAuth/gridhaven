@@ -3,10 +3,11 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import APIRouter, FastAPI, HTTPException
+from fastapi import APIRouter, Depends, FastAPI, HTTPException
 from fastapi.responses import FileResponse
 
 from gridhaven.api import (
+    auth,
     canvases,
     checks,
     discovery,
@@ -19,6 +20,7 @@ from gridhaven.api import (
     pages,
     zones,
 )
+from gridhaven.api.deps import current_user
 from gridhaven.checks.scheduler import scheduler_loop
 from gridhaven.config import get_settings
 from gridhaven.db import SessionLocal, get_engine
@@ -37,6 +39,7 @@ OPENAPI_TAGS = [
     {"name": "imports", "description": "Bulk import of devices and links from JSON or CSV."},
     {"name": "pages", "description": "Documentation pages, revisions, wiki links and search."},
     {"name": "events", "description": "Live check state changes over Server-Sent Events."},
+    {"name": "auth", "description": "Admin setup, login, logout and password change."},
     {"name": "system", "description": "Health and build metadata."},
 ]
 
@@ -72,15 +75,18 @@ def create_app() -> FastAPI:
     api = APIRouter(prefix="/api")
     api.include_router(health.router, tags=["system"])
     api.include_router(meta.router, tags=["system"])
-    api.include_router(canvases.router)
-    api.include_router(zones.router)
-    api.include_router(nodes.router)
-    api.include_router(links.router)
-    api.include_router(checks.router)
-    api.include_router(discovery.router)
-    api.include_router(imports.router)
-    api.include_router(pages.router)
-    api.include_router(events.router)
+    api.include_router(auth.router)
+    protected = APIRouter(dependencies=[Depends(current_user)])
+    protected.include_router(canvases.router)
+    protected.include_router(zones.router)
+    protected.include_router(nodes.router)
+    protected.include_router(links.router)
+    protected.include_router(checks.router)
+    protected.include_router(discovery.router)
+    protected.include_router(imports.router)
+    protected.include_router(pages.router)
+    protected.include_router(events.router)
+    api.include_router(protected)
     app.include_router(api)
 
     static_dir = settings.static_dir or DEFAULT_STATIC_DIR

@@ -1,0 +1,108 @@
+from datetime import UTC, datetime
+from typing import Annotated
+
+from fastapi import APIRouter, HTTPException, Request, Response
+from pydantic import BaseModel, Field
+from sqlalchemy import func, select
+
+from gridhaven.api.deps import SessionDep, UserDep
+from gridhaven.auth import (
+    SESSION_COOKIE,
+    cookie_kwargs,
+    hash_password,
+    make_session,
+    read_session,
+    verify_password,
+)
+from gridhaven.config import get_settings
+from gridhaven.models import User
+
+router = APIRouter(prefix="/auth", tags=["auth"])
+
+Password = Annotated[str, Field(min_length=10, max_length=256)]
+
+
+class SetupBody(BaseModel):
+    username: str = Field(min_length=1, max_length=80)
+    password: Password
+
+
+class LoginBody(BaseModel):
+    username: str
+    password: str
+
+
+class PasswordBody(BaseModel):
+    current_password: str
+    new_password: Password
+
+
+def _set_cookie(response: Response, user: User) -> None:
+    settings = get_settings()
+    response.set_cookie(value=make_session(user, settings), **cookie_kwargs(settings))  # type: ignore[arg-type]
+
+
+@router.get("/status")
+def status(request: Request, session: SessionDep) -> dict[str, object]:
+    settings = get_settings()
+    count = session.scalar(select(func.count()).select_from(User)) or 0
+    user = None
+    value = request.cookies.get(SESSION_COOKIE)
+    uid = read_session(value, settings) if value else None
+    if uid is not None:
+        found = session.get(User, uid)
+        if found is not None and read_session(value or "", settings, found) == uid:
+            user = found
+    return {
+        "setup_required": count == 0,
+        "authenticated": user is not None,
+        "username": user.username if user else None,
+    }
+
+
+@router.post("/setup", status_code=201)
+def setup(body: SetupBody, response: Response, session: SessionDep) -> dict[str, str]:
+    if (session.scalar(select(func.count()).select_from(User)) or 0) > 0:
+        raise HTTPException(status_code=409, detail="Admin already exists")
+    user = User(
+        username=body.username,
+        password_hash=hash_password(body.password),
+        last_login_at=datetime.now(UTC),
+    )
+    session.add(user)
+    session.commit()
+    _set_cookie(response, user)
+    return {"username": user.username}
+
+
+@router.post("/login")
+def login(body: LoginBody, response: Response, session: SessionDep) -> dict[str, str]:
+    if (session.scalar(select(func.count()).select_from(User)) or 0) == 0:
+        raise HTTPException(status_code=409, detail="Setup required")
+    user = session.scalar(select(User).where(User.username == body.username))
+    if user is None or not verify_password(user.password_hash, body.password):
+        raise HTTPException(status_code=401, detail="Invalid username or password")
+    user.last_login_at = datetime.now(UTC)
+    session.commit()
+    _set_cookie(response, user)
+    return {"username": user.username}
+
+
+@router.post("/logout", status_code=204)
+def logout() -> Response:
+    response = Response(status_code=204)
+    response.delete_cookie(SESSION_COOKIE, path="/")
+    return response
+
+
+@router.post("/password", status_code=204)
+def change_password(
+    body: PasswordBody, user: UserDep, session: SessionDep, response: Response
+) -> Response:
+    if not verify_password(user.password_hash, body.current_password):
+        raise HTTPException(status_code=401, detail="Current password is incorrect")
+    user.password_hash = hash_password(body.new_password)
+    session.commit()
+    out = Response(status_code=204)
+    _set_cookie(out, user)
+    return out
