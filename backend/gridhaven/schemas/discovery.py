@@ -1,7 +1,7 @@
 from datetime import UTC, datetime
 from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, SecretStr, field_validator
 
 from gridhaven.models.canvas import NodeType
 
@@ -75,3 +75,18 @@ class BulkResult(BaseModel):
     accepted: list[int]
     ignored: int
     skipped: int
+
+
+class ProxmoxImportBody(BaseModel):
+    base_url: str = Field(min_length=1, max_length=255, pattern=r"^https?://\S+$")
+    token_id: str = Field(min_length=1, max_length=255, pattern=r"^[^@\s]+@[^!\s]+![^\s]+$")
+    secret: SecretStr = Field(min_length=1)
+    verify_tls: bool = True
+
+
+class ProxmoxImportResult(BaseModel):
+    created: int
+    updated: int
+    nodes: int
+    vms: int
+    containers: int

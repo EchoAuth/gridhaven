@@ -5,14 +5,17 @@ from sqlalchemy.orm import Session
 from gridhaven.api.deps import SessionDep, get_or_404, unprocessable
 from gridhaven.config import get_settings
 from gridhaven.db import utcnow
-from gridhaven.discovery import jobs, scanner
-from gridhaven.models import Canvas, DiscoveredHost, Node, ScanJob, Zone
+from gridhaven.discovery import jobs, proxmox, scanner
+from gridhaven.models import Canvas, DiscoveredHost, Link, Node, ScanJob, Zone
+from gridhaven.models.canvas import LinkKind
 from gridhaven.schemas import NodeRead
 from gridhaven.schemas.discovery import (
     AcceptBody,
     BulkBody,
     BulkResult,
     DiscoveredHostOut,
+    ProxmoxImportBody,
+    ProxmoxImportResult,
     ScanCreate,
     ScanJobOut,
 )
@@ -114,11 +117,54 @@ def _accept(
             }
         },
     )
+    if host.source == "proxmox" and host.meta_json.get("proxmox"):
+        node.meta_json["proxmox"] = dict(host.meta_json["proxmox"])
     session.add(node)
     session.flush()
     host.status = "accepted"
     host.node_id = node.id
+    if host.source == "proxmox":
+        _link_proxmox(session, host, node)
     return node
+
+
+def _link_proxmox(session: Session, host: DiscoveredHost, node: Node) -> None:
+    meta = host.meta_json.get("proxmox") or {}
+    key, parent_key = meta.get("key"), meta.get("parent_key")
+    if not key:
+        return
+    pairs: list[tuple[int, int]] = []
+    others = session.scalars(
+        select(DiscoveredHost).where(
+            DiscoveredHost.source == "proxmox",
+            DiscoveredHost.status == "accepted",
+            DiscoveredHost.node_id.is_not(None),
+            DiscoveredHost.id != host.id,
+        )
+    )
+    for other in others:
+        other_node = session.get(Node, other.node_id)
+        if other_node is None or other_node.canvas_id != node.canvas_id:
+            continue
+        other_meta = other.meta_json.get("proxmox") or {}
+        if parent_key and other_meta.get("key") == parent_key:
+            pairs.append((other_node.id, node.id))
+        if meta.get("kind") == "node" and other_meta.get("parent_key") == key:
+            pairs.append((node.id, other_node.id))
+    for source_id, target_id in pairs:
+        exists = session.scalar(
+            select(Link.id).where(Link.source_id == source_id, Link.target_id == target_id)
+        )
+        if exists is None:
+            session.add(
+                Link(
+                    canvas_id=node.canvas_id,
+                    source_id=source_id,
+                    target_id=target_id,
+                    kind=LinkKind.virtual,
+                )
+            )
+    session.flush()
 
 
 @router.post("/hosts/bulk", response_model=BulkResult)
@@ -137,6 +183,7 @@ def bulk_hosts(body: BulkBody, session: SessionDep) -> BulkResult:
     if body.canvas_id is None:
         raise unprocessable("canvas_id is required to accept hosts")
     get_or_404(session, Canvas, body.canvas_id)
+    pending.sort(key=lambda h: (h.meta_json.get("proxmox") or {}).get("kind") != "node")
     accepted = [
         _accept(
             session,
@@ -190,3 +237,26 @@ def delete_host(host_id: int, session: SessionDep) -> Response:
     session.delete(get_or_404(session, DiscoveredHost, host_id))
     session.commit()
     return Response(status_code=204)
+
+
+@router.post("/proxmox", response_model=ProxmoxImportResult)
+async def import_proxmox(body: ProxmoxImportBody, session: SessionDep) -> ProxmoxImportResult:
+    try:
+        items = await proxmox.fetch_inventory(
+            body.base_url,
+            body.token_id,
+            body.secret.get_secret_value(),
+            verify_tls=body.verify_tls,
+        )
+    except proxmox.ProxmoxError as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from None
+    created, updated = proxmox.store_items(session, items)
+    session.commit()
+    kinds = [i.kind for i in items]
+    return ProxmoxImportResult(
+        created=created,
+        updated=updated,
+        nodes=kinds.count("node"),
+        vms=kinds.count("qemu"),
+        containers=kinds.count("lxc"),
+    )

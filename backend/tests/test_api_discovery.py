@@ -198,7 +198,7 @@ def test_scan_failure_is_recorded(client: TestClient, monkeypatch: pytest.Monkey
 def test_openapi_tag(client: TestClient) -> None:
     paths = client.get("/api/openapi.json").json()["paths"]
     found = {p for p, ops in paths.items() if p.startswith("/api/discovery")}
-    assert len(found) == 8
+    assert len(found) == 9
     for p in found:
         for op in paths[p].values():
             assert op["tags"] == ["discovery"]
