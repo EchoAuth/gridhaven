@@ -6,6 +6,7 @@ import {
   Controls,
   MiniMap,
   ReactFlow,
+  ReactFlowProvider,
   useEdgesState,
   useNodesInitialized,
   useNodesState,
@@ -20,15 +21,18 @@ import {
 import { CanvasSwitcher } from "../app/CanvasSwitcher";
 import { TopbarActions } from "../app/TopbarActions";
 import { ApiError, api } from "../api/client";
-import type { CanvasDetail, Layout } from "../api/types";
+import type { CanvasDetail, Layout, Link as ApiLink, Node as ApiNode } from "../api/types";
 import type {
   DeviceFlowNode,
   LinkFlowEdge,
   ZoneFlowNode,
 } from "../canvas/flowTypes";
+import EditorPanel from "../canvas/EditorPanel";
+import LinkForm from "../canvas/LinkForm";
+import NodeForm from "../canvas/NodeForm";
 import { buildLayout } from "../canvas/layout";
 import { edgeTypes, nodeTypes } from "../canvas/registry";
-import { linkToEdge, toFlow } from "../canvas/toFlow";
+import { linkToEdge, nodeToFlow, toFlow } from "../canvas/toFlow";
 import { reparentOnDrop, zoneAtCentre } from "../canvas/zoneDrop";
 import "../canvas/flow.css";
 import "./pages.css";
@@ -40,6 +44,17 @@ type State =
   | { status: "ready"; detail: CanvasDetail };
 
 type FlowNode = ZoneFlowNode | DeviceFlowNode;
+
+type PanelState =
+  | { mode: "closed" }
+  | { mode: "create-node" }
+  | { mode: "node"; id: number }
+  | { mode: "link"; id: number };
+
+const CLOSED: PanelState = { mode: "closed" };
+const DISCARD = "Discard unsaved changes?";
+const isField = (el: EventTarget | null) =>
+  el instanceof HTMLElement && /^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName);
 
 function messageOf(e: unknown): string {
   return e instanceof ApiError || e instanceof Error
@@ -100,7 +115,32 @@ function Editor({ detail }: { detail: CanvasDetail }) {
 
   const vp = detail.viewport;
   const hasSavedViewport = vp.zoom !== 1 || vp.x !== 0 || vp.y !== 0;
-  const isEmpty = detail.nodes.length === 0 && detail.zones.length === 0;
+  const startedEmpty = detail.nodes.length === 0 && detail.zones.length === 0;
+  const isEmpty = nodes.length === 0;
+  const { screenToFlowPosition } = useReactFlow();
+  const [records, setRecords] = useState(
+    () => new Map(detail.nodes.map((n) => [n.id, n])),
+  );
+  const [panel, setPanel] = useState<PanelState>(CLOSED);
+  const panelDirtyRef = useRef(false);
+  const onPanelDirty = useCallback((d: boolean) => {
+    panelDirtyRef.current = d;
+  }, []);
+
+  const requestPanel = useCallback((next: PanelState) => {
+    if (panelDirtyRef.current && !window.confirm(DISCARD)) return false;
+    panelDirtyRef.current = false;
+    setPanel(next);
+    if (next.mode === "closed") viewRef.current?.focus();
+    return true;
+  }, []);
+  const closePanel = useCallback(() => requestPanel(CLOSED), [requestPanel]);
+  /** Closes without asking: the work is saved or the target is gone. */
+  const forceClose = useCallback(() => {
+    panelDirtyRef.current = false;
+    setPanel(CLOSED);
+    viewRef.current?.focus();
+  }, []);
 
   const handleNodesChange = useCallback<OnNodesChange<FlowNode>>(
     (changes) => {
@@ -213,6 +253,72 @@ function Editor({ detail }: { detail: CanvasDetail }) {
   }, [dirty, saving, detail.id]);
 
   useEffect(() => {
+    if (panel.mode === "closed") return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || e.defaultPrevented) return;
+      if (panelDirtyRef.current && isField(e.target)) return;
+      closePanel();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [panel.mode, closePanel]);
+
+  const getNewPosition = useCallback(() => {
+    const r = viewRef.current?.getBoundingClientRect();
+    return screenToFlowPosition({
+      x: (r?.left ?? 0) + (r?.width ?? 0) / 2,
+      y: (r?.top ?? 0) + (r?.height ?? 0) / 2,
+    });
+  }, [screenToFlowPosition]);
+
+  const onNodeCreated = useCallback(
+    (n: ApiNode) => {
+      setRecords((m) => new Map(m).set(n.id, n));
+      setNodes((ns) => [...ns, nodeToFlow(n, [])]);
+      forceClose();
+    },
+    [setNodes, forceClose],
+  );
+
+  const onNodeSaved = useCallback(
+    (n: ApiNode) => {
+      setRecords((m) => new Map(m).set(n.id, n));
+      const { data } = nodeToFlow(n, []);
+      setNodes((ns) =>
+        ns.map((f) => (f.id === `n-${n.id}` && f.type === "device" ? { ...f, data } : f)),
+      );
+    },
+    [setNodes],
+  );
+
+  const dropNode = useCallback(
+    (id: number) => {
+      const fid = `n-${id}`;
+      setRecords((m) => {
+        const next = new Map(m);
+        next.delete(id);
+        return next;
+      });
+      setNodes((ns) => ns.filter((f) => f.id !== fid));
+      setEdges((es) => es.filter((e) => e.source !== fid && e.target !== fid));
+    },
+    [setNodes, setEdges],
+  );
+
+  const onLinkSaved = useCallback(
+    (l: ApiLink) => {
+      const { data } = linkToEdge(l);
+      setEdges((es) => es.map((e) => (e.id === `l-${l.id}` ? { ...e, data } : e)));
+    },
+    [setEdges],
+  );
+
+  const dropLink = useCallback(
+    (id: number) => setEdges((es) => es.filter((e) => e.id !== `l-${id}`)),
+    [setEdges],
+  );
+
+  useEffect(() => {
     if (!saved) return;
     const t = window.setTimeout(() => setSaved(false), 2000);
     return () => window.clearTimeout(t);
@@ -247,7 +353,7 @@ function Editor({ detail }: { detail: CanvasDetail }) {
   }, [blocker]);
 
   return (
-    <div className="canvas-view" ref={viewRef}>
+    <div className="canvas-view" ref={viewRef} tabIndex={-1}>
       <TopbarActions>
         <div className="canvas-bar">
           <CanvasSwitcher currentId={detail.id} name={detail.name} />
@@ -260,11 +366,20 @@ function Editor({ detail }: { detail: CanvasDetail }) {
           )}
           <button
             type="button"
+            className="btn btn--secondary"
+            aria-label="Add device"
+            onClick={() => requestPanel({ mode: "create-node" })}
+          >
+            Add<span className="canvas-bar__more"> device</span>
+          </button>
+          <button
+            type="button"
             className="btn btn--primary"
             disabled={!dirty || saving}
+            aria-label="Save layout"
             onClick={() => void save()}
           >
-            Save layout
+            Save<span className="canvas-bar__more"> layout</span>
           </button>
         </div>
       </TopbarActions>
@@ -276,6 +391,16 @@ function Editor({ detail }: { detail: CanvasDetail }) {
         onEdgesChange={onEdgesChange}
         onConnect={onConnect}
         isValidConnection={isValidConnection}
+        onNodeClick={(_e, n) => {
+          if (n.type === "device")
+            requestPanel({ mode: "node", id: Number(n.id.slice(2)) });
+        }}
+        onEdgeClick={(_e, edge) =>
+          requestPanel({ mode: "link", id: Number(edge.id.slice(2)) })
+        }
+        onPaneClick={() => {
+          if (panel.mode !== "closed") closePanel();
+        }}
         onNodeDrag={onNodeDrag}
         onNodeDragStop={onNodeDragStop}
         nodeTypes={nodeTypes}
@@ -298,23 +423,131 @@ function Editor({ detail }: { detail: CanvasDetail }) {
           size={1}
           color="var(--line)"
         />
-        {!hasSavedViewport && !isEmpty && <FitOnce />}
+        {!hasSavedViewport && !startedEmpty && <FitOnce />}
         <Controls showInteractive={false} />
         <MiniMap pannable zoomable nodeClassName={miniMapClass} />
       </ReactFlow>
 
-      {isEmpty && (
+      {isEmpty && panel.mode === "closed" && (
         <div className="canvas-empty">
           <div className="empty">
             <h3 className="empty__title">This canvas is empty</h3>
             <p className="page__lede">
-              Devices arrive in the next milestone, through the node editor or
-              discovery.
+              Add a device to start mapping this network.
             </p>
+            <button
+              type="button"
+              className="btn btn--primary"
+              onClick={() => requestPanel({ mode: "create-node" })}
+            >
+              Add device
+            </button>
             <BackLink />
           </div>
         </div>
       )}
+
+      {panel.mode === "create-node" && (
+        <EditorPanel title="New device" onClose={closePanel}>
+          <NodeForm
+            key="new"
+            canvasId={detail.id}
+            getPosition={getNewPosition}
+            onCreated={onNodeCreated}
+            onCancel={closePanel}
+            onDirtyChange={onPanelDirty}
+          />
+        </EditorPanel>
+      )}
+
+      {panel.mode === "node" && (
+        <EditorPanel title="Device" onClose={closePanel}>
+          {records.get(panel.id) ? (
+            <NodeForm
+              key={panel.id}
+              canvasId={detail.id}
+              node={records.get(panel.id)}
+              linkCount={
+                edges.filter(
+                  (e) =>
+                    e.source === `n-${panel.id}` || e.target === `n-${panel.id}`,
+                ).length
+              }
+              onSaved={onNodeSaved}
+              onDeleted={() => {
+                dropNode(panel.id);
+                forceClose();
+              }}
+              onGone={() => {
+                dropNode(panel.id);
+                panelDirtyRef.current = false;
+              }}
+              onCancel={closePanel}
+              onDirtyChange={onPanelDirty}
+            />
+          ) : (
+            <Gone what="device" onClose={closePanel} />
+          )}
+        </EditorPanel>
+      )}
+
+      {panel.mode === "link" && (
+        <EditorPanel title="Link" onClose={closePanel}>
+          {(() => {
+            const edge = edges.find((e) => e.id === `l-${panel.id}`);
+            if (!edge) return <Gone what="link" onClose={closePanel} />;
+            const link: ApiLink = {
+              id: panel.id,
+              canvas_id: detail.id,
+              source_id: Number(edge.source.slice(2)),
+              target_id: Number(edge.target.slice(2)),
+              kind: edge.data?.kind ?? "ethernet",
+              label: edge.data?.label ?? "",
+              vlan_id: edge.data?.vlanId ?? null,
+              speed_mbps: edge.data?.speedMbps ?? null,
+              created_at: "",
+              updated_at: "",
+            };
+            const nameOf = (id: number) => records.get(id)?.label ?? "Unknown device";
+            return (
+              <LinkForm
+                key={panel.id}
+                link={link}
+                fromLabel={nameOf(link.source_id)}
+                toLabel={nameOf(link.target_id)}
+                onSaved={onLinkSaved}
+                onDeleted={() => {
+                  dropLink(panel.id);
+                  forceClose();
+                }}
+                onGone={() => {
+                  dropLink(panel.id);
+                  panelDirtyRef.current = false;
+                }}
+                onDirtyChange={onPanelDirty}
+              />
+            );
+          })()}
+        </EditorPanel>
+      )}
+    </div>
+  );
+}
+
+function Gone({ what, onClose }: { what: string; onClose: () => void }) {
+  const closeRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => closeRef.current?.focus(), []);
+  return (
+    <div className="editor-panel__gone">
+      <p>This {what} no longer exists</p>
+      <button
+        ref={closeRef}
+        type="button"
+        className="btn btn--secondary"
+        onClick={onClose}
+      >
+        Close
+      </button>
     </div>
   );
 }
@@ -403,5 +636,9 @@ export default function CanvasView() {
     );
   }
 
-  return <Editor key={view.detail.id} detail={view.detail} />;
+  return (
+    <ReactFlowProvider>
+      <Editor key={view.detail.id} detail={view.detail} />
+    </ReactFlowProvider>
+  );
 }

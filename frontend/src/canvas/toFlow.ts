@@ -1,4 +1,4 @@
-import type { CanvasDetail, Layout, Link } from "../api/types";
+import type { CanvasDetail, Layout, Link, Node, Zone } from "../api/types";
 import type { DeviceFlowNode, LinkFlowEdge, ZoneFlowNode } from "./flowTypes";
 
 export function linkToEdge(l: Link): LinkFlowEdge {
@@ -16,12 +16,31 @@ export function linkToEdge(l: Link): LinkFlowEdge {
   };
 }
 
+export function nodeToFlow(node: Node, zones: Zone[]): DeviceFlowNode {
+  const zone =
+    node.zone_id != null ? zones.find((z) => z.id === node.zone_id) : undefined;
+  const flow: DeviceFlowNode = {
+    id: `n-${node.id}`,
+    type: "device",
+    position: zone
+      ? { x: node.x - zone.x, y: node.y - zone.y }
+      : { x: node.x, y: node.y },
+    data: {
+      type: node.type,
+      label: node.label,
+      ip: node.ip,
+      hostname: node.hostname,
+      apiId: node.id,
+    },
+  };
+  if (zone) flow.parentId = `z-${zone.id}`;
+  return flow;
+}
+
 export function toFlow(detail: CanvasDetail): {
   nodes: (ZoneFlowNode | DeviceFlowNode)[];
   edges: LinkFlowEdge[];
 } {
-  const zoneById = new Map(detail.zones.map((z) => [z.id, z]));
-
   const zones: ZoneFlowNode[] = detail.zones.map((z) => ({
     id: `z-${z.id}`,
     type: "zone",
@@ -33,25 +52,9 @@ export function toFlow(detail: CanvasDetail): {
     data: { name: z.name, kind: z.kind, vlanId: z.vlan_id, color: z.color },
   }));
 
-  const devices: DeviceFlowNode[] = detail.nodes.map((n) => {
-    const zone = n.zone_id != null ? zoneById.get(n.zone_id) : undefined;
-    const node: DeviceFlowNode = {
-      id: `n-${n.id}`,
-      type: "device",
-      position: zone
-        ? { x: n.x - zone.x, y: n.y - zone.y }
-        : { x: n.x, y: n.y },
-      data: {
-        type: n.type,
-        label: n.label,
-        ip: n.ip,
-        hostname: n.hostname,
-        apiId: n.id,
-      },
-    };
-    if (zone) node.parentId = `z-${zone.id}`;
-    return node;
-  });
+  const devices: DeviceFlowNode[] = detail.nodes.map((n) =>
+    nodeToFlow(n, detail.zones),
+  );
 
   const nodeIds = new Set(detail.nodes.map((n) => n.id));
   const edges: LinkFlowEdge[] = detail.links

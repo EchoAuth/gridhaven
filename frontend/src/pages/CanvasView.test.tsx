@@ -5,6 +5,8 @@ import {
   fireEvent,
   render,
   screen,
+  waitFor,
+  within,
 } from "@testing-library/react";
 import type { ReactFlowProps } from "@xyflow/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
@@ -231,6 +233,150 @@ describe("CanvasView connect", () => {
       "Link refused",
     );
     expect(flowProps?.edges).toHaveLength(0);
+  });
+});
+
+describe("CanvasView editor panel", () => {
+  const twoNodes: CanvasDetail = {
+    ...detail,
+    nodes: [
+      detail.nodes[0],
+      { ...detail.nodes[0], id: 6, label: "switch", type: "switch", x: 300 },
+    ],
+    links: [
+      {
+        id: 9,
+        canvas_id: 1,
+        source_id: 5,
+        target_id: 6,
+        kind: "ethernet",
+        label: "uplink",
+        vlan_id: null,
+        speed_mbps: null,
+        ...stamp,
+      },
+    ],
+  };
+
+  function setup(body: CanvasDetail, handler?: (url: string, init?: RequestInit) => unknown) {
+    const fetchMock = vi
+      .fn()
+      .mockImplementation((url: string, init?: RequestInit) => {
+        const custom = handler?.(url, init);
+        if (custom) return Promise.resolve(custom);
+        if (url === "/api/canvases") return Promise.resolve(ok([]));
+        return Promise.resolve(ok(body));
+      });
+    vi.stubGlobal("fetch", fetchMock);
+    renderAt();
+    return fetchMock;
+  }
+
+  it("opens the panel with the device when it is clicked", async () => {
+    setup(twoNodes);
+    await screen.findByText("switch");
+    expect(screen.queryByRole("complementary", { name: "Inspector" })).toBeNull();
+    await act(async () => {
+      flowProps?.onNodeClick?.({} as never, flowProps.nodes!.find((n) => n.id === "n-5")!);
+    });
+    const panel = screen.getByRole("complementary", { name: "Inspector" });
+    expect((within(panel).getByLabelText("Label") as HTMLInputElement).value).toBe("opnsense");
+    fireEvent.click(screen.getByRole("button", { name: "Close panel" }));
+    expect(screen.queryByRole("complementary", { name: "Inspector" })).toBeNull();
+  });
+
+  it("closes on Escape", async () => {
+    setup(twoNodes);
+    await screen.findByText("switch");
+    await act(async () => {
+      flowProps?.onNodeClick?.({} as never, flowProps.nodes!.find((n) => n.id === "n-5")!);
+    });
+    fireEvent.keyDown(screen.getByLabelText("Label"), { key: "Escape" });
+    expect(screen.queryByRole("complementary", { name: "Inspector" })).toBeNull();
+  });
+
+  it("keeps the panel open on Escape in a field with unsaved edits", async () => {
+    setup(twoNodes);
+    await screen.findByText("switch");
+    await act(async () => {
+      flowProps?.onNodeClick?.({} as never, flowProps.nodes!.find((n) => n.id === "n-5")!);
+    });
+    fireEvent.change(screen.getByLabelText("Label"), { target: { value: "edge" } });
+    fireEvent.keyDown(screen.getByLabelText("Label"), { key: "Escape" });
+    expect(screen.getByRole("complementary", { name: "Inspector" })).toBeTruthy();
+  });
+
+  it("asks before switching away from unsaved edits", async () => {
+    setup(twoNodes);
+    await screen.findByText("switch");
+    const confirm = vi.fn().mockReturnValue(false);
+    vi.stubGlobal("confirm", confirm);
+    await act(async () => {
+      flowProps?.onNodeClick?.({} as never, flowProps.nodes!.find((n) => n.id === "n-5")!);
+    });
+    fireEvent.change(screen.getByLabelText("Label"), { target: { value: "edge" } });
+    await act(async () => {
+      flowProps?.onNodeClick?.({} as never, flowProps.nodes!.find((n) => n.id === "n-6")!);
+    });
+    expect(confirm).toHaveBeenCalledWith("Discard unsaved changes?");
+    expect((screen.getByLabelText("Label") as HTMLInputElement).value).toBe("edge");
+  });
+
+  it("opens the link form from an edge click", async () => {
+    setup(twoNodes);
+    await screen.findByText("switch");
+    await act(async () => {
+      flowProps?.onEdgeClick?.({} as never, flowProps.edges!.find((e) => e.id === "l-9")!);
+    });
+    expect((screen.getByLabelText("Label") as HTMLInputElement).value).toBe("uplink");
+    expect(screen.getByRole("button", { name: "Delete link" })).toBeTruthy();
+  });
+
+  it("adds a device on an empty canvas", async () => {
+    const created = { ...detail.nodes[0], id: 11, label: "pi-hole", type: "service" as const };
+    setup({ ...detail, nodes: [] }, (_url, init) =>
+      init?.method === "POST" ? ok(created) : undefined,
+    );
+    await screen.findByText("Add a device to start mapping this network.");
+    const buttons = screen.getAllByRole("button", { name: "Add device" });
+    fireEvent.click(buttons[buttons.length - 1]);
+    const panel = screen.getByRole("complementary", { name: "Inspector" });
+    fireEvent.change(within(panel).getByLabelText("Label"), { target: { value: "pi-hole" } });
+    fireEvent.click(within(panel).getByRole("button", { name: "Add device" }));
+    await waitFor(() => expect(flowProps?.nodes?.map((n) => n.id)).toEqual(["n-11"]));
+    expect(await screen.findByText("pi-hole")).toBeTruthy();
+    expect(screen.queryByRole("complementary", { name: "Inspector" })).toBeNull();
+    expect(screen.queryByText("This canvas is empty")).toBeNull();
+  });
+
+  it("deletes a device with its edges", async () => {
+    setup(twoNodes, (_url, init) =>
+      init?.method === "DELETE" ? { ok: true, status: 204, statusText: "" } : undefined,
+    );
+    vi.stubGlobal("confirm", vi.fn().mockReturnValue(true));
+    await screen.findByText("switch");
+    expect(flowProps?.edges).toHaveLength(1);
+    await act(async () => {
+      flowProps?.onNodeClick?.({} as never, flowProps.nodes!.find((n) => n.id === "n-6")!);
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Delete device" }));
+    await waitFor(() => expect(flowProps?.nodes?.map((n) => n.id)).toEqual(["n-5"]));
+    expect(flowProps?.edges).toHaveLength(0);
+    expect(screen.queryByRole("complementary", { name: "Inspector" })).toBeNull();
+  });
+
+  it("shows a stale notice when the device is gone", async () => {
+    setup(twoNodes, (_url, init) =>
+      init?.method === "PATCH" ? fail(404, "Node 5 not found") : undefined,
+    );
+    await screen.findByText("switch");
+    await act(async () => {
+      flowProps?.onNodeClick?.({} as never, flowProps.nodes!.find((n) => n.id === "n-5")!);
+    });
+    fireEvent.change(screen.getByLabelText("Label"), { target: { value: "edge" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    expect(await screen.findByText("This device no longer exists")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Close" })).toBeTruthy();
   });
 });
 

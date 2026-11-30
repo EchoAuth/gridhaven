@@ -128,8 +128,20 @@
   .canvas-view .react-flow__minimap {
     display: none;
   }
+  .canvas-bar {
+    flex-wrap: nowrap;
+    gap: var(--s-2);
+  }
+  .canvas-bar .btn {
+    white-space: nowrap;
+    flex: none;
+  }
   .canvas-bar__name {
-    max-width: 12ch;
+    max-width: 8ch;
+  }
+  .canvas-bar__state,
+  .canvas-bar__more {
+    display: none;
   }
 }
 
@@ -213,4 +225,8 @@
 .canvas-view .react-flow__node-zone[data-drop-target] .flow-zone {
   outline: 1px solid var(--action);
   outline-offset: -1px;
+}
+
+.canvas-view:focus {
+  outline: none;
 }
