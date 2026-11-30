@@ -1,0 +1,6 @@
+label,type,hostname,ip,mac,zone,parent,notes
+pve-02,server,pve-02.lan,192.168.20.14,52:54:00:00:20:14,VLAN 20 Servers,,Proxmox VE standby host.
+vm-media,vm,vm-media.lan,192.168.20.15,,VLAN 20 Servers,pve-02,Jellyfin and the arr stack.
+ct-unbound,container,ct-unbound.lan,192.168.20.16,,VLAN 20 Servers,pve-02,Recursive DNS.
+cam-garage,iot,cam-garage.lan,192.168.30.40,52:54:00:00:30:40,VLAN 30 IoT,,Garage camera.
+ap-upstairs,ap,ap-upstairs.lan,192.168.1.4,52:54:00:00:01:04,Core,,Second access point.

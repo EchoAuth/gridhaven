@@ -236,6 +236,7 @@ def test_openapi_lists_tags_and_paths(client: TestClient) -> None:
         "checks",
         "events",
         "discovery",
+        "imports",
         "system",
     }
     assert all(tags.values())

@@ -19,7 +19,8 @@ Each milestone is one coding session and leaves `main` green (lint + tests + bui
 - [x] 11b. Checks in node panel: list/add/edit/delete checks, run now, history sparkline and results table
 - [x] 12. Discovery scanner backend: subnet scan via nmap when present, pure-Python fallback, scan jobs API, review queue (accept/ignore)
 - [x] 13. Discovery UI: start scan, progress, review queue screen, accept onto chosen canvas
-- [ ] 14. Imports: JSON and CSV import (backend + dialog), dry-run preview
+- [~] 14a. Imports backend: JSON and CSV parsing, `/api/imports` with dry-run preview and commit, match-by-ip/hostname upsert, pytest coverage
+- [ ] 14b. Imports UI: `/import` screen (upload or paste, choose canvas, dry-run preview table with errors, commit), sidebar + palette entry
 - [ ] 15. Proxmox VE import: read-only API token, nodes/VMs/LXCs mapped to nodes and links, preview into review queue
 - [ ] 16. Documentation backend: pages per device and free-form, revisions, `[[wiki links]]` with backlinks, FTS5 search API
 - [ ] 17. Documentation UI: page list, markdown editor with explicit save and unsaved-changes guard, preview, history diff/restore, search

@@ -1,0 +1,14 @@
+{
+  "nodes": [
+    {"label": "pve-02", "type": "server", "hostname": "pve-02.lan", "ip": "192.168.20.14", "mac": "52:54:00:00:20:14", "zone": "VLAN 20 Servers", "notes": "Proxmox VE standby host."},
+    {"label": "vm-media", "type": "vm", "hostname": "vm-media.lan", "ip": "192.168.20.15", "zone": "VLAN 20 Servers", "parent": "pve-02", "notes": "Jellyfin and the arr stack."},
+    {"label": "ct-unbound", "type": "container", "hostname": "ct-unbound.lan", "ip": "192.168.20.16", "zone": "VLAN 20 Servers", "parent": "pve-02", "notes": "Recursive DNS."},
+    {"label": "cam-garage", "type": "iot", "hostname": "cam-garage.lan", "ip": "192.168.30.40", "mac": "52:54:00:00:30:40", "zone": "VLAN 30 IoT", "notes": "Garage camera."},
+    {"label": "ap-upstairs", "type": "ap", "hostname": "ap-upstairs.lan", "ip": "192.168.1.4", "mac": "52:54:00:00:01:04", "zone": "Core", "notes": "Second access point."}
+  ],
+  "links": [
+    {"source": "core-sw", "target": "pve-02", "kind": "ethernet", "label": "trunk"},
+    {"source": "core-sw", "target": "ap-upstairs", "kind": "ethernet", "label": "PoE"},
+    {"source": "ap-upstairs", "target": "cam-garage", "kind": "wifi", "label": "2.4 GHz"}
+  ]
+}
