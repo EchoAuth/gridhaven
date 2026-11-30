@@ -1,5 +1,6 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { MemoryRouter } from "react-router";
 import CanvasHome from "./CanvasHome";
 
 const canvas = {
@@ -29,7 +30,11 @@ afterEach(() => {
 describe("CanvasHome", () => {
   it("shows a loading status first", () => {
     vi.stubGlobal("fetch", vi.fn().mockReturnValue(new Promise(() => {})));
-    render(<CanvasHome />);
+    render(
+      <MemoryRouter>
+        <CanvasHome />
+      </MemoryRouter>,
+    );
     expect(screen.getByRole("status").textContent).toContain("Loading canvases");
   });
 
@@ -44,7 +49,11 @@ describe("CanvasHome", () => {
       })
       .mockResolvedValueOnce(ok(200, [canvas]));
     vi.stubGlobal("fetch", fetchMock);
-    render(<CanvasHome />);
+    render(
+      <MemoryRouter>
+        <CanvasHome />
+      </MemoryRouter>,
+    );
     expect((await screen.findByRole("alert")).textContent).toContain("Database offline");
     fireEvent.click(screen.getByRole("button", { name: "Retry" }));
     expect(await screen.findByText("Home lab")).toBeTruthy();
@@ -58,7 +67,11 @@ describe("CanvasHome", () => {
       .mockResolvedValueOnce(ok(201, { ...canvas, name: "Untitled canvas" }))
       .mockResolvedValueOnce(ok(200, [{ ...canvas, name: "Untitled canvas" }]));
     vi.stubGlobal("fetch", fetchMock);
-    render(<CanvasHome />);
+    render(
+      <MemoryRouter>
+        <CanvasHome />
+      </MemoryRouter>,
+    );
     expect(await screen.findByText("No canvases yet")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "New canvas" }));
     expect(await screen.findByText("Untitled canvas")).toBeTruthy();
@@ -70,10 +83,15 @@ describe("CanvasHome", () => {
 
   it("renders name and counts when ready", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(ok(200, [canvas])));
-    render(<CanvasHome />);
+    render(
+      <MemoryRouter>
+        <CanvasHome />
+      </MemoryRouter>,
+    );
     expect(await screen.findByText("Home lab")).toBeTruthy();
     expect(screen.getByText("12")).toBeTruthy();
     expect(screen.getByText("7")).toBeTruthy();
     expect(screen.getByText("Default")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Home lab" }).getAttribute("href")).toBe("/canvas/1");
   });
 });

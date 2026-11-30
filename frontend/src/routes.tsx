@@ -1,5 +1,6 @@
 import { Navigate, createBrowserRouter, type RouteObject } from "react-router";
 import AppShell from "./app/AppShell";
+import CanvasView from "./pages/CanvasView";
 import CanvasHome from "./pages/CanvasHome";
 import DevFaceplates from "./pages/DevFaceplates";
 import DevFlow from "./pages/DevFlow";
@@ -13,6 +14,7 @@ export const routes: RouteObject[] = [
     children: [
       { index: true, element: <Navigate to="/canvas" replace /> },
       { path: "canvas", element: <CanvasHome /> },
+      { path: "canvas/:id", element: <CanvasView /> },
       {
         path: "discovery",
         element: (

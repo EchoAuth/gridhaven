@@ -91,6 +91,12 @@
 
 .canvas-row__name {
   font-weight: 600;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.canvas-row__name:hover {
+  text-decoration: underline;
 }
 
 .canvas-row__desc {

@@ -1,0 +1,130 @@
+.canvas-view,
+.canvas-skeleton,
+.canvas-message {
+  position: relative;
+  width: 100%;
+  height: calc(100dvh - var(--bar-h));
+  min-height: 320px;
+}
+
+.canvas-skeleton {
+  background: var(--g-alt);
+  border-top: 1px solid var(--line);
+}
+
+.canvas-message {
+  padding: var(--s-5);
+}
+
+.canvas-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--s-2) var(--s-3);
+  min-width: 0;
+}
+
+.canvas-bar__name {
+  min-width: 0;
+  max-width: 28ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--t-small);
+  color: var(--muted);
+}
+
+.canvas-bar__state {
+  font-size: var(--t-label);
+  color: var(--muted);
+}
+
+.canvas-bar__error {
+  font-size: var(--t-label);
+  color: var(--down);
+}
+
+.canvas-bar .btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.canvas-empty {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--s-4);
+  pointer-events: none;
+}
+
+.canvas-empty .empty {
+  pointer-events: auto;
+  max-width: 360px;
+  background: var(--g-main);
+}
+
+/* console restyle of xyflow chrome */
+.canvas-view .react-flow__controls {
+  box-shadow: none;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  overflow: hidden;
+  background: var(--g-alt);
+}
+
+.canvas-view .react-flow__controls-button {
+  background: var(--g-alt);
+  color: var(--ink);
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  width: 28px;
+  height: 28px;
+}
+
+.canvas-view .react-flow__controls-button:last-child {
+  border-bottom: 0;
+}
+
+.canvas-view .react-flow__controls-button:hover {
+  background: var(--g-sunk);
+}
+
+.canvas-view .react-flow__controls-button svg {
+  fill: currentColor;
+  max-width: 14px;
+  max-height: 14px;
+}
+
+.canvas-view .react-flow__minimap {
+  background: var(--g-alt);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  overflow: hidden;
+  --xy-minimap-mask-background-color-props: color-mix(in oklab, var(--g-sunk) 70%, transparent);
+}
+
+.canvas-view .react-flow__minimap-mask {
+  fill: color-mix(in oklab, var(--g-sunk) 70%, transparent);
+}
+
+.canvas-view .react-flow__minimap-node.mm-zone {
+  fill: var(--g-sunk);
+  stroke: var(--line);
+}
+
+.canvas-view .react-flow__minimap-node.mm-device {
+  fill: color-mix(in oklab, var(--action) 40%, transparent);
+  stroke: var(--action);
+}
+
+@media (max-width: 639px) {
+  .canvas-view .react-flow__minimap {
+    display: none;
+  }
+  .canvas-bar__name {
+    max-width: 12ch;
+  }
+}

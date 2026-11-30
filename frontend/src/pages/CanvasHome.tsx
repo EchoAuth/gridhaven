@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { Link } from "react-router";
 import { TopbarActions } from "../app/TopbarActions";
 import { ApiError, api } from "../api/client";
 import type { Canvas } from "../api/types";
@@ -98,7 +99,9 @@ export default function CanvasHome() {
             {state.canvases.map((c) => (
               <li key={c.id} className="canvas-row">
                 <div className="canvas-row__main">
-                  <span className="canvas-row__name">{c.name}</span>
+                  <Link className="canvas-row__name" to={`/canvas/${c.id}`}>
+                    {c.name}
+                  </Link>
                   {c.is_default && <span className="tag">Default</span>}
                   {c.description && <p className="canvas-row__desc">{c.description}</p>}
                 </div>
