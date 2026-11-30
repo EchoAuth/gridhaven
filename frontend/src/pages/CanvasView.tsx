@@ -35,6 +35,7 @@ import type {
 import EditorPanel from "../canvas/EditorPanel";
 import LinkForm from "../canvas/LinkForm";
 import NodeForm from "../canvas/NodeForm";
+import NodeDocsButton from "../docs/NodeDocsButton";
 import ChecksSection from "../checks/ChecksSection";
 import { buildLayout } from "../canvas/layout";
 import { edgeTypes, nodeTypes } from "../canvas/registry";
@@ -656,6 +657,11 @@ function Editor({
               }}
               onCancel={closePanel}
               onDirtyChange={onPanelDirty}
+            />
+            <NodeDocsButton
+              key={`docs-${panel.id}`}
+              nodeId={panel.id}
+              nodeName={records.get(panel.id)?.label ?? ""}
             />
             <ChecksSection
               key={`checks-${panel.id}`}

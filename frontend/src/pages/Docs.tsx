@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Link, useBlocker, useNavigate, useParams } from "react-router";
+import { Link, useBlocker, useLocation, useNavigate, useParams, useSearchParams } from "react-router";
 import { ApiError, api } from "../api/client";
 import type { PageRead, PageSummary } from "../api/types";
 import PageList from "../docs/PageList";
@@ -24,12 +24,40 @@ const messageOf = (e: unknown) => (e instanceof Error ? e.message : "Request fai
 export default function Docs() {
   const { slug } = useParams();
   const navigate = useNavigate();
-  const [filter, setFilter] = useState("");
+  const location = useLocation();
+  const [params, setParams] = useSearchParams();
+  const filter = params.get("q") ?? "";
+  const setFilter = useCallback(
+    (v: string) => {
+      setParams(
+        (prev) => {
+          const next = new URLSearchParams(prev);
+          if (v) next.set("q", v);
+          else next.delete("q");
+          return next;
+        },
+        { replace: true },
+      );
+    },
+    [setParams],
+  );
+  const searchRef = useRef<HTMLInputElement>(null);
+  const navState = location.state as { focusSearch?: number; newPage?: number } | null;
+  const focusToken = navState?.focusSearch;
+  const newToken = navState?.newPage;
   const [list, setList] = useState<ListState>({ status: "loading" });
   const [listTry, setListTry] = useState(0);
   const [fetched, setFetched] = useState<Fetched | null>(null);
   const [pageTry, setPageTry] = useState(0);
   const [creating, setCreating] = useState<{ title: string; slug: string } | null>(null);
+  useEffect(() => {
+    if (focusToken) searchRef.current?.focus();
+  }, [focusToken]);
+  const [seenNew, setSeenNew] = useState<number | undefined>(undefined);
+  if (newToken !== seenNew) {
+    setSeenNew(newToken);
+    if (newToken) setCreating({ title: "", slug: "" });
+  }
   const dirtyRef = useRef(false);
   const onDirtyChange = useCallback((d: boolean) => {
     dirtyRef.current = d;
@@ -124,6 +152,7 @@ export default function Docs() {
     >
       <aside className="docs__list">
         <PageList
+          ref={searchRef}
           state={list}
           filter={filter}
           onFilter={setFilter}

@@ -1,4 +1,6 @@
+import { forwardRef, type Ref } from "react";
 import { Link } from "react-router";
+import SearchResults from "./SearchResults";
 import type { PageSummary } from "../api/types";
 
 export function relativeTime(iso: string, now = Date.now()): string {
@@ -24,14 +26,19 @@ interface Props {
   onNew: () => void;
 }
 
-export default function PageList({ state, filter, onFilter, activeSlug, onRetry, onNew }: Props) {
+function PageList(
+  { state, filter, onFilter, activeSlug, onRetry, onNew }: Props,
+  inputRef: Ref<HTMLInputElement>,
+) {
+  const searching = filter.trim() !== "";
   return (
     <div className="docs-list">
       <div className="docs-list__head">
         <input
+          ref={inputRef}
           type="search"
-          aria-label="Filter pages by title"
-          placeholder="Filter by title"
+          aria-label="Search pages"
+          placeholder="Search pages"
           value={filter}
           onChange={(e) => onFilter(e.target.value)}
         />
@@ -73,6 +80,10 @@ export default function PageList({ state, filter, onFilter, activeSlug, onRetry,
         </div>
       )}
 
+      {searching && state.status === "ready" && state.pages.length > 0 && (
+        <h3 className="docs-list__heading">Titles</h3>
+      )}
+
       {state.status === "ready" && state.pages.length > 0 && (
         <ul className="docs-items">
           {state.pages.map((p) => (
@@ -95,6 +106,15 @@ export default function PageList({ state, filter, onFilter, activeSlug, onRetry,
           ))}
         </ul>
       )}
+
+      {searching && (
+        <>
+          <h3 className="docs-list__heading">In page text</h3>
+          <SearchResults q={filter} />
+        </>
+      )}
     </div>
   );
 }
+
+export default forwardRef(PageList);

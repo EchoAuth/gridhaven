@@ -27,6 +27,7 @@ import type {
   Node,
   NodeCreate,
   PageCreate,
+  SearchResult,
   PageRead,
   RevisionRead,
   RevisionSummary,
@@ -152,6 +153,9 @@ export const api = {
   pages: {
     list: (q?: string) =>
       request<PageSummary[]>("GET", `/pages${q ? `?q=${encodeURIComponent(q)}` : ""}`),
+    search: (q: string, limit = 20) =>
+      request<SearchResult[]>("GET", `/search?q=${encodeURIComponent(q)}&limit=${limit}`),
+    forNode: (nodeId: number) => request<PageRead>("GET", `/nodes/${nodeId}/page`),
     create: (b: PageCreate) => request<PageRead>("POST", "/pages", b),
     getBySlug: (slug: string) =>
       request<PageRead>("GET", `/pages/by-slug/${encodeURIComponent(slug)}`),

@@ -374,6 +374,13 @@ export interface RevisionRead {
   created_at: string;
 }
 
+export interface SearchResult {
+  page_id: number;
+  slug: string;
+  title: string;
+  snippet: string;
+}
+
 export interface PageCreate {
   title: string;
   body_md?: string;

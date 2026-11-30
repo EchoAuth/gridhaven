@@ -160,6 +160,18 @@ function Shell() {
         run: () => navigate("/import"),
       },
       {
+        id: "docs:search",
+        label: "Search docs",
+        group: "Docs" as const,
+        run: () => navigate("/docs", { state: { focusSearch: Date.now() } }),
+      },
+      {
+        id: "docs:new",
+        label: "New docs page",
+        group: "Docs" as const,
+        run: () => navigate("/docs", { state: { newPage: Date.now() } }),
+      },
+      {
         id: "app:theme",
         label: "Toggle theme",
         group: "App" as const,

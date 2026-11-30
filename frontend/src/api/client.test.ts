@@ -137,3 +137,19 @@ describe("api.imports.run", () => {
     await expect(api.imports.run({ ...body, dry_run: false })).resolves.toEqual(report);
   });
 });
+
+describe("pages search and forNode", () => {
+  it("encodes the search query", async () => {
+    const f = respond(200, []);
+    vi.stubGlobal("fetch", f);
+    await api.pages.search("a b&c", 5);
+    expect(f.mock.calls[0][0]).toBe("/api/search?q=a%20b%26c&limit=5");
+  });
+
+  it("fetches the page for a node", async () => {
+    const f = respond(200, { id: 1 });
+    vi.stubGlobal("fetch", f);
+    await api.pages.forNode(7);
+    expect(f.mock.calls[0][0]).toBe("/api/nodes/7/page");
+  });
+});

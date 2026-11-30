@@ -26,7 +26,7 @@ Each milestone is one coding session and leaves `main` green (lint + tests + bui
 - [x] 16. Documentation backend: pages per device and free-form, revisions, `[[wiki links]]` with backlinks, FTS5 search API
 - [x] 17a. Documentation UI core: `/docs` page list, create/delete, `/docs/:slug` markdown editor with explicit save, 409 conflict handling, unsaved-changes guard, preview with `[[wiki links]]`, links/backlinks
 - [x] 17b. Documentation history: History view in the page editor, revision list, line diff vs current, restore with 409 handling
-- [ ] 17c. Documentation search and entry points: full-text search box on `/docs` with highlighted snippets, palette entries (search docs, new page), "Docs" button in the node panel opening or creating the device page
+- [~] 17c. Documentation search and entry points: full-text search box on `/docs` with highlighted snippets, palette entries (search docs, new page), "Docs" button in the node panel opening or creating the device page
 - [ ] 18. Auth: single admin (argon2), first-run setup, session cookie, API tokens, read-only share link with key, route protection in UI
 - [ ] 19. Settings screen: API tokens management, share link, app info, Cloudflare tunnel state from cloudflared metrics (never shows token)
 - [ ] 20. Docker: multi-stage Dockerfile (frontend build served by backend), non-root, healthcheck, compose with `app` + `data` volume + `cloudflared` under profile `tunnel`, multi-arch build and GHCR publish on tag

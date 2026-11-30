@@ -63,4 +63,24 @@ describe("Docs", () => {
     expect(await screen.findByText("No page called ghost")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Create it" })).toBeTruthy();
   });
+
+  it("opens with full-text results from ?q=", async () => {
+    vi.spyOn(api.pages, "list").mockResolvedValue([]);
+    vi.spyOn(api.pages, "search").mockResolvedValue([
+      { page_id: 2, slug: "nas", title: "NAS", snippet: "a <mark>nas</mark> box" },
+    ]);
+    renderAt("/docs?q=nas");
+    expect(await screen.findByText("In page text")).toBeTruthy();
+    expect(await screen.findByRole("link", { name: /NAS/ })).toBeTruthy();
+    expect((screen.getByLabelText("Search pages") as HTMLInputElement).value).toBe("nas");
+  });
+
+  it("opens the new page form from palette state", async () => {
+    vi.spyOn(api.pages, "list").mockResolvedValue([]);
+    const router = createMemoryRouter([{ path: "/docs", element: <Docs /> }], {
+      initialEntries: [{ pathname: "/docs", state: { newPage: 1 } }],
+    });
+    render(<RouterProvider router={router} />);
+    expect(await screen.findByRole("button", { name: /^Create/ })).toBeTruthy();
+  });
 });

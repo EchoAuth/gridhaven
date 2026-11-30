@@ -14,7 +14,7 @@ import CommandPalette from "./CommandPalette";
 export type Command = {
   id: string;
   label: string;
-  group: "Navigate" | "Canvas" | "Devices" | "App";
+  group: "Navigate" | "Canvas" | "Devices" | "Docs" | "App";
   hint?: string;
   run: () => void;
 };

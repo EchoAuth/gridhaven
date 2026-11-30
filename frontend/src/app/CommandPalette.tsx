@@ -3,7 +3,7 @@ import type { Command } from "./commands";
 import { rank } from "./fuzzy";
 import "./palette.css";
 
-const GROUPS: Command["group"][] = ["Navigate", "Canvas", "Devices", "App"];
+const GROUPS: Command["group"][] = ["Navigate", "Canvas", "Devices", "Docs", "App"];
 
 export default function CommandPalette({
   commands,

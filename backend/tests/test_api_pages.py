@@ -91,6 +91,16 @@ def test_search(client: TestClient) -> None:
     assert client.get(f"/api/pages/{p['id']}").status_code == 404
 
 
+def test_search_prefix(client: TestClient) -> None:
+    p = mk(client, "Network", "The router forwards traffic")
+    hits = client.get("/api/search?q=rout").json()
+    assert [h["page_id"] for h in hits] == [p["id"]]
+    assert "<mark>" in hits[0]["snippet"]
+    assert client.get("/api/search?q=").json() == []
+    for q in ['a"b', "*", 'rout"*', '"', "foo*bar"]:
+        assert client.get("/api/search", params={"q": q}).status_code == 200
+
+
 def test_node_page(client: TestClient) -> None:
     c = client.post("/api/canvases", json={"name": "c"}).json()
     n = client.post(

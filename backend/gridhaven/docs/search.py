@@ -19,7 +19,10 @@ def _escape_like(value: str) -> str:
 
 
 def _fts_query(q: str) -> str:
-    return " ".join('"' + term.replace('"', '""') + '"' for term in q.split())
+    terms = ['"' + term.replace('"', '""') + '"' for term in q.split()]
+    if terms:
+        terms[-1] += "*"
+    return " ".join(terms)
 
 
 def search(session: Session, q: str, limit: int = 20) -> list[SearchHit]:

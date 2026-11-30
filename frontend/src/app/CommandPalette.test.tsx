@@ -97,4 +97,26 @@ describe("CommandPalette", () => {
     expect(screen.getByText(/No commands match/).textContent).toBe("No commands match “zzzq”");
     expect(screen.queryAllByRole("option")).toHaveLength(0);
   });
+
+  it("lists docs commands under their own group", () => {
+    function DocsHarness() {
+      useRegisterCommands(
+        [
+          { id: "d1", label: "Search docs", group: "Docs", run: () => {} },
+          { id: "d2", label: "New docs page", group: "Docs", run: () => {} },
+        ],
+        [],
+      );
+      return null;
+    }
+    render(
+      <CommandsProvider>
+        <DocsHarness />
+      </CommandsProvider>,
+    );
+    openIt();
+    const group = screen.getByRole("group", { name: "Docs" });
+    expect(group.textContent).toContain("Search docs");
+    expect(group.textContent).toContain("New docs page");
+  });
 });
