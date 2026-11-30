@@ -2,10 +2,12 @@ from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
+from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
 from gridhaven.config import get_settings
 from gridhaven.db import SessionLocal, get_engine
+from gridhaven.main import create_app
 from gridhaven.migrate import upgrade_to_head
 
 
@@ -35,3 +37,9 @@ def session(db_url: str) -> Iterator[Session]:
     with SessionLocal(bind=engine) as s:
         yield s
     engine.dispose()
+
+
+@pytest.fixture
+def client() -> Iterator[TestClient]:
+    with TestClient(create_app()) as c:
+        yield c

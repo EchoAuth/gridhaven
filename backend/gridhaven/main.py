@@ -5,13 +5,21 @@ from pathlib import Path
 from fastapi import APIRouter, FastAPI, HTTPException
 from fastapi.responses import FileResponse
 
-from gridhaven.api import health, meta
+from gridhaven.api import canvases, health, links, meta, nodes, zones
 from gridhaven.config import get_settings
 from gridhaven.db import SessionLocal, get_engine
 from gridhaven.migrate import upgrade_to_head
 from gridhaven.seed import seed_demo
 
 DEFAULT_STATIC_DIR = Path(__file__).resolve().parents[2] / "frontend" / "dist"
+
+OPENAPI_TAGS = [
+    {"name": "canvases", "description": "Canvases, their detail view and saved layout."},
+    {"name": "zones", "description": "Zones and VLAN regions drawn on a canvas."},
+    {"name": "nodes", "description": "Devices, guests and services placed on a canvas."},
+    {"name": "links", "description": "Connections between two nodes of a canvas."},
+    {"name": "system", "description": "Health and build metadata."},
+]
 
 
 @asynccontextmanager
@@ -33,11 +41,16 @@ def create_app() -> FastAPI:
         docs_url="/api/docs",
         openapi_url="/api/openapi.json",
         redoc_url=None,
+        openapi_tags=OPENAPI_TAGS,
     )
 
     api = APIRouter(prefix="/api")
-    api.include_router(health.router)
-    api.include_router(meta.router)
+    api.include_router(health.router, tags=["system"])
+    api.include_router(meta.router, tags=["system"])
+    api.include_router(canvases.router)
+    api.include_router(zones.router)
+    api.include_router(nodes.router)
+    api.include_router(links.router)
     app.include_router(api)
 
     static_dir = settings.static_dir or DEFAULT_STATIC_DIR

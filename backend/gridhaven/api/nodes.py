@@ -1,0 +1,99 @@
+from typing import Annotated
+
+from fastapi import APIRouter, Query, Response
+from sqlalchemy import or_, select
+from sqlalchemy.orm import Session
+
+from gridhaven.api.deps import SessionDep, get_or_404, unprocessable
+from gridhaven.models import Canvas, Node, NodeType, Zone
+from gridhaven.schemas import NodeCreate, NodeRead, NodeUpdate
+
+router = APIRouter(tags=["nodes"])
+
+
+def _check_refs(
+    session: Session,
+    canvas_id: int,
+    zone_id: int | None,
+    parent_id: int | None,
+    self_id: int | None,
+) -> None:
+    if zone_id is not None:
+        zone = session.get(Zone, zone_id)
+        if zone is None or zone.canvas_id != canvas_id:
+            raise unprocessable(f"zone_id {zone_id} does not exist on this canvas")
+    if parent_id is not None:
+        if parent_id == self_id:
+            raise unprocessable("parent_id cannot be the node itself")
+        parent = session.get(Node, parent_id)
+        if parent is None or parent.canvas_id != canvas_id:
+            raise unprocessable(f"parent_id {parent_id} does not exist on this canvas")
+
+
+def _escape_like(text: str) -> str:
+    return text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+
+
+@router.get("/canvases/{canvas_id}/nodes", response_model=list[NodeRead])
+def list_nodes(
+    canvas_id: int,
+    session: SessionDep,
+    type_: Annotated[NodeType | None, Query(alias="type")] = None,
+    zone_id: int | None = None,
+    q: str | None = None,
+) -> list[Node]:
+    get_or_404(session, Canvas, canvas_id)
+    stmt = select(Node).where(Node.canvas_id == canvas_id)
+    if type_ is not None:
+        stmt = stmt.where(Node.type == type_)
+    if zone_id is not None:
+        stmt = stmt.where(Node.zone_id == zone_id)
+    if q:
+        like = f"%{_escape_like(q.lower())}%"
+        stmt = stmt.where(
+            or_(*(col.ilike(like, escape="\\") for col in (Node.label, Node.hostname, Node.ip)))
+        )
+    return list(session.scalars(stmt.order_by(Node.id)))
+
+
+@router.post("/canvases/{canvas_id}/nodes", response_model=NodeRead, status_code=201)
+def create_node(canvas_id: int, body: NodeCreate, session: SessionDep) -> Node:
+    get_or_404(session, Canvas, canvas_id)
+    _check_refs(session, canvas_id, body.zone_id, body.parent_id, None)
+    data = body.model_dump()
+    data["meta_json"] = data.pop("meta")
+    node = Node(canvas_id=canvas_id, **data)
+    session.add(node)
+    session.commit()
+    return node
+
+
+@router.get("/nodes/{node_id}", response_model=NodeRead)
+def get_node(node_id: int, session: SessionDep) -> Node:
+    return get_or_404(session, Node, node_id)
+
+
+@router.patch("/nodes/{node_id}", response_model=NodeRead)
+def update_node(node_id: int, body: NodeUpdate, session: SessionDep) -> Node:
+    node = get_or_404(session, Node, node_id)
+    data = body.model_dump(exclude_unset=True)
+    _check_refs(
+        session,
+        node.canvas_id,
+        data.get("zone_id"),
+        data.get("parent_id"),
+        node.id,
+    )
+    if "meta" in data:
+        data["meta_json"] = data.pop("meta")
+    for key, value in data.items():
+        setattr(node, key, value)
+    session.commit()
+    return node
+
+
+@router.delete("/nodes/{node_id}", status_code=204)
+def delete_node(node_id: int, session: SessionDep) -> Response:
+    session.delete(get_or_404(session, Node, node_id))
+    session.commit()
+    return Response(status_code=204)
