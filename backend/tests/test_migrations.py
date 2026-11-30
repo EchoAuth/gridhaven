@@ -21,6 +21,8 @@ EXPECTED = {
     "users",
     "api_tokens",
     "settings",
+    "scan_jobs",
+    "discovered_hosts",
 }
 
 
