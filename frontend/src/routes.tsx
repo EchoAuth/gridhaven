@@ -10,8 +10,8 @@ import Docs from "./pages/Docs";
 import Import from "./pages/Import";
 import DevFlow from "./pages/DevFlow";
 import NotFound from "./pages/NotFound";
-import Placeholder from "./pages/Placeholder";
 import Login from "./pages/Login";
+import Settings from "./pages/Settings";
 import Setup from "./pages/Setup";
 import ShareView from "./pages/ShareView";
 
@@ -23,15 +23,7 @@ const appChildren: RouteObject[] = [
   { path: "import", element: <Import /> },
   { path: "docs", element: <Docs /> },
   { path: "docs/:slug", element: <Docs /> },
-  {
-    path: "settings",
-    element: (
-      <Placeholder
-        title="Settings"
-        text="Instance and appearance settings arrive in milestone 19."
-      />
-    ),
-  },
+  { path: "settings", element: <Settings /> },
   { path: "dev/faceplates", element: <DevFaceplates /> },
   { path: "dev/flow", element: <DevFlow /> },
   { path: "*", element: <NotFound /> },

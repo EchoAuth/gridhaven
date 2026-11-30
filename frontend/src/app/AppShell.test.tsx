@@ -131,4 +131,13 @@ describe("AppShell", () => {
     expect(router.state.location.pathname).toBe("/discovery");
     await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText("API URL")));
   });
+
+  it("offers settings commands in the palette", async () => {
+    const { router } = await mount("/canvas");
+    fireEvent.keyDown(document.body, { key: "k", ctrlKey: true });
+    expect(await screen.findByRole("option", { name: /Manage share link/ })).toBeTruthy();
+    fireEvent.click(screen.getByRole("option", { name: /Create API token/ }));
+    expect(router.state.location.pathname).toBe("/settings");
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText("Token name")));
+  });
 });

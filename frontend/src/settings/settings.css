@@ -1,0 +1,252 @@
+.settings {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: var(--s-5);
+  align-items: start;
+  padding: var(--s-5);
+}
+
+.settings__col {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-4);
+  min-width: 0;
+}
+
+@media (max-width: 899px) {
+  .settings {
+    grid-template-columns: minmax(0, 1fr);
+    padding: var(--s-4);
+  }
+}
+
+.settings__panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+  min-width: 0;
+  padding: var(--s-4);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--g-alt);
+}
+
+.settings__title {
+  margin: 0;
+  font-size: var(--t-h2);
+  font-weight: 600;
+}
+
+.settings__panel p {
+  margin: 0;
+}
+
+.settings .muted {
+  color: var(--muted);
+}
+
+.settings .small {
+  font-size: var(--t-label);
+}
+
+.settings .mono {
+  font-family: var(--font-mono);
+  font-size: var(--t-small);
+}
+
+.settings .num {
+  font-variant-numeric: tabular-nums;
+}
+
+.settings .field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-1);
+}
+
+.settings .field__label {
+  font-size: var(--t-label);
+  font-weight: 500;
+}
+
+.settings .field__input {
+  flex: 1;
+  min-width: 0;
+  min-height: 32px;
+  padding: 0 var(--s-3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--g-main);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--t-small);
+}
+
+.settings__inline,
+.copyfield__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+}
+
+.copyfield {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-1);
+}
+
+.copyfield__row .field__input {
+  min-width: 180px;
+}
+
+.settings__callout {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+  padding: var(--s-3);
+  border: 1px solid var(--action);
+  border-radius: var(--r-md);
+  background: var(--g-main);
+}
+
+.settings__error {
+  color: var(--danger);
+  font-size: var(--t-small);
+}
+
+.btn--danger {
+  background: transparent;
+  color: var(--danger);
+  border-color: var(--danger);
+}
+
+.btn--danger:hover:not(:disabled) {
+  background: var(--danger);
+  color: var(--danger-ink);
+}
+
+.settings .btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.settings__table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--t-small);
+}
+
+.settings__table th {
+  text-align: left;
+  font-size: var(--t-label);
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.settings__table th,
+.settings__table td {
+  padding: var(--s-2) var(--s-2) var(--s-2) 0;
+  border-bottom: 1px solid var(--line);
+  vertical-align: middle;
+}
+
+.settings__actions {
+  text-align: right;
+}
+
+.settings .sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+@media (max-width: 600px) {
+  .settings__table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+
+  .settings__table,
+  .settings__table tbody,
+  .settings__table tr,
+  .settings__table td {
+    display: block;
+  }
+
+  .settings__table tr {
+    padding: var(--s-2) 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .settings__table td {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--s-3);
+    padding: var(--s-1) 0;
+    border: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .settings__table td[data-label]::before {
+    content: attr(data-label);
+    color: var(--muted);
+    font-size: var(--t-label);
+  }
+
+  .settings__actions {
+    justify-content: flex-end;
+  }
+}
+
+.settings__facts {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--s-1) var(--s-4);
+  margin: 0;
+  font-size: var(--t-small);
+}
+
+.settings__facts dt {
+  color: var(--muted);
+}
+
+.settings__facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+  padding: 2px var(--s-2);
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  font-size: var(--t-label);
+  font-weight: 500;
+}
+
+.pill__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--unknown);
+}
+
+.pill--ok .pill__dot {
+  background: var(--ok);
+}
+
+.pill--error .pill__dot {
+  background: var(--down);
+}
+
+.pill--warn .pill__dot {
+  background: var(--warn);
+}

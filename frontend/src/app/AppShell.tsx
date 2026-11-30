@@ -203,6 +203,22 @@ function Shell() {
               run: () => navigate("/docs", { state: { newPage: stamp() } }),
             },
           ]),
+      ...(readOnly
+        ? []
+        : [
+            {
+              id: "settings:token",
+              label: "Create API token",
+              group: "App" as const,
+              run: () => navigate("/settings", { state: { focusToken: stamp() } }),
+            },
+            {
+              id: "settings:share",
+              label: "Manage share link",
+              group: "App" as const,
+              run: () => navigate("/settings", { state: { focusShare: stamp() } }),
+            },
+          ]),
       {
         id: "app:theme",
         label: "Toggle theme",
