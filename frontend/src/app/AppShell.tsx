@@ -57,7 +57,9 @@ export default function AppShell() {
 
   const appName = meta?.app_name ?? "Gridhaven";
   const current = NAV.find((n) => location.pathname.startsWith(n.to));
-  const title = current?.label ?? "Not found";
+  const title =
+    current?.label ??
+    (location.pathname === "/dev/faceplates" ? "Faceplates" : "Not found");
 
   useEffect(() => {
     document.title = `${title} - ${appName}`;

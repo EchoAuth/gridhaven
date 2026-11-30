@@ -1,6 +1,7 @@
 import { Navigate, createBrowserRouter, type RouteObject } from "react-router";
 import AppShell from "./app/AppShell";
 import CanvasHome from "./pages/CanvasHome";
+import DevFaceplates from "./pages/DevFaceplates";
 import NotFound from "./pages/NotFound";
 import Placeholder from "./pages/Placeholder";
 
@@ -38,6 +39,7 @@ export const routes: RouteObject[] = [
           />
         ),
       },
+      { path: "dev/faceplates", element: <DevFaceplates /> },
       { path: "*", element: <NotFound /> },
     ],
   },

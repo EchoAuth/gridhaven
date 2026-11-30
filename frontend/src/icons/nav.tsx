@@ -1,22 +1,5 @@
-import type { ReactNode, SVGProps } from "react";
-
-function Icon({ children, ...props }: SVGProps<SVGSVGElement> & { children: ReactNode }) {
-  return (
-    <svg
-      viewBox="0 0 20 20"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={1.5}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-      focusable="false"
-      {...props}
-    >
-      {children}
-    </svg>
-  );
-}
+import type { SVGProps } from "react";
+import { Icon } from "./Icon";
 
 export const CanvasIcon = (p: SVGProps<SVGSVGElement>) => (
   <Icon {...p}>
