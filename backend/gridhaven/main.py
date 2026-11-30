@@ -16,6 +16,7 @@ from gridhaven.api import (
     links,
     meta,
     nodes,
+    pages,
     zones,
 )
 from gridhaven.checks.scheduler import scheduler_loop
@@ -34,6 +35,7 @@ OPENAPI_TAGS = [
     {"name": "checks", "description": "Status checks, run-now and result history."},
     {"name": "discovery", "description": "Network scans and the review queue of found hosts."},
     {"name": "imports", "description": "Bulk import of devices and links from JSON or CSV."},
+    {"name": "pages", "description": "Documentation pages, revisions, wiki links and search."},
     {"name": "events", "description": "Live check state changes over Server-Sent Events."},
     {"name": "system", "description": "Health and build metadata."},
 ]
@@ -77,6 +79,7 @@ def create_app() -> FastAPI:
     api.include_router(checks.router)
     api.include_router(discovery.router)
     api.include_router(imports.router)
+    api.include_router(pages.router)
     api.include_router(events.router)
     app.include_router(api)
 

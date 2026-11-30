@@ -29,9 +29,14 @@ EXPECTED = {
 def _tables(url: str) -> set[str]:
     engine = create_engine(url)
     try:
-        return set(inspect(engine).get_table_names()) - {"alembic_version"}
+        names = inspect(engine).get_table_names()
+        return {n for n in names if not n.startswith("pages_fts")} - {"alembic_version"}
     finally:
         engine.dispose()
+
+
+def _include_name(name, type_, parent_names) -> bool:  # type: ignore[no-untyped-def]
+    return not (type_ == "table" and name is not None and name.startswith("pages_fts"))
 
 
 def test_upgrade_and_downgrade(tmp_path: Path) -> None:
@@ -54,6 +59,8 @@ def test_models_match_migration(tmp_path: Path) -> None:
     upgrade_to_head(url)
     engine = create_engine(url)
     with engine.connect() as conn:
-        ctx = MigrationContext.configure(conn, opts={"compare_type": True})
+        ctx = MigrationContext.configure(
+            conn, opts={"compare_type": True, "include_name": _include_name}
+        )
         assert compare_metadata(ctx, Base.metadata) == []
     engine.dispose()
