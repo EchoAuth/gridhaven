@@ -1,0 +1,57 @@
+from pathlib import Path
+
+from alembic import command
+from alembic.autogenerate import compare_metadata
+from alembic.migration import MigrationContext
+from sqlalchemy import create_engine, inspect
+
+from gridhaven import models  # noqa: F401
+from gridhaven.db import Base
+from gridhaven.migrate import alembic_config, upgrade_to_head
+
+EXPECTED = {
+    "canvases",
+    "zones",
+    "nodes",
+    "links",
+    "checks",
+    "check_results",
+    "pages",
+    "page_revisions",
+    "users",
+    "api_tokens",
+    "settings",
+}
+
+
+def _tables(url: str) -> set[str]:
+    engine = create_engine(url)
+    try:
+        return set(inspect(engine).get_table_names()) - {"alembic_version"}
+    finally:
+        engine.dispose()
+
+
+def test_upgrade_and_downgrade(tmp_path: Path) -> None:
+    url = f"sqlite:///{tmp_path / 'm.db'}"
+    cfg = alembic_config(url)
+    command.upgrade(cfg, "head")
+    assert _tables(url) == EXPECTED
+    command.downgrade(cfg, "base")
+    assert _tables(url) == set()
+
+
+def test_upgrade_creates_missing_directory(tmp_path: Path) -> None:
+    url = f"sqlite:///{tmp_path / 'nested' / 'dir' / 'm.db'}"
+    upgrade_to_head(url)
+    assert (tmp_path / "nested" / "dir" / "m.db").is_file()
+
+
+def test_models_match_migration(tmp_path: Path) -> None:
+    url = f"sqlite:///{tmp_path / 'm.db'}"
+    upgrade_to_head(url)
+    engine = create_engine(url)
+    with engine.connect() as conn:
+        ctx = MigrationContext.configure(conn, opts={"compare_type": True})
+        assert compare_metadata(ctx, Base.metadata) == []
+    engine.dispose()

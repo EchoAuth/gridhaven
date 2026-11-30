@@ -1,0 +1,28 @@
+.PHONY: install lint test build dev-backend dev-frontend migrate seed
+
+install:
+	cd backend && pip install -e '.[dev]'
+	cd frontend && npm ci
+
+lint:
+	cd backend && ruff check . && ruff format --check .
+	cd frontend && npm run lint && npm run typecheck
+
+test:
+	cd backend && pytest
+	cd frontend && npm test
+
+build:
+	cd frontend && npm run build
+
+dev-backend:
+	cd backend && GRIDHAVEN_SECRET_KEY=$${GRIDHAVEN_SECRET_KEY:-dev} uvicorn gridhaven.main:create_app --factory --reload --port 8080
+
+dev-frontend:
+	cd frontend && npm run dev
+
+migrate:
+	cd backend && gridhaven migrate
+
+seed:
+	cd backend && gridhaven seed-demo

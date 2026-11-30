@@ -1,0 +1,37 @@
+from collections.abc import Iterator
+from pathlib import Path
+
+import pytest
+from sqlalchemy.orm import Session
+
+from gridhaven.config import get_settings
+from gridhaven.db import SessionLocal, get_engine
+from gridhaven.migrate import upgrade_to_head
+
+
+@pytest.fixture(autouse=True)
+def _env(monkeypatch: pytest.MonkeyPatch, tmp_path: Path):
+    monkeypatch.setenv("GRIDHAVEN_SECRET_KEY", "test")
+    monkeypatch.setenv("GRIDHAVEN_STATIC_DIR", str(tmp_path / "missing"))
+    monkeypatch.setenv("GRIDHAVEN_DATA_DIR", str(tmp_path / "data"))
+    monkeypatch.delenv("GRIDHAVEN_APP_NAME", raising=False)
+    monkeypatch.delenv("GRIDHAVEN_DATABASE_URL", raising=False)
+    monkeypatch.delenv("GRIDHAVEN_SEED_DEMO", raising=False)
+    get_settings.cache_clear()
+    yield
+    get_engine().dispose()
+    get_settings.cache_clear()
+
+
+@pytest.fixture
+def db_url(tmp_path: Path) -> str:
+    return f"sqlite:///{tmp_path / 'test.db'}"
+
+
+@pytest.fixture
+def session(db_url: str) -> Iterator[Session]:
+    upgrade_to_head(db_url)
+    engine = get_engine(db_url)
+    with SessionLocal(bind=engine) as s:
+        yield s
+    engine.dispose()

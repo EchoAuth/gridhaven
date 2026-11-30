@@ -1,0 +1,19 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+build/
+dist/
+# Node
+node_modules/
+frontend/dist/
+*.tsbuildinfo
+# Project
+data/
+.env
+.taste-skill/
+graphify-out/

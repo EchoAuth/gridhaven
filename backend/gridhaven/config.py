@@ -1,0 +1,27 @@
+from functools import lru_cache
+from pathlib import Path
+
+from pydantic import Field
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_prefix="GRIDHAVEN_", populate_by_name=True)
+
+    app_name: str = "Gridhaven"
+    port: int = 8080
+    data_dir: Path = Path("./data")
+    secret_key: str
+    cf_tunnel_token: str = Field(default="", validation_alias="CF_TUNNEL_TOKEN")
+    static_dir: Path | None = None
+    database_url: str | None = None
+    seed_demo: bool = False
+
+    @property
+    def db_url(self) -> str:
+        return self.database_url or f"sqlite:///{self.data_dir}/gridhaven.db"
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()  # type: ignore[call-arg]

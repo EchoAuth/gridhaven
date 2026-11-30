@@ -1,0 +1,30 @@
+# Gridhaven - plan
+
+Status markers: `[ ]` todo, `[~]` in progress (spec in NEXT.md), `[x]` done.
+Each milestone is one coding session and leaves `main` green (lint + tests + build).
+
+- [x] 1. Repo skeleton and CI: `backend/` FastAPI app with `/api/health`, `frontend/` Vite React TS shell, MIT LICENSE, `.env.example`, single app-name config, ruff/pytest/eslint/vitest, GitHub Actions lint+test+build
+- [~] 2. Data model and migrations: SQLAlchemy models (canvas, node, link, zone, check, check_result, page, page_revision, user, api_token, setting), Alembic baseline, demo seed command
+- [ ] 3. REST API for canvases, nodes, links, zones: CRUD + layout save/restore, OpenAPI tags, pytest coverage
+- [ ] 4. Frontend foundation: design tokens (dark/light CSS variables, accent, type pairing, tabular numerals, 4/8 rhythm), app shell (sidebar, top bar, routing), typed API client, theme toggle
+- [ ] 5. Node faceplates and icon set: original SVG icons for 9 node types and 4 link styles, custom @xyflow node and edge components
+- [ ] 6. Canvas screen: render canvas from API, drag, connect, zone/VLAN groups, minimap, autosave of layout on explicit save, multiple canvases switcher
+- [ ] 7. Node and link editor: side panel forms (create/edit/delete), validation, empty/loading/error states
+- [ ] 8. Canvas search, keyboard shortcuts (/ , n, g c) and command palette
+- [ ] 9. Canvas export PNG/SVG and JSON layout export/import
+- [ ] 10. Status check engine: ICMP ping, TCP port, HTTP(S) status/keyword checks, async scheduler with per-check interval, results history with retention
+- [ ] 11. Live status in UI: SSE endpoint for state changes, node status badges, check history sparkline/table in node panel
+- [ ] 12. Discovery scanner backend: subnet scan via nmap when present, pure-Python fallback, scan jobs API, review queue (accept/ignore)
+- [ ] 13. Discovery UI: start scan, progress, review queue screen, accept onto chosen canvas
+- [ ] 14. Imports: JSON and CSV import (backend + dialog), dry-run preview
+- [ ] 15. Proxmox VE import: read-only API token, nodes/VMs/LXCs mapped to nodes and links, preview into review queue
+- [ ] 16. Documentation backend: pages per device and free-form, revisions, `[[wiki links]]` with backlinks, FTS5 search API
+- [ ] 17. Documentation UI: page list, markdown editor with explicit save and unsaved-changes guard, preview, history diff/restore, search
+- [ ] 18. Auth: single admin (argon2), first-run setup, session cookie, API tokens, read-only share link with key, route protection in UI
+- [ ] 19. Settings screen: API tokens management, share link, app info, Cloudflare tunnel state from cloudflared metrics (never shows token)
+- [ ] 20. Docker: multi-stage Dockerfile (frontend build served by backend), non-root, healthcheck, compose with `app` + `data` volume + `cloudflared` under profile `tunnel`, multi-arch build and GHCR publish on tag
+- [ ] 21. Bare-metal installer: `scripts/install.sh` (Debian/Ubuntu, release tarball, systemd unit, idempotent, `update`, optional cloudflared service when token set), release tarball CI job
+- [ ] 22. Proxmox LXC script: `scripts/proxmox-lxc.sh` (flags/prompts for CTID, storage, bridge, cores, RAM, disk; unprivileged Debian 12/13; runs install.sh inside; `update`), shellcheck in CI
+- [ ] 23. Docs: docs/cloudflare-tunnel.md, docs/configuration.md, docs/api.md, CONTRIBUTING.md
+- [ ] 24. Polish: responsive to 390 px, purposeful empty states, accessibility pass, demo seed review, performance
+- [ ] 25. README: real UI screenshots (Playwright script), install, configuration table, tunnel setup, contributing; final definition-of-done check

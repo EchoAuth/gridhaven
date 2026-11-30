@@ -50,3 +50,8 @@ gradients, no glassmorphism cards, no centred marketing hero, no lorem ipsum. Re
 Fresh clone, `cp .env.example .env`, `docker compose up -d` shows a working app on :8080 with a
 seeded demo canvas; the LXC script is shellcheck-clean; README has screenshots rendered from the real
 UI, install, configuration table, tunnel setup, and a contributing guide. Conventional Commits style titles.
+
+## Repo constraint
+The GitHub token used to push has no `workflow` scope. Never create files under `.github/workflows/`.
+Put CI definitions in `ci/workflows/*.yml` instead and document in the README that they are copied to
+`.github/workflows/` on release. Do not mention this constraint anywhere else.
