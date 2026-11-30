@@ -22,7 +22,7 @@ Each milestone is one coding session and leaves `main` green (lint + tests + bui
 - [x] 14a. Imports backend: JSON and CSV parsing, `/api/imports` with dry-run preview and commit, match-by-ip/hostname upsert, pytest coverage
 - [x] 14b. Imports UI: `/import` screen (upload or paste, choose canvas, dry-run preview table with errors, commit), sidebar + palette entry
 - [x] 15a. Proxmox VE import backend: `POST /api/discovery/proxmox` with read-only API token (never stored or echoed), PVE nodes/VMs/LXCs into the review queue as `source=proxmox`, accept creates `virtual` links to the parent host, pytest with mocked PVE API
-- [~] 15b. Proxmox VE import UI: "Import from Proxmox" form on the Discovery screen (URL, token id, secret, verify TLS), result summary, review queue shows source/kind/parent, palette entry
+- [x] 15b. Proxmox VE import UI: "Import from Proxmox" form on the Discovery screen (URL, token id, secret, verify TLS), result summary, review queue shows source/kind/parent, palette entry
 - [ ] 16. Documentation backend: pages per device and free-form, revisions, `[[wiki links]]` with backlinks, FTS5 search API
 - [ ] 17. Documentation UI: page list, markdown editor with explicit save and unsaved-changes guard, preview, history diff/restore, search
 - [ ] 18. Auth: single admin (argon2), first-run setup, session cookie, API tokens, read-only share link with key, route protection in UI
