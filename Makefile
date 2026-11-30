@@ -1,4 +1,4 @@
-.PHONY: install lint test build dev-backend dev-frontend migrate seed docker-build docker-up
+.PHONY: install lint test build dev-backend dev-frontend migrate seed docker-build docker-up release shellcheck
 
 install:
 	cd backend && pip install -e '.[dev]'
@@ -32,3 +32,9 @@ docker-build:
 
 docker-up:
 	docker compose up -d --build
+
+release:
+	bash scripts/build-release.sh
+
+shellcheck:
+	shellcheck scripts/*.sh scripts/tests/*.sh
