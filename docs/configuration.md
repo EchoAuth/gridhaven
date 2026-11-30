@@ -1,0 +1,71 @@
+# Configuration
+
+Gridhaven reads its settings from environment variables. Defaults suit a trial run; set at least
+`GRIDHAVEN_SECRET_KEY` for anything else.
+
+## Variables
+
+| Variable | Default | Description |
+| --- | --- | --- |
+| `GRIDHAVEN_APP_NAME` | `Gridhaven` | Name shown in the UI. |
+| `GRIDHAVEN_PORT` | `8080` | HTTP port the server listens on. |
+| `GRIDHAVEN_DATA_DIR` | `./data` | Directory holding the SQLite database. `/data` in the Docker image. |
+| `GRIDHAVEN_SECRET_KEY` | none, required | Secret used to sign sessions. Generate one with `openssl rand -hex 32`. |
+| `CF_TUNNEL_TOKEN` | empty | Cloudflare tunnel token. Only used to tell whether a tunnel is configured; never returned by the API. |
+| `GRIDHAVEN_TUNNEL_METRICS_URL` | empty | cloudflared metrics address, for example `http://cloudflared:2000`. Empty means the Tunnel card cannot read state. |
+| `GRIDHAVEN_TUNNEL_TIMEOUT_S` | `2.0` | Seconds to wait for the metrics endpoint. |
+| `GRIDHAVEN_STATIC_DIR` | unset | Directory of built frontend files to serve. Set by the Docker image and installer. |
+| `GRIDHAVEN_DATABASE_URL` | unset | Full SQLAlchemy URL. When unset, SQLite at `<data dir>/gridhaven.db` is used. |
+| `GRIDHAVEN_SEED_DEMO` | `false` | Fill an empty database with a demo canvas at startup. `.env.example` sets it to `true`. |
+| `GRIDHAVEN_CHECKS_ENABLED` | `true` | Run the background health check scheduler. |
+| `GRIDHAVEN_CHECK_RETENTION_DAYS` | `14` | Days of check results to keep. |
+| `GRIDHAVEN_CHECK_TICK_S` | `1.0` | Seconds between scheduler passes over due checks. |
+| `GRIDHAVEN_SCAN_MAX_HOSTS` | `1024` | Largest number of addresses a single network scan may cover. |
+| `GRIDHAVEN_SCAN_PREFER_NMAP` | `true` | Use nmap for scans when it is installed. |
+| `GRIDHAVEN_SESSION_DAYS` | `14` | Days a login session stays valid. |
+| `GRIDHAVEN_COOKIE_SECURE` | `false` | Send the session cookie over HTTPS only. Set `true` behind HTTPS or a tunnel. |
+| `COMPOSE_PROFILES` | empty | Docker Compose profiles to enable. Use `tunnel` to start cloudflared. |
+| `GRIDHAVEN_IMAGE_OWNER` | `gridhaven` | Registry owner of the image that compose pulls. |
+| `GRIDHAVEN_VERSION` | `latest` | Image tag for compose, and the release the installer fetches. |
+
+## Installer variables
+
+These apply to `scripts/install.sh` only. Each flag overrides its variable.
+
+| Variable | Flag | Description |
+| --- | --- | --- |
+| `GRIDHAVEN_VERSION` | `--version X` | Release to install. Default `latest`. |
+| `GRIDHAVEN_TARBALL` | `--tarball PATH\|URL` | Use this release tarball instead of downloading. |
+| `GRIDHAVEN_PORT` | `--port N` | HTTP port. Default `8080`. |
+| `CF_TUNNEL_TOKEN` | `--tunnel-token T` | Adds `cloudflared.service`. |
+| `GRIDHAVEN_PREFIX` | `--prefix DIR` | Install prefix. Default `/opt/gridhaven`. |
+| `GRIDHAVEN_PYTHON` | none | Interpreter used to build the virtual environment. |
+| `GRIDHAVEN_OS_RELEASE` | none | Path of the os-release file to read. Meant for tests. |
+| none | `--purge` | With `uninstall`, also delete data and `/etc/gridhaven`. |
+| none | `--no-systemd` | Skip systemctl, useradd, apt and the root check. |
+
+The installer commands are `install` (default), `update`, `uninstall`, `print-unit` and `print-env`.
+
+## Where `.env` lives
+
+- Docker: a `.env` file in the repository root, next to `docker-compose.yml`. Start from
+  `.env.example`.
+- Installer: `/etc/gridhaven/gridhaven.env` (and `cloudflared.env` for the tunnel token). With a
+  custom `--prefix`, the files live in `<prefix>/etc` instead. Restart the service after editing:
+  `systemctl restart gridhaven`.
+
+## Data and backups
+
+Everything Gridhaven stores is in one SQLite file, `gridhaven.db`, inside the data directory. Docker
+keeps it in the `data` volume mounted at `/data`. To back up, stop the app, copy `gridhaven.db`, and
+start the app again. Restore by putting the file back while the app is stopped.
+
+## Command line
+
+The `gridhaven` command ships with the app. In Docker, run it with `docker compose exec app gridhaven ...`.
+
+- `gridhaven migrate` applies database migrations up to the latest version.
+- `gridhaven seed-demo` migrates, then fills an empty database with a demo canvas.
+- `gridhaven reset-admin` sets a new admin password, or creates the admin when none exists. Options:
+  `--username NAME`, `--password-stdin` to read the password from standard input, and
+  `--revoke-tokens` to revoke every API token.

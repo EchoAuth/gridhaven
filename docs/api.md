@@ -1,0 +1,197 @@
+# API
+
+Gridhaven's UI is a client of its own HTTP API, so everything the UI does you can script.
+
+- Interactive docs: `/api/docs`
+- OpenAPI schema: `/api/openapi.json`
+
+All paths below are relative to your server, for example `http://localhost:8080`.
+
+## Authentication
+
+- Session cookie: set when you log in through the UI or `POST /api/auth/login`.
+- API token: send `Authorization: Bearer <your-api-token>`. Create tokens in Settings > API tokens.
+  The secret is shown once, when the token is created; store it then.
+- Share key: a read-only key, sent as the `X-Share-Key` header or the `?share=` query parameter.
+  It only works for GET requests on canvases, zones, nodes, links, checks, pages and events.
+
+Health, meta and the auth routes are public. Everything else needs one of the three credentials.
+
+## Errors
+
+Errors are JSON with a `detail` field: `{"detail": "..."}`.
+
+| Status | Meaning |
+| --- | --- |
+| 401 | Missing or invalid credentials. |
+| 403 | A share key was used for a write or for a route it may not read. |
+| 404 | The object does not exist. |
+| 409 | Conflict. A stale page revision returns `{"detail": "conflict", "current_rev": N}`; slug clashes also return 409. |
+| 422 | The request body or parameters failed validation. |
+
+## Endpoints
+
+### system
+
+- `GET /api/health` - liveness check.
+- `GET /api/meta` - app name and version.
+- `GET /api/system` - runtime info, including the tunnel state.
+
+### auth
+
+- `GET /api/auth/status` - whether an admin exists and whether you are logged in.
+- `POST /api/auth/setup` - create the first admin account.
+- `POST /api/auth/login` - log in and receive the session cookie.
+- `POST /api/auth/logout` - end the session.
+- `POST /api/auth/password` - change the admin password.
+
+### canvases
+
+- `GET /api/canvases` - list canvases.
+- `POST /api/canvases` - create a canvas.
+- `GET /api/canvases/{canvas_id}` - read one canvas.
+- `PATCH /api/canvases/{canvas_id}` - update a canvas.
+- `DELETE /api/canvases/{canvas_id}` - delete a canvas.
+- `GET /api/canvases/{canvas_id}/layout` - read the full layout: zones, nodes and links.
+- `PUT /api/canvases/{canvas_id}/layout` - replace the layout in one call.
+- `GET /api/canvases/{canvas_id}/layout/export` - export the layout as a document.
+- `POST /api/canvases/{canvas_id}/layout/import` - import a layout document.
+
+### zones
+
+- `GET /api/canvases/{canvas_id}/zones` - list zones on a canvas.
+- `POST /api/canvases/{canvas_id}/zones` - create a zone.
+- `GET /api/zones/{zone_id}` - read one zone.
+- `PATCH /api/zones/{zone_id}` - update a zone.
+- `DELETE /api/zones/{zone_id}` - delete a zone.
+
+### nodes
+
+- `GET /api/canvases/{canvas_id}/nodes` - list nodes on a canvas.
+- `POST /api/canvases/{canvas_id}/nodes` - create a node.
+- `GET /api/nodes/{node_id}` - read one node.
+- `PATCH /api/nodes/{node_id}` - update a node.
+- `DELETE /api/nodes/{node_id}` - delete a node.
+
+### links
+
+- `GET /api/canvases/{canvas_id}/links` - list links on a canvas.
+- `POST /api/canvases/{canvas_id}/links` - create a link.
+- `GET /api/links/{link_id}` - read one link.
+- `PATCH /api/links/{link_id}` - update a link.
+- `DELETE /api/links/{link_id}` - delete a link.
+
+### checks
+
+- `GET /api/nodes/{node_id}/checks` - list checks on a node.
+- `POST /api/nodes/{node_id}/checks` - create a check (`icmp`, `tcp` or `http`).
+- `GET /api/checks/{check_id}` - read one check.
+- `PATCH /api/checks/{check_id}` - update a check.
+- `DELETE /api/checks/{check_id}` - delete a check.
+- `POST /api/checks/{check_id}/run` - run a check now and return the result.
+- `GET /api/checks/{check_id}/results` - list recent results.
+- `GET /api/canvases/{canvas_id}/status` - current check state for every node on a canvas.
+
+### discovery
+
+- `GET /api/discovery/scans` - list scans.
+- `POST /api/discovery/scans` - start a network scan.
+- `GET /api/discovery/scans/{job_id}` - read one scan.
+- `DELETE /api/discovery/scans/{job_id}` - delete a scan and its hosts.
+- `POST /api/discovery/scans/{job_id}/cancel` - cancel a running scan.
+- `GET /api/discovery/hosts` - list discovered hosts.
+- `POST /api/discovery/hosts/bulk` - accept or ignore many hosts at once.
+- `POST /api/discovery/hosts/{host_id}/accept` - turn a host into a node.
+- `POST /api/discovery/hosts/{host_id}/ignore` - hide a host from the inbox.
+- `DELETE /api/discovery/hosts/{host_id}` - delete a discovered host.
+- `POST /api/discovery/proxmox` - import guests from a Proxmox VE host.
+
+### imports
+
+- `POST /api/imports` - import nodes from CSV or JSON content. Defaults to a dry run.
+
+### pages
+
+- `GET /api/pages` - list documentation pages.
+- `POST /api/pages` - create a page.
+- `GET /api/pages/by-slug/{slug}` - read a page by its slug.
+- `GET /api/pages/{page_id}` - read a page.
+- `PUT /api/pages/{page_id}` - update a page; send `base_rev` or get a 409.
+- `DELETE /api/pages/{page_id}` - delete a page.
+- `GET /api/nodes/{node_id}/page` - read the page attached to a node.
+- `GET /api/pages/{page_id}/revisions` - list revisions.
+- `GET /api/pages/{page_id}/revisions/{rev}` - read one revision.
+- `POST /api/pages/{page_id}/revisions/{rev}/restore` - restore a revision as a new one.
+- `GET /api/search` - full-text search across pages.
+
+### events
+
+- `GET /api/events` - Server-Sent Events stream of live changes. See below.
+
+### tokens
+
+- `GET /api/tokens` - list API tokens (secrets are never returned).
+- `POST /api/tokens` - create a token; the secret appears once in the response.
+- `DELETE /api/tokens/{token_id}` - revoke a token.
+
+### share
+
+- `GET /api/share` - read whether the share link is enabled.
+- `POST /api/share` - enable the share link; the key appears once in the response.
+- `DELETE /api/share` - disable the share link.
+
+## Examples
+
+Health check:
+
+```
+curl http://localhost:8080/api/health
+```
+
+List canvases with a token:
+
+```
+curl -H "Authorization: Bearer <your-api-token>" http://localhost:8080/api/canvases
+```
+
+Create a node:
+
+```
+curl -X POST http://localhost:8080/api/canvases/1/nodes \
+  -H "Authorization: Bearer <your-api-token>" \
+  -H "Content-Type: application/json" \
+  -d '{"type": "server", "label": "nas-01", "ip": "192.168.1.20"}'
+```
+
+Run a check now:
+
+```
+curl -X POST http://localhost:8080/api/checks/1/run \
+  -H "Authorization: Bearer <your-api-token>"
+```
+
+Import dry run (nothing is written until `dry_run` is `false`):
+
+```
+curl -X POST http://localhost:8080/api/imports \
+  -H "Authorization: Bearer <your-api-token>" \
+  -H "Content-Type: application/json" \
+  -d '{"canvas_id": 1, "format": "csv", "content": "type,label,ip\nserver,nas-01,192.168.1.20", "dry_run": true}'
+```
+
+## Live events (SSE)
+
+`GET /api/events` keeps the connection open and sends frames in the form
+`event: <name>` then `data: <json>`. The server asks clients to retry after 5000 ms and sends a
+`: ping` comment every 15 seconds while idle. Event names:
+
+- `check_state` - a check changed state. Payload: `check_id`, `node_id`, `state`, `previous`, `at`
+  (ISO 8601 timestamp).
+- `scan.progress` - a scan advanced. Payload: `type`, `job_id`, `progress` (0 to 1), `hosts_found`.
+- `scan.finished` - a scan ended. Payload: `type`, `job_id`, `status`.
+
+Every payload is a JSON object that also carries its own `type`, equal to the event name.
+
+```
+curl -N -H "Authorization: Bearer <your-api-token>" http://localhost:8080/api/events
+```

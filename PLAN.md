@@ -35,6 +35,6 @@ Each milestone is one coding session and leaves `main` green (lint + tests + bui
 - [x] 20. Docker: multi-stage Dockerfile (frontend build served by backend), non-root, healthcheck, compose with `app` + `data` volume + `cloudflared` under profile `tunnel`, multi-arch build and GHCR publish on tag
 - [x] 21. Bare-metal installer: `scripts/install.sh` (Debian/Ubuntu, release tarball, systemd unit, idempotent, `update`, optional cloudflared service when token set), release tarball CI job
 - [x] 22. Proxmox LXC script: `scripts/proxmox-lxc.sh` (flags/prompts for CTID, storage, bridge, cores, RAM, disk; unprivileged Debian 12/13; runs install.sh inside; `update`), shellcheck in CI
-- [ ] 23. Docs: docs/cloudflare-tunnel.md, docs/configuration.md, docs/api.md, CONTRIBUTING.md
+- [~] 23. Docs: docs/cloudflare-tunnel.md, docs/configuration.md, docs/api.md, CONTRIBUTING.md
 - [ ] 24. Polish: responsive to 390 px, purposeful empty states, accessibility pass, demo seed review, performance
 - [ ] 25. README: real UI screenshots (Playwright script), install, configuration table, tunnel setup, contributing; final definition-of-done check
