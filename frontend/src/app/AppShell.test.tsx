@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { RouterProvider, createMemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { routes } from "../routes";
@@ -106,5 +106,14 @@ describe("AppShell", () => {
     expect(await screen.findByText("Canvases unavailable")).toBeTruthy();
     expect(screen.queryByText("Loading canvases")).toBeNull();
     expect(screen.getAllByRole("option").length).toBeGreaterThan(0);
+  });
+
+  it("runs Import from Proxmox from the palette and focuses the URL input", async () => {
+    const router = createMemoryRouter(routes, { initialEntries: ["/settings"] });
+    render(<RouterProvider router={router} />);
+    fireEvent.keyDown(document.body, { key: "k", ctrlKey: true });
+    fireEvent.click(await screen.findByRole("option", { name: /Import from Proxmox/ }));
+    expect(router.state.location.pathname).toBe("/discovery");
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText("API URL")));
   });
 });

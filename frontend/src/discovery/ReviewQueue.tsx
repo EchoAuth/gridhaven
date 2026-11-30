@@ -1,7 +1,14 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router";
 import { ApiError, api, request } from "../api/client";
-import type { Canvas, DiscoveredHost, HostStatus, Node, NodeType } from "../api/types";
+import type {
+  Canvas,
+  DiscoveredHost,
+  HostStatus,
+  Node,
+  NodeType,
+  ProxmoxMeta,
+} from "../api/types";
 import { TYPE_LABELS, NODE_TYPES } from "../canvas/NodeForm";
 import { nodeIcons } from "../icons/nodes";
 
@@ -31,6 +38,37 @@ function readStoredCanvas(): number | null {
   }
 }
 
+type SourceFilter = "all" | "scan" | "proxmox";
+const SOURCES: { id: SourceFilter; label: string }[] = [
+  { id: "all", label: "All" },
+  { id: "scan", label: "Scan" },
+  { id: "proxmox", label: "Proxmox" },
+];
+
+const proxmoxOf = (h: DiscoveredHost): ProxmoxMeta | null =>
+  h.source === "proxmox"
+    ? ((h.meta as { proxmox?: ProxmoxMeta }).proxmox ?? null)
+    : null;
+
+const labelOf = (h: DiscoveredHost) => h.hostname || `host ${h.id}`;
+
+function SourceCell({ h }: { h: DiscoveredHost }) {
+  if (h.source !== "proxmox") return <>Scan</>;
+  const m = proxmoxOf(h);
+  if (!m || m.kind === "node") return <>Proxmox node</>;
+  return (
+    <>
+      Proxmox {m.kind === "lxc" ? "LXC" : "VM"}
+      {m.vmid !== null && m.vmid !== undefined && (
+        <>
+          {" "}
+          <span className="num">{m.vmid}</span>
+        </>
+      )}
+    </>
+  );
+}
+
 const plural = (n: number) => `${n} ${n === 1 ? "device" : "devices"}`;
 
 export default function ReviewQueue({
@@ -46,6 +84,7 @@ export default function ReviewQueue({
   onChanged?: () => void;
 }) {
   const [tab, setTab] = useState<HostStatus>("pending");
+  const [source, setSource] = useState<SourceFilter>("all");
   const [load, setLoad] = useState<Load>({ status: "loading" });
   const [attempt, setAttempt] = useState(0);
   const [canvases, setCanvases] = useState<Canvas[] | null>(null);
@@ -54,7 +93,9 @@ export default function ReviewQueue({
   const [types, setTypes] = useState<Map<number, NodeType>>(() => new Map());
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<Notice | null>(null);
-  const [nodeCanvas, setNodeCanvas] = useState<Map<number, number>>(() => new Map());
+  const [nodeCanvas, setNodeCanvas] = useState<Map<number, number>>(
+    () => new Map(),
+  );
 
   useEffect(() => {
     let live = true;
@@ -70,7 +111,9 @@ export default function ReviewQueue({
   const activeCanvas = useMemo(() => {
     if (!canvases || canvases.length === 0) return null;
     return (
-      canvases.find((c) => c.id === canvasId) ?? canvases.find((c) => c.is_default) ?? canvases[0]
+      canvases.find((c) => c.id === canvasId) ??
+      canvases.find((c) => c.is_default) ??
+      canvases[0]
     );
   }, [canvases, canvasId]);
 
@@ -83,7 +126,10 @@ export default function ReviewQueue({
         setLoad({ status: "ready", hosts });
         setSelected(new Set());
       })
-      .catch((e: unknown) => live && setLoad({ status: "error", message: messageOf(e) }));
+      .catch(
+        (e: unknown) =>
+          live && setLoad({ status: "error", message: messageOf(e) }),
+      );
     return () => {
       live = false;
     };
@@ -97,7 +143,10 @@ export default function ReviewQueue({
       if (h.node_id === null) continue;
       const nodeId = h.node_id;
       request<Node>("GET", `/nodes/${nodeId}`)
-        .then((n) => live && setNodeCanvas((m) => new Map(m).set(nodeId, n.canvas_id)))
+        .then(
+          (n) =>
+            live && setNodeCanvas((m) => new Map(m).set(nodeId, n.canvas_id)),
+        )
         .catch(() => {});
     }
     return () => {
@@ -126,14 +175,23 @@ export default function ReviewQueue({
     setNotice(null);
   }
 
-  const hosts = load.status === "ready" ? load.hosts : [];
-  const allSelected = hosts.length > 0 && hosts.every((h) => selected.has(h.id));
+  const hosts = useMemo(
+    () =>
+      load.status === "ready"
+        ? load.hosts.filter((h) => source === "all" || h.source === source)
+        : [],
+    [load, source],
+  );
+  const allSelected =
+    hosts.length > 0 && hosts.every((h) => selected.has(h.id));
   const canAct = tab === "pending" && !busy;
   const canAccept = canAct && activeCanvas !== null;
 
   function removeRows(ids: number[]) {
     setLoad((l) =>
-      l.status === "ready" ? { status: "ready", hosts: l.hosts.filter((h) => !ids.includes(h.id)) } : l,
+      l.status === "ready"
+        ? { status: "ready", hosts: l.hosts.filter((h) => !ids.includes(h.id)) }
+        : l,
     );
     setSelected((s) => {
       const next = new Set(s);
@@ -156,9 +214,11 @@ export default function ReviewQueue({
 
   function done(accepted: number, skipped: number, ignored = 0) {
     const parts: string[] = [];
-    if (accepted > 0 && activeCanvas) parts.push(`${plural(accepted)} added to ${activeCanvas.name}`);
+    if (accepted > 0 && activeCanvas)
+      parts.push(`${plural(accepted)} added to ${activeCanvas.name}`);
     if (ignored > 0) parts.push(`${plural(ignored)} ignored`);
-    if (skipped > 0) parts.push(`${skipped} skipped because they were no longer pending`);
+    if (skipped > 0)
+      parts.push(`${skipped} skipped because they were no longer pending`);
     setNotice({
       text: parts.join(". "),
       canvasId: accepted > 0 && activeCanvas ? activeCanvas.id : null,
@@ -201,7 +261,10 @@ export default function ReviewQueue({
       const gone: number[] = [];
       for (const h of edited) {
         try {
-          await api.discovery.hosts.accept(h.id, { canvas_id: activeCanvas.id, type: types.get(h.id) });
+          await api.discovery.hosts.accept(h.id, {
+            canvas_id: activeCanvas.id,
+            type: types.get(h.id),
+          });
           accepted += 1;
           gone.push(h.id);
         } catch (e) {
@@ -225,7 +288,10 @@ export default function ReviewQueue({
 
   const bulkIgnore = () =>
     run(async () => {
-      const res = await api.discovery.hosts.bulk({ ids: [...selected], action: "ignore" });
+      const res = await api.discovery.hosts.bulk({
+        ids: [...selected],
+        action: "ignore",
+      });
       removeRows(res.ignored);
       done(0, res.skipped.length, res.ignored.length);
     });
@@ -252,12 +318,35 @@ export default function ReviewQueue({
             </button>
           ))}
         </div>
+        <div className="dq__source">
+          <span aria-hidden="true">Source</span>
+          <div className="tabs" role="group" aria-label="Source">
+            {SOURCES.map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                className="tabs__tab"
+                aria-pressed={source === t.id}
+                onClick={() => {
+                  setSource(t.id);
+                  setSelected(new Set());
+                }}
+              >
+                {t.label}
+              </button>
+            ))}
+          </div>
+        </div>
         {jobId !== null && (
           <p className="dq__filter">
             <span>
               Scan <span className="num">#{jobId}</span> only
             </span>
-            <button type="button" className="btn btn--secondary btn--sm" onClick={onClearJob}>
+            <button
+              type="button"
+              className="btn btn--secondary btn--sm"
+              onClick={onClearJob}
+            >
               Show all scans
             </button>
           </p>
@@ -285,10 +374,20 @@ export default function ReviewQueue({
             </select>
           </div>
           <div className="dq__actions">
-            <button type="button" className="btn btn--primary" disabled={!canAccept || count === 0} onClick={bulkAccept}>
+            <button
+              type="button"
+              className="btn btn--primary"
+              disabled={!canAccept || count === 0}
+              onClick={bulkAccept}
+            >
               Accept selected
             </button>
-            <button type="button" className="btn btn--secondary" disabled={!canAct || count === 0} onClick={bulkIgnore}>
+            <button
+              type="button"
+              className="btn btn--secondary"
+              disabled={!canAct || count === 0}
+              onClick={bulkIgnore}
+            >
               Ignore selected
             </button>
             <span className="dq__count num" aria-live="polite">
@@ -304,9 +403,14 @@ export default function ReviewQueue({
       )}
 
       {notice && (
-        <p role={notice.tone === "error" ? "alert" : "status"} className={`dq__notice dq__notice--${notice.tone}`}>
+        <p
+          role={notice.tone === "error" ? "alert" : "status"}
+          className={`dq__notice dq__notice--${notice.tone}`}
+        >
           <span>{notice.text}</span>
-          {notice.canvasId !== null && <Link to={`/canvas/${notice.canvasId}`}>Open canvas</Link>}
+          {notice.canvasId !== null && (
+            <Link to={`/canvas/${notice.canvasId}`}>Open canvas</Link>
+          )}
         </p>
       )}
 
@@ -314,7 +418,11 @@ export default function ReviewQueue({
         <div role="status" aria-label="Loading hosts" className="skeleton-list">
           <span className="sr-only">Loading hosts</span>
           {[0, 1, 2, 3].map((i) => (
-            <div key={i} className="skeleton-row skeleton-row--sm" aria-hidden="true" />
+            <div
+              key={i}
+              className="skeleton-row skeleton-row--sm"
+              aria-hidden="true"
+            />
           ))}
         </div>
       )}
@@ -331,11 +439,13 @@ export default function ReviewQueue({
       {load.status === "ready" && hosts.length === 0 && (
         <div className="empty">
           <p className="page__lede">
-            {tab === "pending"
-              ? "Nothing to review. Hosts found by a scan wait here until you accept or ignore them."
-              : tab === "accepted"
-                ? "No accepted hosts yet."
-                : "No ignored hosts."}
+            {source === "proxmox" && tab === "pending"
+              ? "No Proxmox devices pending. Import from Proxmox on the left."
+              : tab === "pending"
+                ? "Nothing to review. Hosts found by a scan wait here until you accept or ignore them."
+                : tab === "accepted"
+                  ? "No accepted hosts yet."
+                  : "No ignored hosts."}
           </p>
         </div>
       )}
@@ -351,11 +461,18 @@ export default function ReviewQueue({
                       type="checkbox"
                       aria-label="Select all hosts"
                       checked={allSelected}
-                      onChange={() => setSelected(allSelected ? new Set() : new Set(hosts.map((h) => h.id)))}
+                      onChange={() =>
+                        setSelected(
+                          allSelected
+                            ? new Set()
+                            : new Set(hosts.map((h) => h.id)),
+                        )
+                      }
                     />
                   )}
                 </th>
                 <th scope="col">Type</th>
+                <th scope="col">Source</th>
                 <th scope="col">IP</th>
                 <th scope="col">Hostname</th>
                 <th scope="col">Vendor</th>
@@ -370,14 +487,15 @@ export default function ReviewQueue({
               {hosts.map((h) => {
                 const type = types.get(h.id) ?? h.suggested_type;
                 const Glyph = nodeIcons[type];
-                const target = h.node_id !== null ? nodeCanvas.get(h.node_id) : undefined;
+                const target =
+                  h.node_id !== null ? nodeCanvas.get(h.node_id) : undefined;
                 return (
                   <tr key={h.id}>
                     <td className="dtable__check">
                       {tab === "pending" && (
                         <input
                           type="checkbox"
-                          aria-label={`Select ${h.ip}`}
+                          aria-label={`Select ${h.ip || labelOf(h)}`}
                           checked={selected.has(h.id)}
                           onChange={() =>
                             setSelected((s) => {
@@ -396,10 +514,14 @@ export default function ReviewQueue({
                         </span>
                         <select
                           className="select dtable__type"
-                          aria-label={`Type for ${h.ip}`}
+                          aria-label={`Type for ${h.ip || labelOf(h)}`}
                           value={type}
                           disabled={tab !== "pending"}
-                          onChange={(e) => setTypes((m) => new Map(m).set(h.id, e.target.value as NodeType))}
+                          onChange={(e) =>
+                            setTypes((m) =>
+                              new Map(m).set(h.id, e.target.value as NodeType),
+                            )
+                          }
                         >
                           {NODE_TYPES.map((t) => (
                             <option key={t} value={t}>
@@ -409,10 +531,33 @@ export default function ReviewQueue({
                         </select>
                       </span>
                     </td>
-                    <td className="mono">{h.ip}</td>
-                    <td>{h.hostname || <span className="dim">None</span>}</td>
+                    <td>
+                      <SourceCell h={h} />
+                    </td>
+                    <td className="mono">
+                      {h.ip || <span className="dim">Unknown</span>}
+                    </td>
+                    <td>
+                      {(() => {
+                        const m = proxmoxOf(h);
+                        const name = h.hostname || (
+                          <span className="dim">None</span>
+                        );
+                        if (!m || m.kind === "node") return name;
+                        return (
+                          <span className="hostcell">
+                            <span>{name}</span>
+                            <span className="hostcell__parent">
+                              on {m.pve_node}
+                            </span>
+                          </span>
+                        );
+                      })()}
+                    </td>
                     <td>{h.vendor || <span className="dim">Unknown</span>}</td>
-                    <td className="mono">{h.mac || <span className="dim">None</span>}</td>
+                    <td className="mono">
+                      {h.mac || <span className="dim">None</span>}
+                    </td>
                     <td>
                       {h.open_ports.length === 0 ? (
                         <span className="dim">None</span>
@@ -433,7 +578,7 @@ export default function ReviewQueue({
                             type="button"
                             className="btn btn--secondary btn--sm"
                             disabled={!canAccept}
-                            aria-label={`Accept ${h.ip}`}
+                            aria-label={`Accept ${h.ip || labelOf(h)}`}
                             onClick={() => acceptOne(h)}
                           >
                             Accept
@@ -442,7 +587,7 @@ export default function ReviewQueue({
                             type="button"
                             className="btn btn--secondary btn--sm"
                             disabled={!canAct}
-                            aria-label={`Ignore ${h.ip}`}
+                            aria-label={`Ignore ${h.ip || labelOf(h)}`}
                             onClick={() => ignoreOne(h)}
                           >
                             Ignore

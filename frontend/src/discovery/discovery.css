@@ -345,3 +345,47 @@
   font-family: var(--font-mono);
   font-size: var(--t-label);
 }
+
+/* Proxmox import */
+.check-row {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+  font-size: var(--t-small);
+}
+
+.pve__error {
+  padding: var(--s-2) var(--s-3);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--down);
+  border-radius: var(--r-md);
+  overflow-wrap: anywhere;
+}
+
+.pve__summary {
+  margin: 0;
+  padding: var(--s-2) var(--s-3);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--ok);
+  border-radius: var(--r-md);
+  font-size: var(--t-small);
+  font-variant-numeric: tabular-nums;
+}
+
+.dq__source {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+  font-size: var(--t-small);
+  color: var(--muted);
+}
+
+.hostcell {
+  display: flex;
+  flex-direction: column;
+}
+
+.hostcell__parent {
+  color: var(--muted);
+  font-size: var(--t-label);
+}

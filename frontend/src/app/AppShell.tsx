@@ -142,6 +142,12 @@ function Shell() {
         run: () => navigate("/discovery", { state: { focusScan: Date.now() } }),
       },
       {
+        id: "discovery:proxmox",
+        label: "Import from Proxmox",
+        group: "Devices" as const,
+        run: () => navigate("/discovery", { state: { focusProxmox: Date.now() } }),
+      },
+      {
         id: "import:go",
         label: "Go to Import",
         group: "Navigate" as const,

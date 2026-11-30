@@ -243,6 +243,32 @@ export interface DiscoveredHost {
   updated_at: string;
 }
 
+export interface ProxmoxImportBody {
+  base_url: string;
+  token_id: string;
+  secret: string;
+  verify_tls: boolean;
+}
+
+export interface ProxmoxImportResult {
+  created: number;
+  updated: number;
+  nodes: number;
+  vms: number;
+  containers: number;
+}
+
+export interface ProxmoxMeta {
+  key: string;
+  kind: "node" | "qemu" | "lxc";
+  vmid: number | null;
+  pve_node: string;
+  parent_key: string | null;
+  status: string;
+  cpus: number | null;
+  maxmem: number | null;
+}
+
 export interface AcceptBody {
   canvas_id: number;
   zone_id?: number | null;

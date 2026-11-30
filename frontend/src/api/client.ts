@@ -14,6 +14,8 @@ import type {
   HostStatus,
   ImportReport,
   ImportRequest,
+  ProxmoxImportBody,
+  ProxmoxImportResult,
   ScanCreate,
   ScanJob,
   Layout,
@@ -162,6 +164,7 @@ export const api = {
       cancel: (id: number) => request<ScanJob>("POST", `/discovery/scans/${id}/cancel`),
       remove: (id: number) => request<void>("DELETE", `/discovery/scans/${id}`),
     },
+    proxmox: (b: ProxmoxImportBody) => request<ProxmoxImportResult>("POST", "/discovery/proxmox", b),
     hosts: {
       list: (params?: { status?: HostStatus; job_id?: number }) => {
         const q = new URLSearchParams();
