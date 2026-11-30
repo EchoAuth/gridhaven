@@ -18,9 +18,11 @@ from gridhaven.api import (
     meta,
     nodes,
     pages,
+    share,
+    tokens,
     zones,
 )
-from gridhaven.api.deps import current_user
+from gridhaven.api.deps import read_scope
 from gridhaven.checks.scheduler import scheduler_loop
 from gridhaven.config import get_settings
 from gridhaven.db import SessionLocal, get_engine
@@ -40,6 +42,8 @@ OPENAPI_TAGS = [
     {"name": "pages", "description": "Documentation pages, revisions, wiki links and search."},
     {"name": "events", "description": "Live check state changes over Server-Sent Events."},
     {"name": "auth", "description": "Admin setup, login, logout and password change."},
+    {"name": "tokens", "description": "Bearer API tokens for scripts and automation."},
+    {"name": "share", "description": "Read-only share link for viewing without an account."},
     {"name": "system", "description": "Health and build metadata."},
 ]
 
@@ -76,7 +80,7 @@ def create_app() -> FastAPI:
     api.include_router(health.router, tags=["system"])
     api.include_router(meta.router, tags=["system"])
     api.include_router(auth.router)
-    protected = APIRouter(dependencies=[Depends(current_user)])
+    protected = APIRouter(dependencies=[Depends(read_scope)])
     protected.include_router(canvases.router)
     protected.include_router(zones.router)
     protected.include_router(nodes.router)
@@ -86,6 +90,8 @@ def create_app() -> FastAPI:
     protected.include_router(imports.router)
     protected.include_router(pages.router)
     protected.include_router(events.router)
+    protected.include_router(tokens.router)
+    protected.include_router(share.router)
     api.include_router(protected)
     app.include_router(api)
 

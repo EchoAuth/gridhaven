@@ -19,6 +19,7 @@ def test_fresh_status(anon_client: TestClient) -> None:
         "setup_required": True,
         "authenticated": False,
         "username": None,
+        "share": False,
     }
 
 
@@ -43,7 +44,12 @@ def test_setup(anon_client: TestClient) -> None:
     assert SESSION_COOKIE in header
     assert "HttpOnly" in header and "SameSite=lax" in header.replace("Lax", "lax")
     status = anon_client.get("/api/auth/status").json()
-    assert status == {"setup_required": False, "authenticated": True, "username": ADMIN_USER}
+    assert status == {
+        "setup_required": False,
+        "authenticated": True,
+        "username": ADMIN_USER,
+        "share": False,
+    }
     assert anon_client.post("/api/auth/setup", json=CREDS).status_code == 409
 
 

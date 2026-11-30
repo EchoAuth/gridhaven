@@ -5,7 +5,7 @@ from fastapi import APIRouter, HTTPException, Request, Response
 from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 
-from gridhaven.api.deps import SessionDep, UserDep
+from gridhaven.api.deps import SessionDep, UserDep, share_key_valid
 from gridhaven.auth import (
     SESSION_COOKIE,
     cookie_kwargs,
@@ -57,6 +57,7 @@ def status(request: Request, session: SessionDep) -> dict[str, object]:
         "setup_required": count == 0,
         "authenticated": user is not None,
         "username": user.username if user else None,
+        "share": user is None and share_key_valid(request, session),
     }
 
 

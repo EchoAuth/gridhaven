@@ -12,6 +12,16 @@ per-device documentation. This repository is at the scaffold stage; the full REA
 - `make dev-backend` - run the API on port 8080 with reload
 - `make dev-frontend` - run the Vite dev server (proxies `/api` to port 8080)
 
+## API tokens
+
+Create a token under `POST /api/tokens` (signed in as admin; the secret is shown once), then send it as a Bearer header:
+
+```sh
+curl -H "Authorization: Bearer gh_..." http://localhost:8080/api/canvases
+```
+
+A read-only share link (`POST /api/share`) works the same way with `X-Share-Key` or `?share=`. Locked out? Run `gridhaven reset-admin --password-stdin`.
+
 ## License
 
 MIT. See [LICENSE](LICENSE).

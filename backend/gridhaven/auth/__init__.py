@@ -3,6 +3,7 @@
 import base64
 import hashlib
 import hmac
+import secrets
 import time
 
 from argon2 import PasswordHasher
@@ -25,6 +26,15 @@ def verify_password(hash_: str, pw: str) -> bool:
         return _hasher.verify(hash_, pw)
     except (VerificationError, InvalidHashError):
         return False
+
+
+def new_secret(prefix: str) -> str:
+    return prefix + secrets.token_urlsafe(32)
+
+
+def hash_secret(s: str) -> str:
+    """SHA-256 hex digest; fine for high-entropy random secrets (no argon2 needed)."""
+    return hashlib.sha256(s.encode()).hexdigest()
 
 
 def _fingerprint(password_hash: str) -> str:

@@ -28,7 +28,7 @@ Each milestone is one coding session and leaves `main` green (lint + tests + bui
 - [x] 17b. Documentation history: History view in the page editor, revision list, line diff vs current, restore with 409 handling
 - [x] 17c. Documentation search and entry points: full-text search box on `/docs` with highlighted snippets, palette entries (search docs, new page), "Docs" button in the node panel opening or creating the device page
 - [x] 18a. Auth backend core: single admin (argon2), first-run setup, login/logout, signed session cookie, every `/api` route except health/meta/auth requires a session, pytest fixtures updated
-- [ ] 18b. API tokens and share link backend: `/api/tokens` create/list/revoke (Bearer auth, hash only stored, secret shown once), read-only share key (`/api/share` enable/rotate/disable, GET-only access with key), `gridhaven reset-admin` CLI
+- [~] 18b. API tokens and share link backend: `/api/tokens` create/list/revoke (Bearer auth, hash only stored, secret shown once), read-only share key (`/api/share` enable/rotate/disable, GET-only access with key), `gridhaven reset-admin` CLI
 - [ ] 18c. Auth UI: first-run setup screen, login screen, logout in top bar, route guard on 401, read-only share view (`/share/:key`) with editing hidden
 - [ ] 19. Settings screen: API tokens management, share link, app info, Cloudflare tunnel state from cloudflared metrics (never shows token)
 - [ ] 20. Docker: multi-stage Dockerfile (frontend build served by backend), non-root, healthcheck, compose with `app` + `data` volume + `cloudflared` under profile `tunnel`, multi-arch build and GHCR publish on tag
