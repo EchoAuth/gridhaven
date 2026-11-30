@@ -62,4 +62,49 @@ describe("AppShell", () => {
     mount("/nowhere");
     expect(screen.getByRole("link", { name: "Back to Canvas" })).toBeTruthy();
   });
+
+  it("opens a canvas from the palette", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockImplementation((url: string) =>
+        Promise.resolve({
+          ok: true,
+          status: 200,
+          statusText: "",
+          json: () =>
+            Promise.resolve(
+              url === "/api/meta"
+                ? { app_name: "Gridhaven", version: "1.2.3" }
+                : url.endsWith("/api/canvases")
+                  ? [{ id: 7, name: "Lab", created_at: "", updated_at: "" }]
+                  : [],
+            ),
+        }),
+      ),
+    );
+    const router = createMemoryRouter(routes, { initialEntries: ["/settings"] });
+    render(<RouterProvider router={router} />);
+    fireEvent.keyDown(document.body, { key: "k", ctrlKey: true });
+    expect(screen.getByText("Loading canvases")).toBeTruthy();
+    const opt = await screen.findByRole("option", { name: /Open canvas: Lab/ });
+    fireEvent.click(opt);
+    expect(router.state.location.pathname).toBe("/canvas/7");
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("shows a muted notice when canvases fail to load", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockImplementation((url: string) =>
+        url.endsWith("/api/canvases")
+          ? Promise.reject(new Error("down"))
+          : Promise.resolve({ ok: true, status: 200, statusText: "", json: () => Promise.resolve({}) }),
+      ),
+    );
+    mount("/settings");
+    fireEvent.keyDown(document.body, { key: "k", ctrlKey: true });
+    expect(await screen.findByText("Canvases unavailable")).toBeTruthy();
+    expect(screen.queryByText("Loading canvases")).toBeNull();
+    expect(screen.getAllByRole("option").length).toBeGreaterThan(0);
+  });
 });

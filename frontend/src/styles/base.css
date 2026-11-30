@@ -138,3 +138,16 @@ a {
     animation: none !important;
   }
 }
+
+.kbd {
+  display: inline-block;
+  padding: 1px var(--s-1);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 16px;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  white-space: nowrap;
+}

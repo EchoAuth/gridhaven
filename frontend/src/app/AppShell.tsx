@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
-import { NavLink, Outlet, useLocation } from "react-router";
+import { NavLink, Outlet, useLocation, useNavigate } from "react-router";
 import { api } from "../api/client";
 import {
   CanvasIcon,
   CloseIcon,
+  CommandIcon,
   DiscoveryIcon,
   DocsIcon,
   MenuIcon,
@@ -12,7 +13,10 @@ import {
   SunIcon,
 } from "../icons/nav";
 import { applyTheme, resolveTheme, setTheme, type ResolvedTheme } from "../theme";
+import { CommandsProvider, useCommands, useRegisterCommands } from "./commands";
+import { useHotkeys } from "./hotkeys";
 import { ActionsSlotContext } from "./TopbarActions";
+import type { Canvas } from "../api/types";
 import "./shell.css";
 
 const NAV = [
@@ -23,11 +27,48 @@ const NAV = [
 ];
 
 export default function AppShell() {
+  return (
+    <CommandsProvider>
+      <Shell />
+    </CommandsProvider>
+  );
+}
+
+function Shell() {
   const [meta, setMeta] = useState<{ app_name: string; version: string } | null>(null);
   const [theme, setThemeState] = useState<ResolvedTheme>(() => resolveTheme());
   const [menuOpen, setMenuOpen] = useState(false);
   const [slot, setSlot] = useState<HTMLElement | null>(null);
   const location = useLocation();
+  const navigate = useNavigate();
+  const palette = useCommands();
+  const paletteOpen = palette?.open ?? false;
+  const setNotice = palette?.setNotice;
+  const [canvases, setCanvases] = useState<Canvas[]>([]);
+
+  useHotkeys({ "g c": () => navigate("/canvas") });
+
+  useEffect(() => {
+    if (!paletteOpen || !setNotice) return;
+    let live = true;
+    setNotice("Loading canvases");
+    api.canvases
+      .list()
+      .then((list) => {
+        if (!live) return;
+        setCanvases(Array.isArray(list) ? list : []);
+        setNotice(Array.isArray(list) ? null : "Canvases unavailable");
+      })
+      .catch(() => {
+        if (!live) return;
+        setCanvases([]);
+        setNotice("Canvases unavailable");
+      });
+    return () => {
+      live = false;
+      setNotice(null);
+    };
+  }, [paletteOpen, setNotice]);
 
   useEffect(() => {
     applyTheme();
@@ -71,6 +112,31 @@ export default function AppShell() {
     setThemeState(next);
   }
 
+  useRegisterCommands(
+    [
+      ...NAV.map((n) => ({
+        id: `nav:${n.to}`,
+        label: `Navigate to ${n.label}`,
+        group: "Navigate" as const,
+        hint: n.to === "/canvas" ? "G C" : undefined,
+        run: () => navigate(n.to),
+      })),
+      ...canvases.map((c) => ({
+        id: `canvas:${c.id}`,
+        label: `Open canvas: ${c.name}`,
+        group: "Navigate" as const,
+        run: () => navigate(`/canvas/${c.id}`),
+      })),
+      {
+        id: "app:theme",
+        label: "Toggle theme",
+        group: "App" as const,
+        run: toggleTheme,
+      },
+    ],
+    [canvases, theme, navigate],
+  );
+
   return (
     <div className="shell">
       <a className="skip-link" href="#main">
@@ -89,6 +155,16 @@ export default function AppShell() {
         </button>
         <h1 className="topbar__title">{title}</h1>
         <div className="topbar__actions" ref={setSlot} />
+        <button
+          type="button"
+          className="icon-btn"
+          aria-label="Command palette"
+          title="Command palette (Ctrl K)"
+          aria-haspopup="dialog"
+          onClick={() => palette?.openPalette()}
+        >
+          <CommandIcon />
+        </button>
         <button
           type="button"
           className="icon-btn"

@@ -56,3 +56,16 @@ export const CloseIcon = (p: SVGProps<SVGSVGElement>) => (
     <path d="M5 5l10 10M15 5L5 15" />
   </Icon>
 );
+
+export const SearchIcon = (p: SVGProps<SVGSVGElement>) => (
+  <Icon {...p}>
+    <circle cx="9" cy="9" r="5" />
+    <path d="M13 13l4 4" />
+  </Icon>
+);
+
+export const CommandIcon = (p: SVGProps<SVGSVGElement>) => (
+  <Icon {...p}>
+    <path d="M7 7V5a2 2 0 1 0-2 2h10a2 2 0 1 0-2-2v10a2 2 0 1 0 2-2H5a2 2 0 1 0 2 2z" />
+  </Icon>
+);

@@ -141,6 +141,23 @@
     grid-template-columns: 1fr;
     grid-template-areas: "top" "main";
   }
+  .topbar {
+    gap: var(--s-2);
+    padding: 0 var(--s-2);
+  }
+  .topbar__title {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .topbar__actions {
+    min-width: 0;
+    overflow: hidden;
+  }
+  .topbar .icon-btn {
+    flex: none;
+  }
   .topbar__menu {
     display: inline-flex;
   }

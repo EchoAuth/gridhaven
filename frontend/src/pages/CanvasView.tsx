@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useBlocker, useParams } from "react-router";
 import {
   Background,
@@ -19,6 +19,9 @@ import {
   type Viewport,
 } from "@xyflow/react";
 import { CanvasSwitcher } from "../app/CanvasSwitcher";
+import { useRegisterCommands } from "../app/commands";
+import { useHotkeys } from "../app/hotkeys";
+import CanvasSearch, { type CanvasSearchHandle } from "../canvas/CanvasSearch";
 import { TopbarActions } from "../app/TopbarActions";
 import { ApiError, api } from "../api/client";
 import type { CanvasDetail, Layout, Link as ApiLink, Node as ApiNode } from "../api/types";
@@ -117,7 +120,8 @@ function Editor({ detail }: { detail: CanvasDetail }) {
   const hasSavedViewport = vp.zoom !== 1 || vp.x !== 0 || vp.y !== 0;
   const startedEmpty = detail.nodes.length === 0 && detail.zones.length === 0;
   const isEmpty = nodes.length === 0;
-  const { screenToFlowPosition } = useReactFlow();
+  const { screenToFlowPosition, setCenter, getZoom, fitView, getInternalNode } = useReactFlow();
+  const searchRef = useRef<CanvasSearchHandle>(null);
   const [records, setRecords] = useState(
     () => new Map(detail.nodes.map((n) => [n.id, n])),
   );
@@ -318,6 +322,58 @@ function Editor({ detail }: { detail: CanvasDetail }) {
     [setEdges],
   );
 
+  const devices = useMemo(
+    () =>
+      nodes.flatMap((n) =>
+        n.type === "device"
+          ? [{ id: n.data.apiId, type: n.data.type, label: n.data.label, hostname: n.data.hostname, ip: n.data.ip }]
+          : [],
+      ),
+    [nodes],
+  );
+
+  const goToDevice = useCallback(
+    (id: number) => {
+      const fid = `n-${id}`;
+      const internal = getInternalNode(fid);
+      const pos = internal?.internals.positionAbsolute ?? nodesRef.current.find((n) => n.id === fid)?.position;
+      if (pos) {
+        const w = internal?.measured.width ?? 180;
+        const h = internal?.measured.height ?? 80;
+        const reduce =
+          typeof window.matchMedia === "function" &&
+          window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        void setCenter(pos.x + w / 2, pos.y + h / 2, { zoom: getZoom(), duration: reduce ? 0 : 200 });
+      }
+      setNodes((ns) => ns.map((n) => (n.selected === (n.id === fid) ? n : { ...n, selected: n.id === fid })));
+      requestPanel({ mode: "node", id });
+    },
+    [getInternalNode, setCenter, getZoom, setNodes, requestPanel],
+  );
+
+  const focusSearch = useCallback(() => searchRef.current?.focus(), []);
+  const addDevice = useCallback(() => requestPanel({ mode: "create-node" }), [requestPanel]);
+
+  useHotkeys({ "/": focusSearch, n: addDevice });
+
+  useRegisterCommands(
+    [
+      { id: "canvas:add", label: "Add device", group: "Canvas", hint: "N", run: addDevice },
+      ...(dirty
+        ? [{ id: "canvas:save", label: "Save layout", group: "Canvas" as const, hint: "Ctrl S", run: () => void save() }]
+        : []),
+      { id: "canvas:search", label: "Search devices", group: "Canvas", hint: "/", run: focusSearch },
+      { id: "canvas:fit", label: "Fit view", group: "Canvas", run: () => void fitView({ padding: "15%" }) },
+      ...devices.map((d) => ({
+        id: `device:${d.id}`,
+        label: `Go to device: ${d.label}`,
+        group: "Devices" as const,
+        run: () => goToDevice(d.id),
+      })),
+    ],
+    [addDevice, dirty, save, focusSearch, fitView, devices, goToDevice],
+  );
+
   useEffect(() => {
     if (!saved) return;
     const t = window.setTimeout(() => setSaved(false), 2000);
@@ -357,6 +413,7 @@ function Editor({ detail }: { detail: CanvasDetail }) {
       <TopbarActions>
         <div className="canvas-bar">
           <CanvasSwitcher currentId={detail.id} name={detail.name} />
+          <CanvasSearch ref={searchRef} devices={devices} onPick={goToDevice} />
           {dirty && <span className="canvas-bar__state">Unsaved changes</span>}
           {!dirty && saved && <span className="canvas-bar__state">Saved</span>}
           {(saveError ?? connectError) && (

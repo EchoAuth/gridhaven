@@ -402,3 +402,63 @@ describe("saveLayout", () => {
     });
   });
 });
+
+describe("CanvasView keyboard and search", () => {
+  function setup(body: CanvasDetail = detail) {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockImplementation((url: string) =>
+        Promise.resolve(ok(url === "/api/canvases" ? [] : body)),
+      ),
+    );
+    renderAt();
+  }
+
+  it("focuses the search on /", async () => {
+    setup();
+    await screen.findByText("opnsense");
+    fireEvent.keyDown(document.body, { key: "/" });
+    expect(document.activeElement).toBe(
+      screen.getByRole("combobox", { name: "Search devices" }),
+    );
+  });
+
+  it("opens the create panel on n", async () => {
+    setup();
+    await screen.findByText("opnsense");
+    fireEvent.keyDown(document.body, { key: "n" });
+    expect(await screen.findByText("New device")).toBeTruthy();
+  });
+
+  it("ignores n typed inside an input", async () => {
+    setup();
+    await screen.findByText("opnsense");
+    const input = screen.getByRole("combobox", { name: "Search devices" });
+    fireEvent.keyDown(input, { key: "n" });
+    expect(screen.queryByText("New device")).toBeNull();
+  });
+
+  it("opens a node's panel from a search result", async () => {
+    setup();
+    await screen.findByText("opnsense");
+    const input = screen.getByRole("combobox", { name: "Search devices" });
+    fireEvent.change(input, { target: { value: "10.0.1" } });
+    const opt = within(screen.getByRole("listbox", { name: "Device results" })).getByRole("option");
+    expect(opt.textContent).toContain("opnsense");
+    fireEvent.keyDown(input, { key: "Enter" });
+    expect(await screen.findByText("Device")).toBeTruthy();
+    expect(screen.getByDisplayValue("opnsense")).toBeTruthy();
+  });
+
+  it("says when nothing matches and disables the field on an empty canvas", async () => {
+    setup();
+    await screen.findByText("opnsense");
+    const input = screen.getByRole("combobox", { name: "Search devices" });
+    fireEvent.change(input, { target: { value: "zzzz" } });
+    expect(screen.getByText("No devices match")).toBeTruthy();
+    cleanup();
+    setup({ ...detail, nodes: [] });
+    const empty = (await screen.findByPlaceholderText("No devices yet")) as HTMLInputElement;
+    expect(empty.disabled).toBe(true);
+  });
+});

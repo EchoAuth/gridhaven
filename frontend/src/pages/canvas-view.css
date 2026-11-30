@@ -131,13 +131,16 @@
   .canvas-bar {
     flex-wrap: nowrap;
     gap: var(--s-2);
+    overflow: hidden;
   }
   .canvas-bar .btn {
     white-space: nowrap;
-    flex: none;
+    flex: 0 1 auto;
+    min-width: 0;
+    padding-inline: var(--s-2);
   }
   .canvas-bar__name {
-    max-width: 8ch;
+    display: none;
   }
   .canvas-bar__state,
   .canvas-bar__more {
