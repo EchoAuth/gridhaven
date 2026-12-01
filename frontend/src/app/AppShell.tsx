@@ -219,6 +219,12 @@ function Shell() {
               run: () => navigate("/settings", { state: { focusToken: stamp() } }),
             },
             {
+              id: "settings:appearance",
+              label: "Settings: Appearance",
+              group: "App" as const,
+              run: () => navigate("/settings", { state: { focusTheme: stamp() } }),
+            },
+            {
               id: "settings:share",
               label: "Manage share link",
               group: "App" as const,

@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from "react";
+import { useSyncExternalStore, type CSSProperties } from "react";
 import {
   DEFAULT_DARK,
   DEFAULT_LIGHT,
@@ -96,11 +96,27 @@ export function useThemeChoice(): ThemeChoice {
   return useSyncExternalStore(subscribe, getTheme, () => "system" as ThemeChoice);
 }
 
+function themeEntries(t: Theme): [string, string][] {
+  return [
+    ...Object.entries(t.tokens),
+    ["font-ui", t.fonts.ui],
+    ["font-mono", t.fonts.mono],
+    ["canvas-pattern", t.pattern],
+  ];
+}
+
 /** The `:root{...}` rule for a theme. The leading comment is read by the boot script in index.html. */
 export function themeCss(t: Theme): string {
-  const vars = Object.entries(t.tokens).map(([k, v]) => `--${k}:${v}`);
-  vars.push(`--font-ui:${t.fonts.ui}`, `--font-mono:${t.fonts.mono}`, `--canvas-pattern:${t.pattern}`);
+  const vars = themeEntries(t).map(([k, v]) => `--${k}:${v}`);
   return `/*${t.id}:${t.scheme}*/:root{color-scheme:${t.scheme};${vars.join(";")}}`;
+}
+
+/** The same tokens as an inline style object, for scoped previews. */
+export function themeVars(t: Theme): CSSProperties {
+  const style: Record<string, string> = {};
+  for (const [k, v] of themeEntries(t)) style[`--${k}`] = v;
+  style.colorScheme = t.scheme;
+  return style as CSSProperties;
 }
 
 function watchSystem(on: boolean): void {

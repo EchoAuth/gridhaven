@@ -7,7 +7,10 @@ import {
   resolveTheme,
   setTheme,
   syncThemeFromServer,
+  themeCss,
+  themeVars,
 } from "./theme";
+import { THEMES } from "./themes";
 
 function mockMatchMedia(dark: boolean) {
   vi.stubGlobal(
@@ -123,5 +126,21 @@ describe("theme sync", () => {
     expect(getTheme()).toBe("paper");
     await syncThemeFromServer(() => Promise.resolve({ theme: "neon" }));
     expect(getTheme()).toBe("paper");
+  });
+});
+
+describe("themeCss and themeVars", () => {
+  it("keeps the themeCss output stable", () => {
+    expect(THEMES.map(themeCss)).toMatchSnapshot();
+  });
+
+  it("themeVars mirrors the same tokens", () => {
+    for (const t of THEMES) {
+      const v = themeVars(t) as Record<string, string>;
+      expect(v["--g-main"]).toBe(t.tokens["g-main"]);
+      expect(v["--font-ui"]).toBe(t.fonts.ui);
+      expect(v["--font-mono"]).toBe(t.fonts.mono);
+      expect(v.colorScheme).toBe(t.scheme);
+    }
   });
 });

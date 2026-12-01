@@ -158,4 +158,11 @@ describe("AppShell", () => {
     expect(router.state.location.pathname).toBe("/settings");
     await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText("Token name")));
   });
+
+  it("offers Settings: Appearance in the palette", async () => {
+    const { router } = await mount("/canvas");
+    fireEvent.keyDown(document.body, { key: "k", ctrlKey: true });
+    fireEvent.click(await screen.findByRole("option", { name: /Settings: Appearance/ }));
+    expect(router.state.location.pathname).toBe("/settings");
+  });
 });
