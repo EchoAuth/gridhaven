@@ -1,6 +1,7 @@
 // Fails when the demo canvas, freshly auto-laid-out, has overlapping nodes or zones.
 // Run `npm run build` first. Env: CHROMIUM_PATH (default /usr/bin/chromium).
 // Flags: --shot <file> names the screenshot in docs/screenshots (default canvas-layout-after.png);
+//        --labels presses t and checks label pills against nodes and each other;
 //        --no-fail writes the screenshot and prints offenders but exits 0 (for a "before" shot).
 import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
@@ -46,7 +47,7 @@ try {
     { timeout: 15_000 },
   );
 
-  /* global document */
+  /* global document, getComputedStyle */
   const read = () =>
     page.evaluate(() => {
       const rect = (el) => {
@@ -94,6 +95,45 @@ try {
     for (const [zid, z] of zon) if (zid !== own && hit(r, z)) add("device on another zone", id, zid);
   }
   if (dev.length !== detail.nodes.length) offenders.push({ rule: "device count", a: String(dev.length), b: String(detail.nodes.length) });
+
+  // Handles stay invisible until a node is hovered.
+  await page.mouse.move(0, 0);
+  await page.waitForTimeout(300);
+  const visibleHandles = await page.evaluate(
+    () => [...document.querySelectorAll(".flow-handle")].filter((h) => Number(getComputedStyle(h).opacity) > 0).length,
+  );
+  if (visibleHandles > 0) offenders.push({ rule: "visible handle", a: String(visibleHandles), b: "at rest" });
+  await page.mouse.move(0, 0);
+  const firstNode = page.locator(".react-flow__node-device").first();
+  await firstNode.hover();
+  await page.waitForTimeout(300);
+  const hoverShown = await firstNode.evaluate(
+    (n) => [...n.querySelectorAll(".flow-handle")].filter((h) => Number(getComputedStyle(h).opacity) === 1).length,
+  );
+  if (hoverShown !== 2) offenders.push({ rule: "visible handle", a: `${hoverShown} on hover`, b: "expected 2" });
+  await page.mouse.move(0, 0);
+  await page.waitForTimeout(300);
+
+  if (flag("--labels")) {
+    await page.keyboard.press("t");
+    await page.waitForTimeout(300);
+    const { pills, nodes } = await page.evaluate(() => {
+      const r = (el) => {
+        const b = el.getBoundingClientRect();
+        return { x: b.left, y: b.top, w: b.width, h: b.height, t: el.textContent.trim() };
+      };
+      return {
+        pills: [...document.querySelectorAll(".flow-pill")].map(r),
+        nodes: [...document.querySelectorAll(".react-flow__node-device")].map(r),
+      };
+    });
+    for (let i = 0; i < pills.length; i++) {
+      for (const n of nodes) if (hit(pills[i], n)) add("label on node", pills[i].t, n.t);
+      for (let j = i + 1; j < pills.length; j++)
+        if (hit(pills[i], pills[j])) add("labels overlap", pills[i].t, pills[j].t);
+    }
+    console.log(`${pills.length} labels checked`);
+  }
 
   await page.addStyleTag({ content: ".react-flow__attribution { display: none !important; }" });
   await page.screenshot({ path: join(outDir, shot) });

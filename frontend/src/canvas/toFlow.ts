@@ -12,8 +12,29 @@ export function linkToEdge(l: Link): LinkFlowEdge {
       label: l.label,
       vlanId: l.vlan_id,
       speedMbps: l.speed_mbps,
+      parallelIndex: 0,
+      parallelCount: 1,
     },
+    zIndex: 0,
   };
+}
+
+/** Gives edges that share an unordered node pair an index 0..n-1 and the group size n. */
+export function assignParallel(edges: LinkFlowEdge[]): LinkFlowEdge[] {
+  const key = (e: LinkFlowEdge) =>
+    e.source < e.target ? `${e.source}|${e.target}` : `${e.target}|${e.source}`;
+  const counts = new Map<string, number>();
+  for (const e of edges) counts.set(key(e), (counts.get(key(e)) ?? 0) + 1);
+  const seen = new Map<string, number>();
+  return edges.map((e) => {
+    const k = key(e);
+    const index = seen.get(k) ?? 0;
+    seen.set(k, index + 1);
+    const count = counts.get(k) ?? 1;
+    if (!e.data) return e;
+    if (e.data.parallelIndex === index && e.data.parallelCount === count) return e;
+    return { ...e, data: { ...e.data, parallelIndex: index, parallelCount: count } };
+  });
 }
 
 export function nodeToFlow(node: Node, zones: Zone[]): DeviceFlowNode {
@@ -22,6 +43,7 @@ export function nodeToFlow(node: Node, zones: Zone[]): DeviceFlowNode {
   const flow: DeviceFlowNode = {
     id: `n-${node.id}`,
     type: "device",
+    zIndex: 1,
     position: zone
       ? { x: node.x - zone.x, y: node.y - zone.y }
       : { x: node.x, y: node.y },
@@ -61,7 +83,7 @@ export function toFlow(detail: CanvasDetail): {
     .filter((l) => nodeIds.has(l.source_id) && nodeIds.has(l.target_id))
     .map(linkToEdge);
 
-  return { nodes: [...zones, ...devices], edges };
+  return { nodes: [...zones, ...devices], edges: assignParallel(edges) };
 }
 
 type PositionedNode = ZoneFlowNode | DeviceFlowNode;

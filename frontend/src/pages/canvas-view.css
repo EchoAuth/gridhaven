@@ -257,10 +257,16 @@
 /* connect and drop affordances */
 .canvas-view .flow-handle.react-flow__handle {
   transition:
+    opacity 120ms,
     width 120ms,
     height 120ms,
     background-color 120ms,
     border-color 120ms;
+}
+@media (prefers-reduced-motion: reduce) {
+  .canvas-view .flow-handle.react-flow__handle {
+    transition: none;
+  }
 }
 .canvas-view .flow-handle.react-flow__handle:hover,
 .canvas-view .flow-handle.react-flow__handle.connectingto.valid {
@@ -294,4 +300,9 @@
   .canvas-bar .csearch__field {
     width: 168px;
   }
+}
+
+.canvas-bar__toggle[aria-pressed="true"] {
+  border-color: var(--selection);
+  color: var(--selection);
 }

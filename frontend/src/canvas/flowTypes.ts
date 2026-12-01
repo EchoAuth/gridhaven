@@ -23,6 +23,10 @@ export interface LinkEdgeData extends Record<string, unknown> {
   label: string;
   vlanId: number | null;
   speedMbps: number | null;
+  parallelIndex: number;
+  parallelCount: number;
+  /** Placed label centre in flow coordinates; null: no free spot; absent: use the midpoint. */
+  labelPos?: { x: number; y: number } | null;
 }
 
 export type DeviceFlowNode = Node<DeviceNodeData, "device">;

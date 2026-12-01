@@ -9,25 +9,30 @@ vi.mock("@xyflow/react", async (orig) => ({
 }));
 import type { LinkKind } from "../api/types";
 import LinkEdge from "./LinkEdge";
+import { LabelsContext } from "./LabelsContext";
 import type { LinkEdgeData } from "./flowTypes";
 
 afterEach(cleanup);
 
-function edge(over: Partial<LinkEdgeData>) {
-  const data: LinkEdgeData = { kind: "ethernet", label: "", vlanId: null, speedMbps: null, ...over };
+function edge(over: Partial<LinkEdgeData>, opts: { showLabels?: boolean; selected?: boolean } = {}) {
+  const data: LinkEdgeData = {
+    kind: "ethernet", label: "", vlanId: null, speedMbps: null, parallelIndex: 0, parallelCount: 1, ...over,
+  };
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const props: any = {
     id: "l-1", source: "n-1", target: "n-2", type: "link", data,
     sourceX: 0, sourceY: 0, targetX: 100, targetY: 50,
-    sourcePosition: Position.Right, targetPosition: Position.Left,
-    selected: false, animated: false, selectable: true, deletable: true,
+    sourcePosition: Position.Bottom, targetPosition: Position.Top,
+    selected: opts.selected ?? false, animated: false, selectable: true, deletable: true,
     sourceHandleId: null, targetHandleId: null,
   };
   return render(
     <ReactFlowProvider>
-      <svg>
-        <LinkEdge {...props} />
-      </svg>
+      <LabelsContext.Provider value={{ showLabels: opts.showLabels ?? false }}>
+        <svg>
+          <LinkEdge {...props} />
+        </svg>
+      </LabelsContext.Provider>
     </ReactFlowProvider>,
   );
 }
@@ -45,11 +50,45 @@ describe("LinkEdge", () => {
     expect(path.style.strokeDasharray || null).toBe(dash);
   });
   it.each([[1000, "1G"], [10000, "10G"], [100, "100M"]])("speed %i renders %s", (speedMbps, text) => {
-    const { container } = edge({ speedMbps });
+    const { container } = edge({ speedMbps }, { showLabels: true });
     expect(container.querySelector(".flow-pill__speed")?.textContent).toBe(text);
   });
   it("renders no pill without label or speed", () => {
     const { container } = edge({});
     expect(container.querySelector(".flow-pill")).toBeNull();
+  });
+  it("hides the label by default and shows it with showLabels or selection", () => {
+    expect(edge({ label: "uplink" }).container.querySelector(".flow-pill")).toBeNull();
+    cleanup();
+    expect(edge({ label: "uplink" }, { showLabels: true }).container.querySelector(".flow-pill")).toBeTruthy();
+    cleanup();
+    expect(edge({ label: "uplink" }, { selected: true }).container.querySelector(".flow-pill")).toBeTruthy();
+  });
+  it("has no marker and strokes with the kind token", () => {
+    const { container } = edge({ kind: "wifi" });
+    const path = container.querySelector("path.react-flow__edge-path") as SVGPathElement;
+    expect(path.getAttribute("marker-end")).toBeNull();
+    expect(path.getAttribute("style")).toContain("var(--link-wifi)");
+  });
+  it.each(["ethernet", "vlan", "virtual", "wifi"] as LinkKind[])("%s strokes 1.5 wide", (kind) => {
+    const { container } = edge({ kind });
+    const path = container.querySelector("path.react-flow__edge-path") as SVGPathElement;
+    expect(path.style.strokeWidth).toBe("1.5");
+    expect(path.getAttribute("marker-start")).toBeNull();
+  });
+  it("selected is 2 wide in the selection colour", () => {
+    const { container } = edge({}, { selected: true });
+    const path = container.querySelector("path.react-flow__edge-path") as SVGPathElement;
+    expect(path.style.strokeWidth).toBe("2");
+    expect(path.style.stroke).toBe("var(--selection)");
+  });
+  it("offsets parallel links by 5px", () => {
+    const start = (over: Partial<LinkEdgeData>) => {
+      const { container } = edge(over);
+      const d = container.querySelector("path.react-flow__edge-path")?.getAttribute("d") ?? "";
+      cleanup();
+      return Number(/^M([-\d.]+)/.exec(d)?.[1]);
+    };
+    expect(start({ parallelIndex: 1, parallelCount: 2 }) - start({})).toBe(5);
   });
 });

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { CanvasDetail } from "../api/types";
-import { fromFlowPositions, toFlow } from "./toFlow";
+import { assignParallel, fromFlowPositions, linkToEdge, toFlow } from "./toFlow";
 
 const s = { created_at: "", updated_at: "" };
 
@@ -112,6 +112,8 @@ describe("toFlow", () => {
     const { nodes, edges } = toFlow(detail());
     expect(nodes.map((n) => n.id)).toEqual(["z-5", "n-1", "n-2", "n-3"]);
     expect(nodes[0].zIndex).toBe(-1);
+    expect(nodes.filter((n) => n.type === "device").every((n) => n.zIndex === 1)).toBe(true);
+    expect(edges.every((e) => e.zIndex === 0)).toBe(true);
     expect(nodes[0].style).toEqual({ width: 300, height: 250 });
     expect(edges[0]).toMatchObject({
       id: "l-7",
@@ -152,5 +154,23 @@ describe("toFlow", () => {
     expect(out.zones).toEqual([
       { id: 5, x: 100, y: 200, width: 300, height: 250 },
     ]);
+  });
+});
+
+describe("assignParallel", () => {
+  const link = (id: number, s: number, t: number) =>
+    linkToEdge({
+      id, canvas_id: 1, source_id: s, target_id: t, kind: "ethernet", label: "",
+      vlan_id: null, speed_mbps: null, created_at: "", updated_at: "",
+    });
+  it("indexes links sharing a pair in either direction", () => {
+    const out = assignParallel([link(1, 1, 2), link(2, 2, 1), link(3, 1, 3)]);
+    expect(out.map((e) => [e.data?.parallelIndex, e.data?.parallelCount])).toEqual([
+      [0, 2], [1, 2], [0, 1],
+    ]);
+  });
+  it("gives a single link index 0 of 1", () => {
+    const out = assignParallel([link(1, 1, 2)]);
+    expect([out[0].data?.parallelIndex, out[0].data?.parallelCount]).toEqual([0, 1]);
   });
 });

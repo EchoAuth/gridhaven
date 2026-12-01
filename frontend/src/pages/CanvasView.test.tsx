@@ -696,4 +696,23 @@ describe("CanvasView auto layout", () => {
     await screen.findByText("This canvas is empty");
     expect((screen.getByRole("button", { name: "Auto layout" }) as HTMLButtonElement).disabled).toBe(true);
   });
+
+  it("toggles edge labels with t, persists, and ignores t inside an input", async () => {
+    localStorage.clear();
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(ok(detail)));
+    renderAt();
+    const btn = await screen.findByRole("button", { name: "Labels" });
+    expect(btn.getAttribute("aria-pressed")).toBe("false");
+    fireEvent.keyDown(document, { key: "t" });
+    expect(btn.getAttribute("aria-pressed")).toBe("true");
+    expect(localStorage.getItem("gridhaven.canvas.labels")).toBe("1");
+    const input = document.createElement("input");
+    document.body.appendChild(input);
+    fireEvent.keyDown(input, { key: "t" });
+    expect(btn.getAttribute("aria-pressed")).toBe("true");
+    input.remove();
+    fireEvent.keyDown(document, { key: "t" });
+    expect(btn.getAttribute("aria-pressed")).toBe("false");
+    expect(localStorage.getItem("gridhaven.canvas.labels")).toBe("0");
+  });
 });

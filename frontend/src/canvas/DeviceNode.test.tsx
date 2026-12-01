@@ -30,6 +30,13 @@ describe("DeviceNode", () => {
     expect(container.querySelector(".react-flow__handle.source")).toBeTruthy();
     expect(container.querySelector(".react-flow__handle.target")).toBeTruthy();
   });
+  it("puts the target handle on top and the source on the bottom", () => {
+    const { container } = mount();
+    expect(container.querySelector(".react-flow__handle.target.react-flow__handle-top")).toBeTruthy();
+    expect(container.querySelector(".react-flow__handle.source.react-flow__handle-bottom")).toBeTruthy();
+    expect(container.querySelector(".react-flow__handle-left")).toBeNull();
+    expect(container.querySelector(".react-flow__handle-right")).toBeNull();
+  });
   it("shows a status dot only when status is given", () => {
     const { container } = mount();
     expect(container.querySelector(".faceplate__status")).toBeNull();

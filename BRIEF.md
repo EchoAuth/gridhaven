@@ -97,3 +97,55 @@ topology like a clean tree diagram.
 - "Auto layout" button and key `l` re-run the layout (undoable); first load of any canvas without saved
   positions runs it automatically. The demo seed must render as a clean tree with no manual positions.
 - Minimap and zoom controls stay small, bottom right, themed. Fit-to-view on load with padding.
+
+## Operations features (added after design review of a reference screenshot set)
+Clean-room: reproduce the concepts, not any other product's name, code, copy or assets.
+Sidebar grows into groups: **Network** (Map, Racks, Floor plans, Domains, IP addresses, Exposure, Models),
+**Monitoring** (Services, Health, Backups, Power, Updates, Configs, Alerts, Logs), Docs, Settings.
+Each is a page behind the same auth; every page has empty, loading and error states and works in all themes.
+- **Map detail drawer**: click a node, right-hand drawer with name, model, IP, up/down and "seen Ns ago",
+  actions (open device page, add cable), management link, live **front panel**, details grid
+  (kind, mgmt IP, OS, serial, MAC, seen by, first/last seen) and a connections list. Map header strip:
+  "scanned Ns ago", up/down counts, link count, find box, view toggles, Add menu, Scan now.
+  "Recent changes" feed at the bottom (new device, went down, warranty ending, IP changed).
+- **Port mapping (core feature)**: a device model catalog (built-in YAML hint files for common switches,
+  routers, APs, patch panels, NAS and servers, plus a user-editable layout editor) draws the real
+  front panel: port count and numbering, SFP/10G cages, PoE marks, state colours (device known,
+  up but unidentified, no link). Per-port table: state, speed, PoE watts, VLAN, connected-to.
+  Sources, merged and labelled by origin on each row: LLDP/CDP, MAC address table, ARP,
+  SNMP v2c/v3 polling (optional, read-only, credentials stored encrypted), and manual cabling.
+  Click a port to see what is plugged in; drag from port to port to cable (also across patch panels,
+  tracing the full path); cables sync to Map links; bonds/LAGs shown as one link with members.
+- **Racks and floor plans**: rack elevation with U positions, power per rack, floor plan upload with
+  pinned devices. **IP addresses**: subnet and VLAN tables, used/free, conflict detection, DHCP leases
+  import. **Domains and Exposure**: domain list with DNS records and expiry, which services are
+  reachable from outside (tunnel hostnames, port forwards), flagged when unintended.
+- **Services page**: every check as a row (status, device, service, check target, last result with
+  latency, uptime 24h/7d/30d, 24-bar history strip), filter, "only down". **Health page**: grouped by
+  device: certificate expiry, storage pools (last scrub, % used), PSUs, sensors (temps, fans),
+  disks (SMART, endurance), containers with failing health checks; states ok / needs a look / degraded;
+  "Problems only" toggle. **Backups, Power, Updates, Configs, Logs, Media**: each a simple table-first page
+  (last backup per device and age, UPS load and runtime, pending updates, config snapshots with diff,
+  syslog/journal tail, photos and manuals per device). Build the data model and a manual-entry UI first;
+  automatic collectors come as optional plugins.
+- **Alerts for down services (optional, off by default)**: `ALERTS_ENABLED=false` in `.env` and a toggle in
+  Settings. When on: a check that fails N times in a row opens an alert; **one message per root cause**
+  (if the gateway or switch is down, children are folded under it); recovery message; cooldown and
+  quiet hours; rules ("everything", per zone, per tag, per service, custom) and **targets**: webhook,
+  Discord, Slack, Telegram, ntfy, Gotify, SMTP email, plus a built-in log target. "Send test" button,
+  history table with state, opened, root cause, duration, alert count, message queue status.
+  Alerts page also shows how alerts work in a collapsible help block. Rules and targets are editable in
+  the UI and exportable as YAML. Secrets are never echoed. Alert delivery failures are retried with backoff.
+
+## Alerts are per service (overrides the global wording in "Operations features")
+Alerts are opt-in **per service check**, never global. Each check has an "Alert me" switch, off by default;
+a check without it never sends anything. `ALERTS_ENABLED` is only the master kill switch for the sender
+(default true once at least one target exists); nothing is alerted until a service is switched on.
+- Switch lives on the check row (Services page, node panel) and in the check editor, plus bulk
+  enable/disable for a selection, a zone or a tag.
+- Per-service settings: failure threshold N, recovery message on/off, cooldown, quiet hours,
+  and which targets receive it (default: all enabled targets).
+- Root-cause folding only considers services that have alerts on: a down gateway with alerts on
+  folds its alerting children under one message; children without the switch stay silent.
+- Alerts page lists only alerting services, with a "services with alerts: n of m" summary and a link to
+  enable more. "Send test" per target and per service. Rules are optional extras, not required.

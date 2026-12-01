@@ -11,7 +11,8 @@
     "typecheck": "tsc --noEmit",
     "size": "node scripts/check-bundle.mjs",
     "screenshots": "node scripts/screenshots.mjs",
-    "check:layout": "node scripts/check-layout.mjs"
+    "check:layout": "node scripts/check-layout.mjs",
+    "check:labels": "node scripts/check-layout.mjs --labels --shot canvas-labels.png"
   },
   "dependencies": {
     "@dagrejs/dagre": "^3.1.4",

@@ -7,6 +7,9 @@ import {
   MiniMap,
   ReactFlow,
   ReactFlowProvider,
+  getBezierPath,
+  Position,
+  useConnection,
   useEdgesState,
   useNodesInitialized,
   useNodesState,
@@ -42,7 +45,9 @@ import ChecksSection from "../checks/ChecksSection";
 import { autoLayout } from "../canvas/autoLayout";
 import { buildLayout } from "../canvas/layout";
 import { edgeTypes, nodeTypes } from "../canvas/registry";
-import { applyLayoutToFlow, linkToEdge, nodeToFlow, toFlow } from "../canvas/toFlow";
+import { applyLayoutToFlow, assignParallel, linkToEdge, nodeToFlow, toFlow } from "../canvas/toFlow";
+import { LabelsContext } from "../canvas/LabelsContext";
+import { placeLabels } from "../canvas/edgeLabels";
 import { reparentOnDrop, zoneAtCentre } from "../canvas/zoneDrop";
 import LiveIndicator from "../live/LiveIndicator";
 import { toFaceplateStatus } from "../live/statusMap";
@@ -83,6 +88,16 @@ export function saveLayout(
   viewport: Viewport,
 ): Promise<Layout> {
   return api.canvases.putLayout(canvasId, buildLayout(nodes, viewport));
+}
+
+const LABELS_KEY = "gridhaven.canvas.labels";
+
+function readLabels(): boolean {
+  try {
+    return localStorage.getItem(LABELS_KEY) === "1";
+  } catch {
+    return false;
+  }
 }
 
 const pairKey = (a: string, b: string) => (a < b ? `${a}|${b}` : `${b}|${a}`);
@@ -234,7 +249,7 @@ function Editor({
           target_id: Number(c.target.slice(2)),
           kind: "ethernet",
         })
-        .then((link) => setEdges((es) => [...es, linkToEdge(link)]))
+        .then((link) => setEdges((es) => assignParallel([...es, linkToEdge(link)])))
         .catch((e: unknown) => setConnectError(messageOf(e)))
         .finally(() => pendingRef.current.delete(key));
     },
@@ -461,7 +476,7 @@ function Editor({
         return next;
       });
       setNodes((ns) => ns.filter((f) => f.id !== fid));
-      setEdges((es) => es.filter((e) => e.source !== fid && e.target !== fid));
+      setEdges((es) => assignParallel(es.filter((e) => e.source !== fid && e.target !== fid)));
     },
     [setNodes, setEdges],
   );
@@ -469,13 +484,15 @@ function Editor({
   const onLinkSaved = useCallback(
     (l: ApiLink) => {
       const { data } = linkToEdge(l);
-      setEdges((es) => es.map((e) => (e.id === `l-${l.id}` ? { ...e, data } : e)));
+      setEdges((es) =>
+        assignParallel(es.map((e) => (e.id === `l-${l.id}` ? { ...e, data } : e))),
+      );
     },
     [setEdges],
   );
 
   const dropLink = useCallback(
-    (id: number) => setEdges((es) => es.filter((e) => e.id !== `l-${id}`)),
+    (id: number) => setEdges((es) => assignParallel(es.filter((e) => e.id !== `l-${id}`))),
     [setEdges],
   );
 
@@ -488,6 +505,58 @@ function Editor({
       }),
     [nodes, statuses],
   );
+
+  const [showLabels, setShowLabels] = useState(readLabels);
+  const toggleLabels = useCallback(() => {
+    setShowLabels((v) => {
+      const next = !v;
+      try {
+        localStorage.setItem(LABELS_KEY, next ? "1" : "0");
+      } catch {
+        /* storage unavailable: the toggle still works for this session */
+      }
+      return next;
+    });
+  }, []);
+  const labelsValue = useMemo(() => ({ showLabels }), [showLabels]);
+  const connecting = useConnection().inProgress;
+
+  const displayEdges = useMemo(() => {
+    if (!showLabels) return edges;
+    const rects = new Map<string, { x: number; y: number; w: number; h: number }>();
+    for (const n of nodes) {
+      if (n.type !== "device") continue;
+      const internal = getInternalNode(n.id);
+      const w = internal?.measured.width;
+      const h = internal?.measured.height;
+      if (!internal || !w || !h) continue;
+      const p = internal.internals.positionAbsolute;
+      rects.set(n.id, { x: p.x, y: p.y, w, h });
+    }
+    const boxes = [];
+    for (const e of edges) {
+      const text = `${e.data?.label ?? ""}${e.data?.speedMbps ? "1000M" : ""}`;
+      if (!text) continue;
+      const a = rects.get(e.source);
+      const b = rects.get(e.target);
+      if (!a || !b) continue;
+      const dx = ((e.data?.parallelIndex ?? 0) - ((e.data?.parallelCount ?? 1) - 1) / 2) * 10;
+      const [, mx, my] = getBezierPath({
+        sourceX: a.x + a.w / 2 + dx,
+        sourceY: a.y + a.h,
+        sourcePosition: Position.Bottom,
+        targetX: b.x + b.w / 2 + dx,
+        targetY: b.y,
+        targetPosition: Position.Top,
+      });
+      boxes.push({ id: e.id, x: mx, y: my, w: 16 + 7 * text.length, h: 20 });
+    }
+    const placed = placeLabels(boxes, [...rects.values()]);
+    return edges.map((e) => {
+      const pos = placed.get(e.id);
+      return pos === undefined || !e.data ? e : { ...e, data: { ...e.data, labelPos: pos } };
+    });
+  }, [showLabels, nodes, edges, getInternalNode]);
 
   const devices = useMemo(
     () =>
@@ -526,6 +595,7 @@ function Editor({
       ? { "/": focusSearch }
       : { "/": focusSearch, n: addDevice, l: () => void runAutoLayout() },
   );
+  useHotkeys({ t: toggleLabels });
 
   const exportImage = useCallback(
     async (kind: "png" | "svg") => {
@@ -602,6 +672,7 @@ function Editor({
       ...(readOnly
         ? []
         : [{ id: "canvas:import-json", label: "Import layout JSON", group: "Canvas" as const, run: openImport }]),
+      { id: "canvas:labels", label: "Canvas: Toggle edge labels", group: "Canvas", hint: "T", run: toggleLabels },
       { id: "canvas:fit", label: "Fit view", group: "Canvas", run: () => void fitView({ padding: "15%" }) },
       ...devices.map((d) => ({
         id: `device:${d.id}`,
@@ -610,7 +681,7 @@ function Editor({
         run: () => goToDevice(d.id),
       })),
     ],
-    [readOnly, addDevice, runAutoLayout, dirty, save, focusSearch, fitView, devices, goToDevice, isEmpty, exportImage, exportLayoutJson, openImport],
+    [readOnly, addDevice, runAutoLayout, dirty, save, focusSearch, fitView, devices, goToDevice, isEmpty, exportImage, exportLayoutJson, openImport, toggleLabels],
   );
 
   useEffect(() => {
@@ -648,7 +719,12 @@ function Editor({
   }, [blocker]);
 
   return (
-    <div className="canvas-view" ref={viewRef} tabIndex={-1}>
+    <LabelsContext.Provider value={labelsValue}>
+    <div
+      className={connecting ? "canvas-view canvas-view--connecting" : "canvas-view"}
+      ref={viewRef}
+      tabIndex={-1}
+    >
       <TopbarActions>
         <div className="canvas-bar">
           <CanvasSwitcher currentId={detail.id} name={detail.name} />
@@ -662,6 +738,16 @@ function Editor({
               {saveError ?? connectError}
             </span>
           )}
+          <button
+            type="button"
+            className="btn btn--secondary canvas-bar__toggle"
+            aria-pressed={showLabels}
+            aria-keyshortcuts="T"
+            disabled={isEmpty}
+            onClick={toggleLabels}
+          >
+            Labels
+          </button>
           {!readOnly && (
             <>
               <button
@@ -713,12 +799,13 @@ function Editor({
 
       <ReactFlow
         nodes={displayNodes}
-        edges={edges}
+        edges={displayEdges}
         onNodesChange={handleNodesChange}
         onEdgesChange={onEdgesChange}
         onConnect={onConnect}
         nodesDraggable={!readOnly}
         nodesConnectable={!readOnly}
+        elevateEdgesOnSelect={false}
         edgesReconnectable={!readOnly}
         deleteKeyCode={readOnly ? null : undefined}
         isValidConnection={isValidConnection}
@@ -935,6 +1022,7 @@ function Editor({
         </EditorPanel>
       )}
     </div>
+    </LabelsContext.Provider>
   );
 }
 

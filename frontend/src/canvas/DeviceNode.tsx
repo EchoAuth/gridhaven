@@ -3,10 +3,10 @@ import Faceplate from "./Faceplate";
 import type { DeviceFlowNode } from "./flowTypes";
 import "./flow.css";
 
-export default function DeviceNode({ data, selected }: NodeProps<DeviceFlowNode>) {
+export default function DeviceNode({ data, selected, isConnectable }: NodeProps<DeviceFlowNode>) {
   return (
     <div className="flow-device">
-      <Handle type="target" position={Position.Left} className="flow-handle" />
+      <Handle type="target" position={Position.Top} className="flow-handle" isConnectable={isConnectable} />
       <Faceplate
         type={data.type}
         label={data.label}
@@ -15,7 +15,7 @@ export default function DeviceNode({ data, selected }: NodeProps<DeviceFlowNode>
         status={data.status}
         selected={selected}
       />
-      <Handle type="source" position={Position.Right} className="flow-handle" />
+      <Handle type="source" position={Position.Bottom} className="flow-handle" isConnectable={isConnectable} />
     </div>
   );
 }
