@@ -176,3 +176,8 @@
 .react-flow__attribution a {
   color: var(--muted);
 }
+
+/* links sit behind cards: xyflow gives an edge the z of its nodes, so pin it below them */
+.react-flow__edges > svg {
+  z-index: 0 !important;
+}

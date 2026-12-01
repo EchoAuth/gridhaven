@@ -618,6 +618,16 @@ describe("CanvasView auto layout", () => {
     expect(screen.getByText("Layout applied.", { exact: false }).textContent).toContain("Undo");
   });
 
+  it("passes nodesConnectable false in the read-only share view and true when editable", async () => {
+    setup({ ...unsaved, layout_saved: true }, true);
+    await screen.findByText("core-sw");
+    expect(flowProps?.nodesConnectable).toBe(false);
+    cleanup();
+    setup({ ...unsaved, layout_saved: true }, false);
+    await screen.findByText("core-sw");
+    expect(flowProps?.nodesConnectable).toBe(true);
+  });
+
   it("leaves a saved canvas alone", async () => {
     setup({ ...unsaved, layout_saved: true });
     await screen.findByText("core-sw");

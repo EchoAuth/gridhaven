@@ -114,6 +114,86 @@ try {
   await page.mouse.move(0, 0);
   await page.waitForTimeout(300);
 
+  // Links: one stroke weight, no arrowheads, bottom-to-top, behind the cards.
+  const arrowheads = await page.evaluate(
+    () =>
+      [...document.querySelectorAll(".react-flow__edge path[marker-end], .react-flow__edge path[marker-start]")].filter(
+        (p) => (p.getAttribute("marker-end") || p.getAttribute("marker-start") || "").trim() !== "",
+      ).length,
+  );
+  if (arrowheads > 0) offenders.push({ rule: "arrowhead", a: String(arrowheads), b: "expected 0" });
+
+  const edgeInfo = await page.evaluate(() =>
+    [...document.querySelectorAll(".react-flow__edge")].map((g) => {
+      const p = g.querySelector(".react-flow__edge-path");
+      const len = p.getTotalLength();
+      const m = p.getScreenCTM();
+      const pt = (at) => {
+        const q = p.getPointAtLength(at);
+        return { x: m.a * q.x + m.c * q.y + m.e, y: m.b * q.x + m.d * q.y + m.f };
+      };
+      return { id: g.getAttribute("data-id"), width: getComputedStyle(p).strokeWidth, start: pt(0), end: pt(len) };
+    }),
+  );
+  if (edgeInfo.length !== detail.links.length)
+    offenders.push({ rule: "edge count", a: String(edgeInfo.length), b: String(detail.links.length) });
+  const linkById = new Map(detail.links.map((l) => [`l-${l.id}`, l]));
+  for (const e of edgeInfo) {
+    if (e.width !== "1.5px") add("edge stroke", e.id, e.width);
+    const l = linkById.get(e.id);
+    const src = l && rects.devices[`n-${l.source_id}`];
+    const tgt = l && rects.devices[`n-${l.target_id}`];
+    if (!src || !tgt) continue;
+    if (e.start.y < src.y + src.h - 6) add("edge direction", `${e.id} start`, "above source bottom");
+    if (e.end.y > tgt.y + 6) add("edge direction", `${e.id} end`, "below target top");
+  }
+
+  const stacking = await page.evaluate(() => {
+    const z = (el) => {
+      const v = getComputedStyle(el).zIndex;
+      return v === "auto" ? 0 : Number(v);
+    };
+    const edgeZ = [".react-flow__edges", ".react-flow__edges > svg", ".react-flow__edge"]
+      .flatMap((s) => [...document.querySelectorAll(s)])
+      .map(z);
+    const nodeZ = [...document.querySelectorAll(".react-flow__node-device")].map(z);
+    const covered = [...document.querySelectorAll(".react-flow__node-device")].filter((n) => {
+      const r = n.getBoundingClientRect();
+      const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+      return !top || !n.contains(top);
+    }).length;
+    return { edgeMax: Math.max(0, ...edgeZ), nodeMin: Math.min(...nodeZ), covered };
+  });
+  if (stacking.edgeMax >= stacking.nodeMin)
+    offenders.push({ rule: "edges above nodes", a: `edge z ${stacking.edgeMax}`, b: `node z ${stacking.nodeMin}` });
+  if (stacking.covered > 0) offenders.push({ rule: "edges above nodes", a: `${stacking.covered} covered`, b: "at centre" });
+
+  // Share view: no session, hover a device, no handle shows.
+  const created = await page.request.post(`${BASE}/api/share`);
+  if (!created.ok()) throw new Error(`share enable failed: ${created.status()}`);
+  const { key } = await created.json();
+  try {
+    const anon = await browser.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: "dark" });
+    const sp = await anon.newPage();
+    await sp.goto(`${BASE}/share/${key}/canvas/${detail.id}`, { waitUntil: "networkidle" });
+    await sp.waitForFunction(
+      (n) => document.querySelectorAll(".react-flow__node-device").length === n,
+      detail.nodes.length,
+      { timeout: 15_000 },
+    );
+    await sp.locator(".react-flow__node-device").first().hover();
+    await sp.waitForTimeout(300);
+    const shared = await sp.evaluate(() => ({
+      total: document.querySelectorAll(".flow-handle").length,
+      shown: [...document.querySelectorAll(".flow-handle")].filter((h) => Number(getComputedStyle(h).opacity) > 0).length,
+    }));
+    if (shared.total === 0) offenders.push({ rule: "share handle", a: "no handles found", b: "expected some" });
+    if (shared.shown > 0) offenders.push({ rule: "share handle", a: `${shared.shown} visible`, b: "expected 0" });
+    await anon.close();
+  } finally {
+    await page.request.delete(`${BASE}/api/share`);
+  }
+
   if (flag("--labels")) {
     await page.keyboard.press("t");
     await page.waitForTimeout(300);
