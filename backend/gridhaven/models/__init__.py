@@ -9,6 +9,7 @@ from gridhaven.models.docs import Page, PageRevision
 from gridhaven.models.event import EventKind, NodeEvent
 from gridhaven.models.port import NodePort, PortSource, PortState
 from gridhaven.models.setting import Setting
+from gridhaven.models.snmp import SnmpConfig
 
 __all__ = [
     "ApiToken",
@@ -34,6 +35,7 @@ __all__ = [
     "PortState",
     "ScanJob",
     "Setting",
+    "SnmpConfig",
     "User",
     "Zone",
     "ZoneKind",

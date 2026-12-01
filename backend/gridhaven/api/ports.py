@@ -15,6 +15,7 @@ from gridhaven.schemas import (
     IngestResult,
     NodePorts,
     ObservationBatch,
+    ObservationIn,
     PortRow,
     PortUpdate,
 )
@@ -121,26 +122,24 @@ def _check_peer(session: Session, node: Node, data: dict) -> None:
             raise unprocessable(f"connected_port_key {key!r} is not a port of the connected node")
 
 
-@router.post("/observations", response_model=IngestResult)
-def ingest_observations(
-    node_id: int, body: ObservationBatch, session: SessionDep, _user: UserDep
+def apply_observations(
+    session: Session,
+    node: Node,
+    model: ModelDefinition,
+    source: PortSource,
+    items: list[ObservationIn],
+    replace: bool,
+    observed_at: datetime,
 ) -> IngestResult:
-    node = get_or_404(session, Node, node_id)
-    if node.model_slug is None:
-        raise HTTPException(status_code=409, detail="Node has no device model")
-    model = _model_for(session, node.model_slug)
-    if model is None:
-        raise HTTPException(status_code=409, detail="Node's device model no longer exists")
+    """Upsert one observation row per item and port; shared by the HTTP route and pollers."""
     ports = expand_ports(model)
     by_key = {port_key(p.group, p.number): p for p in ports}
     by_label = {p.label.lower(): p for p in ports}
-    source = PortSource(body.source)
-    observed_at = body.observed_at or datetime.now(UTC)
 
     seen: set[tuple[str, int]] = set()
     rejected: list[Rejected] = []
     resolved = 0
-    for index, item in enumerate(body.items):
+    for index, item in enumerate(items):
         port = by_key.get(item.port) or by_label.get(item.port.strip().lower())
         if port is None:
             rejected.append(Rejected(index=index, error=f"port {item.port!r} is not in the model"))
@@ -178,7 +177,7 @@ def ingest_observations(
             resolved += 1
 
     removed = 0
-    if body.replace:
+    if replace:
         stale = [
             r
             for r in session.scalars(
@@ -191,11 +190,32 @@ def ingest_observations(
         removed = len(stale)
     session.commit()
     return IngestResult(
-        accepted=len(body.items) - len(rejected),
+        accepted=len(items) - len(rejected),
         resolved=resolved,
-        unresolved=len(body.items) - len(rejected) - resolved,
+        unresolved=len(items) - len(rejected) - resolved,
         removed=removed,
         rejected=rejected,
+    )
+
+
+@router.post("/observations", response_model=IngestResult)
+def ingest_observations(
+    node_id: int, body: ObservationBatch, session: SessionDep, _user: UserDep
+) -> IngestResult:
+    node = get_or_404(session, Node, node_id)
+    if node.model_slug is None:
+        raise HTTPException(status_code=409, detail="Node has no device model")
+    model = _model_for(session, node.model_slug)
+    if model is None:
+        raise HTTPException(status_code=409, detail="Node's device model no longer exists")
+    return apply_observations(
+        session,
+        node,
+        model,
+        PortSource(body.source),
+        body.items,
+        body.replace,
+        body.observed_at or datetime.now(UTC),
     )
 
 

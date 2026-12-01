@@ -13,6 +13,7 @@ from gridhaven.checks.probes import ProbeResult, run_probe
 from gridhaven.config import Settings
 from gridhaven.db import SessionLocal, get_engine, utcnow
 from gridhaven.models import Check, CheckResult, CheckState, NodeEvent, NodePort, PortSource
+from gridhaven.snmp.poller import poll_due
 
 log = logging.getLogger(__name__)
 
@@ -136,21 +137,39 @@ async def scheduler_loop(settings: Settings) -> None:
         return SessionLocal(bind=engine)
 
     last_purge: datetime | None = None
-    while True:
+    snmp_task: asyncio.Task[None] | None = None
+
+    async def poll_snmp(at: datetime) -> None:
         try:
-            now = utcnow()
-            await run_due(factory, now)
-            if last_purge is None or (now - last_purge).total_seconds() >= PURGE_EVERY_S:
-                with factory() as session:
-                    purge_old(
-                        session,
-                        now,
-                        settings.check_retention_days,
-                        settings.observation_ttl_hours,
-                    )
-                last_purge = now
+            await poll_due(factory, at)
         except asyncio.CancelledError:
             raise
         except Exception:
-            log.exception("check scheduler iteration failed")
-        await asyncio.sleep(settings.check_tick_s)
+            log.exception("snmp polling failed")
+
+    try:
+        while True:
+            try:
+                now = utcnow()
+                await run_due(factory, now)
+                # SNMP walks are slow: run them beside the checks, one pass at a time.
+                if settings.snmp_enabled and (snmp_task is None or snmp_task.done()):
+                    snmp_task = asyncio.create_task(poll_snmp(now))
+                if last_purge is None or (now - last_purge).total_seconds() >= PURGE_EVERY_S:
+                    with factory() as session:
+                        purge_old(
+                            session,
+                            now,
+                            settings.check_retention_days,
+                            settings.observation_ttl_hours,
+                        )
+                    last_purge = now
+            except asyncio.CancelledError:
+                raise
+            except Exception:
+                log.exception("check scheduler iteration failed")
+            await asyncio.sleep(settings.check_tick_s)
+    finally:
+        if snmp_task is not None and not snmp_task.done():
+            snmp_task.cancel()
+            await asyncio.gather(snmp_task, return_exceptions=True)

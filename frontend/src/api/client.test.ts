@@ -260,6 +260,25 @@ describe("system, tokens and share", () => {
       method: "GET",
     });
   });
+
+  it("calls the snmp endpoints", async () => {
+    const put = await call(200, () => api.putSnmp(4, { version: "2c", community: "x" }));
+    expect(put).toMatchObject({ url: "/api/nodes/4/snmp", method: "PUT" });
+    expect(JSON.parse(put.body as string)).toEqual({ version: "2c", community: "x" });
+    expect(await call(200, () => api.getSnmp(4))).toMatchObject({ url: "/api/nodes/4/snmp", method: "GET" });
+    expect(await call(200, () => api.testSnmp(4))).toMatchObject({
+      url: "/api/nodes/4/snmp/test",
+      method: "POST",
+    });
+    expect(await call(200, () => api.pollSnmp(4))).toMatchObject({
+      url: "/api/nodes/4/snmp/poll",
+      method: "POST",
+    });
+    expect(await call(204, () => api.deleteSnmp(4))).toMatchObject({
+      url: "/api/nodes/4/snmp",
+      method: "DELETE",
+    });
+  });
 });
 
 describe("device models", () => {

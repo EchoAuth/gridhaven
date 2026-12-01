@@ -28,6 +28,7 @@ EXPECTED = {
     "node_ports",
     "cables",
     "bonds",
+    "snmp_configs",
 }
 
 
@@ -179,4 +180,18 @@ def test_port_observation_columns(tmp_path: Path) -> None:
     engine = create_engine(url)
     cols = {c["name"] for c in inspect(engine).get_columns("node_ports")}
     assert not cols & {"remote_chassis_id", "remote_macs"}
+    engine.dispose()
+
+
+def test_snmp_configs_table(tmp_path: Path) -> None:
+    url = f"sqlite:///{tmp_path / 's.db'}"
+    cfg = alembic_config(url)
+    command.upgrade(cfg, "head")
+    engine = create_engine(url)
+    cols = {c["name"] for c in inspect(engine).get_columns("snmp_configs")}
+    assert {"node_id", "secret_enc", "interval_s", "last_error", "v3_priv_proto"} <= cols
+    command.downgrade(cfg, "0011")
+    assert "snmp_configs" not in inspect(engine).get_table_names()
+    command.upgrade(cfg, "head")
+    assert "snmp_configs" in inspect(engine).get_table_names()
     engine.dispose()

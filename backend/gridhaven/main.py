@@ -3,8 +3,10 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import APIRouter, Depends, FastAPI, HTTPException
-from fastapi.responses import FileResponse
+from fastapi import APIRouter, Depends, FastAPI, HTTPException, Request
+from fastapi.encoders import jsonable_encoder
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import FileResponse, JSONResponse
 
 from gridhaven.api import (
     auth,
@@ -24,6 +26,7 @@ from gridhaven.api import (
     ports,
     settings_ui,
     share,
+    snmp,
     system,
     tokens,
     zones,
@@ -47,6 +50,7 @@ OPENAPI_TAGS = [
     {"name": "imports", "description": "Bulk import of devices and links from JSON or CSV."},
     {"name": "models", "description": "Device model catalog: built-in and custom front panels."},
     {"name": "ports", "description": "Per-port state and cabling merged from several sources."},
+    {"name": "snmp", "description": "Read-only SNMP polling settings per device."},
     {"name": "pages", "description": "Documentation pages, revisions, wiki links and search."},
     {"name": "events", "description": "Live check state changes over Server-Sent Events."},
     {"name": "auth", "description": "Admin setup, login, logout and password change."},
@@ -74,6 +78,19 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
             await asyncio.gather(task, return_exceptions=True)
 
 
+SECRET_FIELDS = {"community", "v3_auth_key", "v3_priv_key"}
+
+
+async def validation_handler(_request: Request, exc: RequestValidationError) -> JSONResponse:
+    errors = []
+    for err in exc.errors():
+        if SECRET_FIELDS & {str(part) for part in err.get("loc", ())}:
+            err = {k: v for k, v in err.items() if k not in ("input", "ctx")}
+            err["msg"] = "Invalid value"
+        errors.append(err)
+    return JSONResponse(status_code=422, content={"detail": jsonable_encoder(errors)})
+
+
 def create_app() -> FastAPI:
     settings = get_settings()
     app = FastAPI(
@@ -84,6 +101,8 @@ def create_app() -> FastAPI:
         redoc_url=None,
         openapi_tags=OPENAPI_TAGS,
     )
+
+    app.add_exception_handler(RequestValidationError, validation_handler)  # type: ignore[arg-type]
 
     api = APIRouter(prefix="/api")
     api.include_router(health.router, tags=["system"])
@@ -102,6 +121,7 @@ def create_app() -> FastAPI:
     protected.include_router(ports.router)
     protected.include_router(cables.router)
     protected.include_router(bonds.router)
+    protected.include_router(snmp.router)
     protected.include_router(events.router)
     protected.include_router(tokens.router)
     protected.include_router(share.router)

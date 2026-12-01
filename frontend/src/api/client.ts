@@ -48,6 +48,10 @@ import type {
   IngestResult,
   NodePorts,
   ObservationBatch,
+  PollResult,
+  SnmpConfig,
+  SnmpConfigIn,
+  SnmpTestResult,
   UnresolvedNeighbour,
   PortRow,
   PortUpdate,
@@ -287,6 +291,12 @@ export const api = {
     request<void>("DELETE", `/nodes/${nodeId}/ports/${encodeURIComponent(group)}/${number}`),
   ingestObservations: (nodeId: number, b: ObservationBatch) =>
     request<IngestResult>("POST", `/nodes/${nodeId}/ports/observations`, b),
+  getSnmp: (nodeId: number) => request<SnmpConfig>("GET", `/nodes/${nodeId}/snmp`),
+  putSnmp: (nodeId: number, b: SnmpConfigIn) =>
+    request<SnmpConfig>("PUT", `/nodes/${nodeId}/snmp`, b),
+  deleteSnmp: (nodeId: number) => request<void>("DELETE", `/nodes/${nodeId}/snmp`),
+  testSnmp: (nodeId: number) => request<SnmpTestResult>("POST", `/nodes/${nodeId}/snmp/test`),
+  pollSnmp: (nodeId: number) => request<PollResult>("POST", `/nodes/${nodeId}/snmp/poll`),
   unresolvedNeighbours: (canvasId: number) =>
     request<UnresolvedNeighbour[]>("GET", `/canvases/${canvasId}/neighbours/unresolved`),
   listCables: (canvasId: number) => request<Cable[]>("GET", `/canvases/${canvasId}/cables`),

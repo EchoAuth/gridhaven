@@ -609,6 +609,58 @@ export interface IngestResult {
   rejected: Array<{ index: number; error: string }>;
 }
 
+export type SnmpVersion = "2c" | "3";
+
+export interface SnmpConfigIn {
+  enabled?: boolean;
+  version: SnmpVersion;
+  host?: string;
+  port?: number;
+  interval_s?: number;
+  timeout_s?: number;
+  community?: string;
+  v3_user?: string;
+  v3_auth_proto?: "none" | "sha" | "sha256";
+  v3_auth_key?: string;
+  v3_priv_proto?: "none" | "aes" | "aes256";
+  v3_priv_key?: string;
+}
+
+export interface SnmpConfig {
+  node_id: number;
+  enabled: boolean;
+  version: SnmpVersion;
+  host: string;
+  port: number;
+  interval_s: number;
+  timeout_s: number;
+  v3_user: string;
+  v3_auth_proto: "none" | "sha" | "sha256";
+  v3_priv_proto: "none" | "aes" | "aes256";
+  has_secret: boolean;
+  last_poll_at: string | null;
+  last_ok_at: string | null;
+  last_error: string;
+}
+
+export interface SnmpTestResult {
+  ok: boolean;
+  sys_name: string;
+  sys_descr: string;
+  interfaces: number;
+  error: string;
+}
+
+export interface PollResult {
+  ok: boolean;
+  error: string;
+  ports_matched: number;
+  ports_unmatched: string[];
+  snmp: IngestResult | null;
+  lldp: IngestResult | null;
+  mac: IngestResult | null;
+}
+
 export interface UnresolvedNeighbour {
   node_id: number;
   node_label: string;

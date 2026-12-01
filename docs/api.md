@@ -211,6 +211,18 @@ Per-port observations for a node, merged with the front panel of its catalog mod
 - `PUT /api/nodes/{node_id}/ports/{group}/{number}` - upsert the manual observation and return the merged row. All body fields are optional: `state`, `speed_mbps` (above 0), `poe_watts` (0 to 100, PoE ports only), `vlan_id` (1 to 4094), `tagged_vlans` (unique, each 1 to 4094), `description`, `connected_node_id`, `connected_port_key`. 404 for an unknown node or a port not in the model; 409 when the node has no model; 422 for `poe_watts` on a non-PoE port, a connected node that is the node itself or on another canvas, or a `connected_port_key` without a node or not a port of that node's model.
 - `DELETE /api/nodes/{node_id}/ports/{group}/{number}` - remove the manual observation; 204, or 404 when there is none.
 
+### SNMP
+
+Optional read-only SNMP polling per device. Polling needs `GRIDHAVEN_SNMP_ENABLED` (default on) and the check scheduler. Gridhaven only reads (GET-NEXT walks), never writes to a device. Every SNMP route needs a signed-in user or API token; a share key gets 403. Secrets are encrypted with a key derived from `GRIDHAVEN_SECRET_KEY` and never appear in a response, log or error. If the secret key changes, saved credentials stop working and must be entered again.
+
+- `GET /api/nodes/{node_id}/snmp` - the node's settings: `node_id`, `enabled`, `version` (`2c` or `3`), `host` (blank means the node's IP), `port`, `interval_s`, `timeout_s`, `v3_user`, `v3_auth_proto`, `v3_priv_proto`, `has_secret`, `last_poll_at`, `last_ok_at`, `last_error`. 404 when not configured.
+- `PUT /api/nodes/{node_id}/snmp` - create or replace the settings. Body `{enabled = true, version, host = "", port = 161, interval_s = 300 (60..86400), timeout_s = 2 (0.5..30), community?, v3_user?, v3_auth_proto = sha (none|sha|sha256), v3_auth_key? (8..64), v3_priv_proto = aes (none|aes|aes256), v3_priv_key? (8..64)}`. Omitted secret fields keep the stored secret. 422 when v2c has no community, v3 has no user or auth key (or priv key while `v3_priv_proto` is not `none`), or privacy is set without authentication.
+- `DELETE /api/nodes/{node_id}/snmp` - remove the settings; 204. Deleting the node removes them too.
+- `POST /api/nodes/{node_id}/snmp/test` - read sysName and sysDescr and count interfaces using the saved settings. Returns `{ok, sys_name, sys_descr, interfaces, error}`. Writes nothing.
+- `POST /api/nodes/{node_id}/snmp/poll` - poll now. Returns `{ok, error, ports_matched, ports_unmatched, snmp, lldp, mac}`, where the last three are ingest results or `null`. A device that cannot be reached returns 200 with `ok: false`. 409 when the node has no device model.
+
+A poll reads IF-MIB (name, description, admin and oper status, speed, alias), BRIDGE-MIB and Q-BRIDGE-MIB forwarding tables, and LLDP-MIB neighbours, and matches each interface to a model port by `ifName` then `ifDescr` (key or label; a slot/port name such as `Gi1/0/3` falls back to its last number when exactly one model port has that label). It replaces this node's `snmp`, `lldp` (when neighbours exist) and `mac` (when MACs were learned) observations; manual and cable entries are untouched. Interfaces with no matching model port are listed in `ports_unmatched`. Observations expire after `GRIDHAVEN_OBSERVATION_TTL_HOURS`, so keep the interval shorter than that.
+
 ### Cables
 
 A cable joins two ports (`{node_id, port_key, side}`, `side` is `front` or `rear`; rear only on patch panels). Each cable between two non-panel nodes is synced to one Map link, and shows in the per-port view as a `cable` source, which outranks every other source.
