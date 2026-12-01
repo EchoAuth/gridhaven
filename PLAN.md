@@ -62,7 +62,7 @@ Each milestone is one coding session and leaves `main` green (lint + tests + bui
 - [x] 31b2. Front-panel renderer (split from 31b): `FrontPanel` SVG from a model (numbering, SFP/10G cages, PoE marks, state colours known/unidentified/no link), shown in the device drawer, `/models` catalog page, model picker in the node form
 - [x] 31b3. Model layout editor (split from 31b): `/models/:slug/edit` for user models (clone a built-in, edit port groups, live front-panel preview, explicit save, YAML export/import)
 - [x] 31c1. Port model backend (split from 31c): `node_ports` observations table keyed by node/group/number/source, merged per-port view `GET /api/nodes/{id}/ports` (state, speed, PoE watts, VLAN, connected-to, panel state, source labels), manual upsert/delete, demo seed cabling, typed client methods, pytest
-- [~] 31c2. Per-port table UI (split from 31c): port table in the device drawer with source chips, front panel coloured from the port view, click a port to focus its row, manual edit form for one port with empty/loading/error states
+- [x] 31c2. Per-port table UI (split from 31c): port table in the device drawer with source chips, front panel coloured from the port view, click a port to focus its row, manual edit form for one port with empty/loading/error states
 - [ ] 31d. Port discovery sources: LLDP/CDP, MAC and ARP tables, optional read-only SNMP polling, manual cabling and port-to-port drag, patch-panel path tracing, bonds/LAGs, sync to Map links
 - [ ] 32a. Services page: all checks table, uptime windows, history strip, filters
 - [ ] 32b. Health page: certificates, pools, PSUs, sensors, disks, container health, problems-only toggle
