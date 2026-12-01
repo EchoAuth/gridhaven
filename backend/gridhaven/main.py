@@ -27,6 +27,7 @@ from gridhaven.api import (
     nodes,
     pages,
     ports,
+    racks,
     services,
     settings_ui,
     share,
@@ -56,6 +57,7 @@ OPENAPI_TAGS = [
     {"name": "imports", "description": "Bulk import of devices and links from JSON or CSV."},
     {"name": "models", "description": "Device model catalog: built-in and custom front panels."},
     {"name": "ports", "description": "Per-port state and cabling merged from several sources."},
+    {"name": "racks", "description": "Racks, mounted devices, free units and power budget."},
     {"name": "snmp", "description": "Read-only SNMP polling settings per device."},
     {"name": "pages", "description": "Documentation pages, revisions, wiki links and search."},
     {"name": "events", "description": "Live check state changes over Server-Sent Events."},
@@ -131,6 +133,7 @@ def create_app() -> FastAPI:
     protected.include_router(ports.router)
     protected.include_router(cables.router)
     protected.include_router(bonds.router)
+    protected.include_router(racks.router)
     protected.include_router(snmp.router)
     protected.include_router(events.router)
     protected.include_router(tokens.router)

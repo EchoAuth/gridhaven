@@ -79,7 +79,10 @@ Each milestone is one coding session and leaves `main` green (lint + tests + bui
 - [x] 32d1. Alerts page core (split from 32d for scope): `/alerts` with "services with alerts: n of m" summary, master switch, open + history tables with alert detail (folded children, message queue), targets list/create/edit/delete with per-kind forms and Send test, collapsible "How alerts work", sidebar + palette entries
 - [x] 32d2. Per-service alert switches (split from 32d): "Alert me" switch on the Services page row and node-panel check row, alert settings section in the check editor (threshold, recovery, cooldown, quiet hours, targets), per-service Send test, bulk enable/disable for a selection, a zone or a tag
 - [x] 32d3. Alert rules and YAML export UI (split from 32d): rules table and form on `/alerts` (everything/zone/tag/service, targets), enable/delete, "Export YAML" download
-- [ ] 33a. Racks and floor plans
+- [~] 33a1. Racks backend (split from 33a for scope): `racks` + `rack_units` tables, `/api/racks` CRUD, mount/unmount devices at U positions with overlap and bounds validation (height from device model, default 1U), per-rack power budget and summed draw, typed client, pytest
+- [ ] 33a2. Racks UI (split from 33a): `/racks` list + rack elevation (front U grid, device faceplates at U positions, empty slots), mount/move/unmount, power bar per rack, sidebar + palette entries, empty/loading/error states
+- [ ] 33a3. Floor plans backend (split from 33a): `floor_plans` + `floor_pins` tables, image upload (PNG/JPEG/SVG sanitised, size cap, stored under data dir), `/api/floor-plans` CRUD + pins (node or rack, x/y as 0..1 fractions), typed client, pytest
+- [ ] 33a4. Floor plans UI (split from 33a): `/floor-plans` list + viewer with uploaded image, drag-to-pin devices/racks, pin status dots, click pin opens node drawer, sidebar + palette entries, empty/loading/error states
 - [ ] 33b. IP addresses (subnets, VLANs, conflicts, DHCP import), Domains and Exposure
 - [ ] 33c. Backups, Power, Updates, Configs, Logs, Media pages with manual entry and plugin hooks
 - [ ] 33d. Sidebar regroup, command palette entries for all pages, README and docs for ports, alerts and every new page, screenshots per theme

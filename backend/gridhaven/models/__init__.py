@@ -20,6 +20,7 @@ from gridhaven.models.docs import Page, PageRevision
 from gridhaven.models.event import EventKind, NodeEvent
 from gridhaven.models.health import HealthItem, HealthKind, HealthState
 from gridhaven.models.port import NodePort, PortSource, PortState
+from gridhaven.models.rack import Rack, RackUnit
 from gridhaven.models.setting import Setting
 from gridhaven.models.snmp import SnmpConfig
 
@@ -57,6 +58,8 @@ __all__ = [
     "PageRevision",
     "PortSource",
     "PortState",
+    "Rack",
+    "RackUnit",
     "ScanJob",
     "Setting",
     "SnmpConfig",

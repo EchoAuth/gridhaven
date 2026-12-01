@@ -304,6 +304,21 @@ A bond groups cables that run directly between the same two devices (a LAG). It 
 
 Deleting a member cable removes it from its bond; with fewer than 2 members left the bond is dissolved. `DELETE /api/links/{id}` on a bond link returns 409 `link belongs to a bond`. Share keys can read bonds but not change them.
 
+## Racks
+
+A rack belongs to a canvas and has a height in U (1 to 60, default 42). Devices are mounted at a bottom U position (1 is the lowest unit). Rack names are unique per canvas.
+
+- `GET /api/racks?canvas_id=` - racks of a canvas sorted by name.
+- `POST /api/racks` - create from `{canvas_id, name, location?, height_u?, power_budget_w?, notes?}`; returns 201. 409 for a duplicate name, 404 for an unknown canvas.
+- `GET /api/racks/{rack_id}`, `PATCH /api/racks/{rack_id}` (partial), `DELETE /api/racks/{rack_id}` (204). Shrinking `height_u` below the top U of a mounted device returns 422 naming the device.
+- `POST /api/racks/{rack_id}/units` - mount `{node_id, position_u, height_u?, face?, power_draw_w?}`; returns 201. Without `height_u` the height comes from the node's model (built-in catalog or custom model), or 1U when there is none. `face` is `front` (default) or `rear`.
+- `PATCH /api/racks/{rack_id}/units/{unit_id}` - change `position_u`, `height_u`, `face` or `power_draw_w`; moving a device is a `position_u` change.
+- `DELETE /api/racks/{rack_id}/units/{unit_id}` - unmount; 204.
+
+Mounting and moving return 422 with a readable message when the node belongs to another canvas, the device would extend above the rack, or its units overlap another device on the same face (front and rear never conflict). A node already mounted in any rack returns 409. Deleting a node or a rack removes the mounted units.
+
+A rack reports `units` (each with `node_label`, `node_type`, `model_slug`, `position_u`, `height_u`, `top_u`, `face`, `power_draw_w`), `used_u`, `free_u`, `power_draw_w` (the sum of known unit draws) and `power_over_budget` (true when a budget is set and the draw exceeds it).
+
 ## Live events (SSE)
 
 `GET /api/events` keeps the connection open and sends frames in the form

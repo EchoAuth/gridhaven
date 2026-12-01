@@ -58,6 +58,14 @@ from gridhaven.schemas.port import (
     ResolveResult,
     UnresolvedNeighbour,
 )
+from gridhaven.schemas.rack import (
+    RackCreate,
+    RackOut,
+    RackUnitCreate,
+    RackUnitOut,
+    RackUnitUpdate,
+    RackUpdate,
+)
 from gridhaven.schemas.services import (
     HistoryBucket,
     ServiceRow,
@@ -66,6 +74,12 @@ from gridhaven.schemas.services import (
 )
 
 __all__ = [
+    "RackCreate",
+    "RackOut",
+    "RackUnitCreate",
+    "RackUnitOut",
+    "RackUnitUpdate",
+    "RackUpdate",
     "HealthCounts",
     "HealthDeviceGroup",
     "HealthIngestResult",

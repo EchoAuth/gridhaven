@@ -516,3 +516,30 @@ describe("api.alerts", () => {
     expect(JSON.parse(f.mock.calls[6][1]?.body as string)).toEqual({ enabled: false });
   });
 });
+
+describe("racks", () => {
+  it("calls the rack and mount endpoints", async () => {
+    const f = respond(200, []);
+    vi.stubGlobal("fetch", f);
+    await api.listRacks(4);
+    await api.getRack(2);
+    await api.createRack({ canvas_id: 4, name: "R1", height_u: 12 });
+    await api.updateRack(2, { notes: "x" });
+    await api.mountRackUnit(2, { node_id: 9, position_u: 3 });
+    await api.updateRackUnit(2, 5, { position_u: 7 });
+    await api.unmountRackUnit(2, 5);
+    await api.deleteRack(2);
+    const calls = f.mock.calls.map((c) => [c[0], c[1]?.method]);
+    expect(calls).toEqual([
+      ["/api/racks?canvas_id=4", "GET"],
+      ["/api/racks/2", "GET"],
+      ["/api/racks", "POST"],
+      ["/api/racks/2", "PATCH"],
+      ["/api/racks/2/units", "POST"],
+      ["/api/racks/2/units/5", "PATCH"],
+      ["/api/racks/2/units/5", "DELETE"],
+      ["/api/racks/2", "DELETE"],
+    ]);
+    expect(JSON.parse(f.mock.calls[4][1]?.body as string)).toEqual({ node_id: 9, position_u: 3 });
+  });
+});

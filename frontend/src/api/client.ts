@@ -77,6 +77,12 @@ import type {
   SnmpTestResult,
   UnresolvedNeighbour,
   PortRow,
+  Rack,
+  RackCreate,
+  RackUnit,
+  RackUnitCreate,
+  RackUnitUpdate,
+  RackUpdate,
   PortUpdate,
   ResolveResult,
   Node,
@@ -344,6 +350,17 @@ export const api = {
     request<Bond>("POST", `/canvases/${canvasId}/bonds`, b),
   updateBond: (id: number, b: BondUpdate) => request<Bond>("PATCH", `/bonds/${id}`, b),
   deleteBond: (id: number) => request<void>("DELETE", `/bonds/${id}`),
+  listRacks: (canvasId: number) => request<Rack[]>("GET", `/racks?canvas_id=${canvasId}`),
+  getRack: (id: number) => request<Rack>("GET", `/racks/${id}`),
+  createRack: (b: RackCreate) => request<Rack>("POST", "/racks", b),
+  updateRack: (id: number, b: RackUpdate) => request<Rack>("PATCH", `/racks/${id}`, b),
+  deleteRack: (id: number) => request<void>("DELETE", `/racks/${id}`),
+  mountRackUnit: (rackId: number, b: RackUnitCreate) =>
+    request<RackUnit>("POST", `/racks/${rackId}/units`, b),
+  updateRackUnit: (rackId: number, unitId: number, b: RackUnitUpdate) =>
+    request<RackUnit>("PATCH", `/racks/${rackId}/units/${unitId}`, b),
+  unmountRackUnit: (rackId: number, unitId: number) =>
+    request<void>("DELETE", `/racks/${rackId}/units/${unitId}`),
   traceCable: (nodeId: number, group: string, number: number) =>
     request<CableTrace>(
       "GET",

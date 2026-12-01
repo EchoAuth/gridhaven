@@ -1068,3 +1068,68 @@ export interface AlertMaster {
   enabled: boolean;
   source: "setting" | "env";
 }
+
+export type RackFace = "front" | "rear";
+
+export interface RackUnit {
+  id: number;
+  rack_id: number;
+  node_id: number;
+  node_label: string;
+  node_type: NodeType;
+  model_slug: string | null;
+  position_u: number;
+  height_u: number;
+  top_u: number;
+  face: RackFace;
+  power_draw_w: number | null;
+}
+
+export interface Rack {
+  id: number;
+  canvas_id: number;
+  name: string;
+  location: string;
+  height_u: number;
+  power_budget_w: number | null;
+  notes: string;
+  units: RackUnit[];
+  used_u: number;
+  free_u: number;
+  power_draw_w: number;
+  power_over_budget: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface RackCreate {
+  canvas_id: number;
+  name: string;
+  location?: string;
+  height_u?: number;
+  power_budget_w?: number | null;
+  notes?: string;
+}
+
+export interface RackUpdate {
+  name?: string;
+  location?: string;
+  height_u?: number;
+  power_budget_w?: number | null;
+  notes?: string;
+}
+
+export interface RackUnitCreate {
+  node_id: number;
+  position_u: number;
+  height_u?: number;
+  face?: RackFace;
+  power_draw_w?: number | null;
+}
+
+export interface RackUnitUpdate {
+  position_u?: number;
+  height_u?: number;
+  face?: RackFace;
+  power_draw_w?: number | null;
+}

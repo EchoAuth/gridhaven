@@ -34,6 +34,8 @@ EXPECTED = {
     "alert_targets",
     "alerts",
     "alert_messages",
+    "racks",
+    "rack_units",
 }
 
 
