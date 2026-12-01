@@ -1,5 +1,6 @@
 import json
-from typing import Annotated, Literal
+import re
+from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, HTTPException, Query, Response
 from sqlalchemy import func, select
@@ -24,6 +25,7 @@ from gridhaven.models import (
     Node,
 )
 from gridhaven.schemas.alert import (
+    KIND_RULES,
     AlertDetail,
     AlertMessageRead,
     AlertRow,
@@ -50,14 +52,84 @@ def _read(target: AlertTarget) -> AlertTargetRead:
     )
 
 
-def _seal(kind: AlertKind, secret: TargetSecret | None) -> str | None:
-    if secret is None:
-        if kind == AlertKind.webhook:
+_EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+_TLS = ("starttls", "ssl", "none")
+
+
+def _is_int(value: Any) -> bool:
+    return isinstance(value, int) and not isinstance(value, bool)
+
+
+def _http_url(value: Any, field: str) -> str:
+    if not isinstance(value, str) or not value.lower().startswith(("http://", "https://")):
+        raise unprocessable(f"{field} must start with http:// or https://")
+    return value
+
+
+def _validate_config(kind: AlertKind, config: dict[str, Any]) -> dict[str, Any]:
+    """Check a target's plain config for its kind and fill defaults. Log and webhook are free."""
+    rule = KIND_RULES.get(kind)
+    if rule is None:
+        return config
+    allowed = {*rule.config_required, *rule.config_optional}
+    for key in config:
+        if key not in allowed:
+            raise unprocessable(f"config.{key} is not used by {kind.value} targets")
+    for key in rule.config_required:
+        if config.get(key) in (None, "", []):
+            if not (kind == AlertKind.ntfy and key == "server"):
+                raise unprocessable(f"config.{key} is required for {kind.value} targets")
+    out = {k: v for k, v in config.items() if v is not None}
+    for key in ("username", "chat_id", "topic", "host", "from_addr"):
+        if key in out and (not isinstance(out[key], str) or not out[key].strip()):
+            raise unprocessable(f"config.{key} must be a non-empty string")
+    if kind == AlertKind.ntfy:
+        out["server"] = _http_url(out.get("server") or "https://ntfy.sh", "config.server")
+    if kind == AlertKind.gotify:
+        out["server"] = _http_url(out.get("server"), "config.server")
+    if kind in (AlertKind.ntfy, AlertKind.gotify) and "priority" in out:
+        low, high = (1, 5) if kind == AlertKind.ntfy else (0, 10)
+        if not _is_int(out["priority"]) or not low <= out["priority"] <= high:
+            raise unprocessable(f"config.priority must be a number from {low} to {high}")
+    if kind == AlertKind.smtp:
+        if not _is_int(out["port"]) or not 1 <= out["port"] <= 65535:
+            raise unprocessable("config.port must be a number from 1 to 65535")
+        if not _EMAIL.match(out["from_addr"]):
+            raise unprocessable("config.from_addr must be an email address")
+        addrs = out["to_addrs"]
+        if (
+            not isinstance(addrs, list)
+            or not 1 <= len(addrs) <= 10
+            or not all(isinstance(a, str) and _EMAIL.match(a) for a in addrs)
+        ):
+            raise unprocessable("config.to_addrs must be a list of 1 to 10 email addresses")
+        out["tls"] = out.get("tls") or "starttls"
+        if out["tls"] not in _TLS:
+            raise unprocessable("config.tls must be starttls, ssl or none")
+    return out
+
+
+def _seal(
+    kind: AlertKind, secret: TargetSecret | None, config: dict[str, Any] | None = None
+) -> str | None:
+    values = secret.model_dump(exclude_none=True) if secret is not None else {}
+    if kind == AlertKind.webhook:
+        if "url" not in values:
             raise unprocessable("webhook targets need a secret with a url")
+        _http_url(values["url"], "secret.url")
+    elif (rule := KIND_RULES.get(kind)) is not None:
+        for key in values:
+            if key not in (*rule.secret_required, *rule.secret_optional):
+                raise unprocessable(f"secret.{key} is not used by {kind.value} targets")
+        for key in rule.secret_required:
+            if key not in values:
+                raise unprocessable(f"secret.{key} is required for {kind.value} targets")
+        if kind in (AlertKind.discord, AlertKind.slack):
+            if not values["url"].lower().startswith("https://"):
+                raise unprocessable("secret.url must start with https://")
+    if not values:
         return None
-    if kind == AlertKind.webhook and not secret.url.lower().startswith(("http://", "https://")):
-        raise unprocessable("webhook url must start with http:// or https://")
-    return crypto.encrypt(json.dumps({"url": secret.url}))
+    return crypto.encrypt(json.dumps(values))
 
 
 def _name_taken(session: Session, name: str, own_id: int | None = None) -> None:
@@ -75,12 +147,13 @@ def list_targets(session: SessionDep) -> list[AlertTargetRead]:
 @router.post("/alert-targets", response_model=AlertTargetRead, status_code=201)
 def create_target(body: AlertTargetCreate, session: SessionDep) -> AlertTargetRead:
     _name_taken(session, body.name)
+    config = _validate_config(body.kind, body.config)
     target = AlertTarget(
         name=body.name,
         kind=body.kind,
         enabled=body.enabled,
-        config=body.config,
-        secret=_seal(body.kind, body.secret),
+        config=config,
+        secret=_seal(body.kind, body.secret, config),
     )
     session.add(target)
     session.commit()
@@ -93,8 +166,12 @@ def update_target(target_id: int, body: AlertTargetUpdate, session: SessionDep) 
     data = body.model_dump(exclude_unset=True, exclude={"secret"})
     if "name" in data:
         _name_taken(session, data["name"], target.id)
+    if data.get("config") is None:
+        data.pop("config", None)
+    else:
+        data["config"] = _validate_config(target.kind, data["config"])
     if body.secret is not None:
-        target.secret = _seal(target.kind, body.secret)
+        target.secret = _seal(target.kind, body.secret, data.get("config", target.config))
     for key, value in data.items():
         setattr(target, key, value)
     session.commit()
@@ -108,9 +185,10 @@ def delete_target(target_id: int, session: SessionDep) -> Response:
     return Response(status_code=204)
 
 
-@router.post("/alert-targets/{target_id}/test", response_model=AlertTargetTest)
-async def test_target(target_id: int, session: SessionDep) -> AlertTargetTest:
-    target = get_or_404(session, AlertTarget, target_id)
+async def send_test_message(
+    session: Session, target: AlertTarget, text: str | None = None
+) -> AlertTargetTest:
+    """Send one test message through a target and store it as an AlertMessage."""
     now = utcnow()
     message = AlertMessage(
         alert_id=None,
@@ -122,7 +200,7 @@ async def test_target(target_id: int, session: SessionDep) -> AlertTargetTest:
         created_at=now,
     )
     try:
-        await deliver(session, message, target)
+        await deliver(session, message, target, text)
     except senders.SendError as exc:
         message.status = AlertMessageStatus.failed
         message.last_error = str(exc)[:500]
@@ -133,7 +211,14 @@ async def test_target(target_id: int, session: SessionDep) -> AlertTargetTest:
         detail, status = "Test message sent", "sent"
     session.add(message)
     session.commit()
-    return AlertTargetTest(status=status, detail=detail)
+    return AlertTargetTest(
+        status=status, detail=detail, target_id=target.id, target_name=target.name
+    )
+
+
+@router.post("/alert-targets/{target_id}/test", response_model=AlertTargetTest)
+async def test_target(target_id: int, session: SessionDep) -> AlertTargetTest:
+    return await send_test_message(session, get_or_404(session, AlertTarget, target_id))
 
 
 def _check_label(check: Check) -> str:

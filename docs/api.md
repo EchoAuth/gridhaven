@@ -126,11 +126,25 @@ HTTPS checks also record the server certificate (expiry, issuer, subject) at mos
 
 Alerts need a signed-in user or API token; a share key gets 403. A check with `alert_enabled` false never creates alerts or messages. Messages wait in an outbox, are held through the check's quiet hours, and are retried with backoff.
 
-- `GET /api/alert-targets` - list targets: `id`, `name`, `kind` (`log` or `webhook`), `enabled`, `config`, `secret_set`, `created_at`. The secret and webhook URL are never returned.
-- `POST /api/alert-targets` - create from `{name, kind, enabled?, config?, secret?: {url}}`; returns 201. A webhook needs an http or https `secret.url`, else 422; 409 for a duplicate name.
-- `PATCH /api/alert-targets/{target_id}` - update; an omitted `secret` keeps the stored one.
+- `GET /api/alert-targets` - list targets: `id`, `name`, `kind` (see the kinds table below), `enabled`, `config`, `secret_set`, `created_at`. The secret and webhook URL are never returned.
+- `POST /api/alert-targets` - create from `{name, kind, enabled?, config?, secret?: {url}}`; returns 201. `config` and `secret` are checked per kind (table below); a missing or invalid field returns 422 naming it. A webhook needs an http or https `secret.url`; 409 for a duplicate name.
+- `PATCH /api/alert-targets/{target_id}` - update; an omitted `secret` keeps the stored one, and a new `config` is validated against the stored kind.
 - `DELETE /api/alert-targets/{target_id}` - 204.
-- `POST /api/alert-targets/{target_id}/test` - send a test message now; returns `{status: sent|failed, detail}`.
+- `POST /api/alert-targets/{target_id}/test` - send a test message now; returns `{status: sent|failed, detail, target_id, target_name}`.
+- `POST /api/checks/{check_id}/alert-test` - send a test message to the check's `alert_target_ids`, or every enabled target when unset, whether or not `alert_enabled` is on. Each send is stored as a `test` message. Returns a list of `{target_id, target_name, status, detail}`; 404 for an unknown check, 422 `no alert targets configured` when there are none.
+Alert target kinds. Config is stored as plain JSON; the secret is encrypted at rest and never returned (`secret_set` only). Unknown config or secret fields return 422.
+
+| Kind | Config (required / optional) | Secret | Sends |
+|---|---|---|---|
+| `log` | none | none | writes to the server log |
+| `webhook` | none | `url` (http or https) | POST JSON event |
+| `discord` | - / `username` | `url` (https) | POST `{content, username?}` |
+| `slack` | - | `url` (https) | POST `{text}` |
+| `telegram` | `chat_id` | `token` | Bot API `sendMessage` |
+| `ntfy` | `topic` / `server` (default `https://ntfy.sh`), `priority` 1-5 | `token` optional (Bearer) | POST text to `{server}/{topic}` |
+| `gotify` | `server` / `priority` 0-10 | `token` (`X-Gotify-Key`) | POST `{server}/message` |
+| `smtp` | `host`, `port`, `from_addr`, `to_addrs` (1-10 emails) / `username`, `tls` (`starttls` default, `ssl`, `none`) | `password` optional | mail via SMTP, login only with a password |
+
 - `GET /api/alerts` - alerts, roots first. Filters `state=open|resolved|all` (default `open`) and `limit` (default 100). Folded alerts carry their root in `root_alert_id`.
 - `GET /api/alerts/summary` - `{services_with_alerts, services_total, open, targets_enabled, master_enabled}`.
 - `GET /api/alerts/{alert_id}` - one alert with its `children` and `messages`.

@@ -11,6 +11,12 @@ from gridhaven.db import Base, TimestampMixin, utcnow
 class AlertKind(enum.StrEnum):
     log = "log"
     webhook = "webhook"
+    discord = "discord"
+    slack = "slack"
+    telegram = "telegram"
+    ntfy = "ntfy"
+    gotify = "gotify"
+    smtp = "smtp"
 
 
 class AlertState(enum.StrEnum):

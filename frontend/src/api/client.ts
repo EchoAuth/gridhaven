@@ -353,6 +353,7 @@ export const api = {
     update: (id: number, b: CheckUpdate) => request<Check>("PATCH", `/checks/${id}`, b),
     remove: (id: number) => request<void>("DELETE", `/checks/${id}`),
     run: (id: number) => request<CheckResult>("POST", `/checks/${id}/run`),
+    alertTest: (id: number) => request<AlertTargetTest[]>("POST", `/checks/${id}/alert-test`),
     results: (id: number, limit = 50) =>
       request<CheckResult[]>("GET", `/checks/${id}/results?limit=${limit}`),
   },

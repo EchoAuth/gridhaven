@@ -100,12 +100,17 @@ def secret_of(target: AlertTarget) -> dict:
     return data if isinstance(data, dict) else {}
 
 
-async def deliver(session: Session, message: AlertMessage, target: AlertTarget) -> None:
+async def deliver(
+    session: Session, message: AlertMessage, target: AlertTarget, text: str | None = None
+) -> None:
     """Send one message through its target's sender; raises SendError on failure."""
     sender = SENDERS.get(target.kind)
     if sender is None:
         raise SendError(f"no sender for {target.kind.value}")
-    out = build_text(session, message, target)
+    if text is not None:
+        out = Outgoing("test", text, None, None, None, "test", utcnow().isoformat())
+    else:
+        out = build_text(session, message, target)
     await sender(target.config or {}, secret_of(target), out)
 
 

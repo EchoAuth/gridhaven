@@ -466,4 +466,21 @@ describe("api.alerts", () => {
     expect(JSON.parse(f.mock.calls[1][1]?.body as string).secret.url).toBe("https://x.example/h");
     expect(JSON.parse(f.mock.calls[2][1]?.body as string)).toEqual({ enabled: false });
   });
+
+  it("creates a telegram target and sends a per-service test", async () => {
+    const f = respond(200, []);
+    vi.stubGlobal("fetch", f);
+    await api.alerts.targets.create({
+      name: "phone",
+      kind: "telegram",
+      config: { chat_id: "42" },
+      secret: { token: "t" },
+    });
+    await api.checks.alertTest(7);
+    expect(JSON.parse(f.mock.calls[0][1]?.body as string).secret).toEqual({ token: "t" });
+    expect([f.mock.calls[1][0], f.mock.calls[1][1]?.method]).toEqual([
+      "/api/checks/7/alert-test",
+      "POST",
+    ]);
+  });
 });

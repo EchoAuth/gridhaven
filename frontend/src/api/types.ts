@@ -926,7 +926,22 @@ export interface HealthIngestResult {
   updated: number;
 }
 
-export type AlertTargetKind = "log" | "webhook";
+export type AlertTargetKind =
+  | "log"
+  | "webhook"
+  | "discord"
+  | "slack"
+  | "telegram"
+  | "ntfy"
+  | "gotify"
+  | "smtp";
+
+/** Secret fields by kind: url (webhook, discord, slack), token (telegram, ntfy, gotify), password (smtp). */
+export interface AlertTargetSecret {
+  url?: string;
+  token?: string;
+  password?: string;
+}
 export type AlertState = "open" | "resolved";
 export type AlertMessageKind = "down" | "recovery" | "test";
 export type AlertMessageStatus = "pending" | "sent" | "failed" | "cancelled";
@@ -946,7 +961,7 @@ export interface AlertTargetCreate {
   kind: AlertTargetKind;
   enabled?: boolean;
   config?: Record<string, unknown>;
-  secret?: { url: string };
+  secret?: AlertTargetSecret;
 }
 
 export interface AlertTargetUpdate {
@@ -954,12 +969,14 @@ export interface AlertTargetUpdate {
   enabled?: boolean;
   config?: Record<string, unknown>;
   /** Omit to keep the stored secret. */
-  secret?: { url: string };
+  secret?: AlertTargetSecret;
 }
 
 export interface AlertTargetTest {
   status: "sent" | "failed";
   detail: string;
+  target_id?: number;
+  target_name?: string;
 }
 
 export interface AlertRow {

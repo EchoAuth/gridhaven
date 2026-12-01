@@ -75,3 +75,20 @@ The `gridhaven` command ships with the app. In Docker, run it with `docker compo
 - `gridhaven reset-admin` sets a new admin password, or creates the admin when none exists. Options:
   `--username NAME`, `--password-stdin` to read the password from standard input, and
   `--revoke-tokens` to revoke every API token.
+
+## Alert targets
+
+Alert targets are managed through the API, not environment variables. Config is stored plain and each secret is encrypted with `GRIDHAVEN_SECRET_KEY`, so changing that key makes stored secrets unreadable.
+
+| Kind | Config (required / optional) | Secret | Sends |
+|---|---|---|---|
+| `log` | none | none | writes to the server log |
+| `webhook` | none | `url` (http or https) | POST JSON event |
+| `discord` | - / `username` | `url` (https) | POST `{content, username?}` |
+| `slack` | - | `url` (https) | POST `{text}` |
+| `telegram` | `chat_id` | `token` | Bot API `sendMessage` |
+| `ntfy` | `topic` / `server` (default `https://ntfy.sh`), `priority` 1-5 | `token` optional (Bearer) | POST text to `{server}/{topic}` |
+| `gotify` | `server` / `priority` 0-10 | `token` (`X-Gotify-Key`) | POST `{server}/message` |
+| `smtp` | `host`, `port`, `from_addr`, `to_addrs` (1-10 emails) / `username`, `tls` (`starttls` default, `ssl`, `none`) | `password` optional | mail via SMTP, login only with a password |
+
+SMTP and ntfy/Gotify servers are called from the Gridhaven host, so they must be reachable from it. Every send has a 10 second timeout.

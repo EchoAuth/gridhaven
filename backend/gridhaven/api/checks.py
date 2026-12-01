@@ -5,6 +5,7 @@ from fastapi import APIRouter, Query, Response
 from pydantic import ValidationError
 from sqlalchemy import func, select
 
+from gridhaven.api.alerts import send_test_message
 from gridhaven.api.deps import SessionDep, get_or_404, unprocessable
 from gridhaven.checks.scheduler import run_check
 from gridhaven.models import AlertTarget, Canvas, Check, CheckResult, CheckState, Node
@@ -15,6 +16,7 @@ from gridhaven.schemas import (
     CheckUpdate,
     NodeStatus,
 )
+from gridhaven.schemas.alert import AlertTargetTest
 
 router = APIRouter(tags=["checks"])
 
@@ -147,3 +149,23 @@ def canvas_status(canvas_id: int, session: SessionDep) -> list[NodeStatus]:
             )
         )
     return out
+
+
+@router.post("/checks/{check_id}/alert-test", response_model=list[AlertTargetTest])
+async def alert_test(check_id: int, session: SessionDep) -> list[AlertTargetTest]:
+    check = get_or_404(session, Check, check_id)
+    stmt = select(AlertTarget).order_by(AlertTarget.id)
+    if check.alert_target_ids:
+        stmt = stmt.where(AlertTarget.id.in_(check.alert_target_ids))
+    else:
+        stmt = stmt.where(AlertTarget.enabled.is_(True))
+    targets = list(session.scalars(stmt))
+    if not targets:
+        raise unprocessable("no alert targets configured")
+    node = session.get(Node, check.node_id)
+    label = node.label if node is not None else f"node {check.node_id}"
+    results = []
+    for target in targets:
+        text = f"TEST: Gridhaven alert for {label} {check.kind.value} {check.target}"
+        results.append(await send_test_message(session, target, text))
+    return results

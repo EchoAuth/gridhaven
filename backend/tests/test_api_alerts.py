@@ -1,3 +1,5 @@
+import json
+
 import httpx
 import pytest
 from fastapi.testclient import TestClient
@@ -208,3 +210,148 @@ def test_alert_listing_detail_summary(client: TestClient) -> None:
 def test_alerts_require_login(anon_client: TestClient) -> None:
     assert anon_client.get("/api/alerts").status_code == 401
     assert anon_client.get("/api/alert-targets").status_code == 401
+
+
+def make(client: TestClient, name: str, kind: str, config: dict, secret: dict | None) -> dict:
+    body: dict = {"name": name, "kind": kind, "config": config}
+    if secret is not None:
+        body["secret"] = secret
+    return client.post("/api/alert-targets", json=body)
+
+
+SMTP_CFG = {
+    "host": "mail.example",
+    "port": 587,
+    "from_addr": "gh@lab.example",
+    "to_addrs": ["ops@lab.example"],
+}
+
+
+def test_new_kinds_create_and_validate(client: TestClient) -> None:
+    good = [
+        ("discord", {"username": "gh"}, {"url": "https://discord.example/api/x"}),
+        ("slack", {}, {"url": "https://hooks.slack.example/x"}),
+        ("telegram", {"chat_id": "7"}, {"token": "111:tok"}),
+        ("ntfy", {"topic": "ops"}, None),
+        ("gotify", {"server": "http://gotify.lan"}, {"token": "gtk"}),
+        ("smtp", SMTP_CFG, {"password": "pw-secret"}),
+    ]
+    for kind, config, secret in good:
+        res = make(client, kind, kind, config, secret)
+        assert res.status_code == 201, (kind, res.text)
+        assert res.json()["secret_set"] is (secret is not None)
+    ntfy = next(t for t in client.get("/api/alert-targets").json() if t["kind"] == "ntfy")
+    assert ntfy["config"]["server"] == "https://ntfy.sh"
+    listing = client.get("/api/alert-targets").text
+    for raw in ("discord.example/api/x", "hooks.slack.example", "111:tok", "gtk", "pw-secret"):
+        assert raw not in listing
+
+    bad = [
+        ("telegram", {}, {"token": "t"}, "config.chat_id"),
+        ("telegram", {"chat_id": "1"}, None, "secret.token"),
+        ("telegram", {"chat_id": "1"}, {"url": "https://x"}, "secret.url"),
+        ("discord", {}, {"url": "http://insecure.example"}, "https"),
+        ("slack", {}, {"url": "ftp://x"}, "https"),
+        ("slack", {}, None, "secret.url"),
+        ("ntfy", {}, None, "config.topic"),
+        ("ntfy", {"topic": "a", "server": "ftp://x"}, None, "config.server"),
+        ("ntfy", {"topic": "a", "priority": 9}, None, "config.priority"),
+        ("gotify", {}, {"token": "t"}, "config.server"),
+        ("gotify", {"server": "gotify.lan"}, {"token": "t"}, "config.server"),
+        ("gotify", {"server": "http://g"}, None, "secret.token"),
+        ("smtp", {**SMTP_CFG, "port": 0}, None, "config.port"),
+        ("smtp", {**SMTP_CFG, "to_addrs": []}, None, "config.to_addrs"),
+        ("smtp", {**SMTP_CFG, "to_addrs": ["nope"]}, None, "config.to_addrs"),
+        ("smtp", {**SMTP_CFG, "tls": "magic"}, None, "config.tls"),
+        ("smtp", {k: v for k, v in SMTP_CFG.items() if k != "host"}, None, "config.host"),
+    ]
+    for i, (kind, config, secret, field) in enumerate(bad):
+        res = make(client, f"bad{i}", kind, config, secret)
+        assert res.status_code == 422 and field in res.text, (kind, field, res.text)
+
+
+def test_patch_keeps_or_replaces_secret(client: TestClient) -> None:
+    tid = make(client, "tg", "telegram", {"chat_id": "1"}, {"token": "old-token"}).json()["id"]
+
+    def stored() -> str:
+        with SessionLocal(bind=get_engine(get_settings().db_url)) as s:
+            return s.get(AlertTarget, tid).secret
+
+    before = stored()
+    res = client.patch(f"/api/alert-targets/{tid}", json={"config": {"chat_id": "2"}})
+    assert res.status_code == 200 and res.json()["config"] == {"chat_id": "2"}
+    assert stored() == before and res.json()["secret_set"] is True
+    assert client.patch(f"/api/alert-targets/{tid}", json={"config": {}}).status_code == 422
+    res = client.patch(f"/api/alert-targets/{tid}", json={"secret": {"token": "new-token"}})
+    assert res.status_code == 200 and stored() != before
+    assert client.patch(f"/api/alert-targets/{tid}", json={"secret": {}}).status_code == 422
+
+
+def test_telegram_failure_hides_token(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(
+        senders, "HTTP_TRANSPORT", httpx.MockTransport(lambda r: httpx.Response(401))
+    )
+    tid = make(client, "tg", "telegram", {"chat_id": "1"}, {"token": "999:SECRETTOK"}).json()["id"]
+    res = client.post(f"/api/alert-targets/{tid}/test")
+    body = res.json()
+    assert body["status"] == "failed" and body["target_id"] == tid and body["target_name"] == "tg"
+    with SessionLocal(bind=get_engine(get_settings().db_url)) as s:
+        err = s.scalars(select(AlertMessage)).one().last_error
+    assert err == "telegram answered HTTP 401" and "SECRETTOK" not in err + res.text
+
+
+def check_for(client: TestClient, **extra: object) -> int:
+    nid = node(client)
+    res = client.post(
+        f"/api/nodes/{nid}/checks", json={"kind": "icmp", "target": "10.0.0.1", **extra}
+    )
+    assert res.status_code == 201, res.text
+    return res.json()["id"]
+
+
+def test_check_alert_test_sends_to_selected_targets(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    sent: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        sent.append(request)
+        return httpx.Response(500 if "bad" in str(request.url) else 200)
+
+    monkeypatch.setattr(senders, "HTTP_TRANSPORT", httpx.MockTransport(handler))
+    one = make(client, "one", "slack", {}, {"url": "https://x.example/one"}).json()["id"]
+    two = make(client, "two", "slack", {}, {"url": "https://x.example/bad"}).json()["id"]
+    make(client, "three", "slack", {}, {"url": "https://x.example/three"})
+    cid = check_for(client, alert_target_ids=[one, two])  # alert_enabled stays off
+    res = client.post(f"/api/checks/{cid}/alert-test")
+    assert res.status_code == 200, res.text
+    assert [(r["target_id"], r["target_name"], r["status"]) for r in res.json()] == [
+        (one, "one", "sent"),
+        (two, "two", "failed"),
+    ]
+    assert [json.loads(r.content)["text"] for r in sent] == [
+        "TEST: Gridhaven alert for pve icmp 10.0.0.1"
+    ] * 2
+    with SessionLocal(bind=get_engine(get_settings().db_url)) as s:
+        rows = s.scalars(select(AlertMessage).order_by(AlertMessage.id)).all()
+    assert [(m.target_id, m.kind.value, m.status.value) for m in rows] == [
+        (one, "test", "sent"),
+        (two, "test", "failed"),
+    ]
+
+
+def test_check_alert_test_defaults_and_errors(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(
+        senders, "HTTP_TRANSPORT", httpx.MockTransport(lambda r: httpx.Response(200))
+    )
+    assert client.post("/api/checks/999/alert-test").status_code == 404
+    cid = check_for(client)
+    none = client.post(f"/api/checks/{cid}/alert-test")
+    assert none.status_code == 422 and "no alert targets configured" in none.text
+    on = make(client, "on", "slack", {}, {"url": "https://x.example/on"}).json()["id"]
+    off = make(client, "off", "slack", {}, {"url": "https://x.example/off"}).json()["id"]
+    client.patch(f"/api/alert-targets/{off}", json={"enabled": False})
+    res = client.post(f"/api/checks/{cid}/alert-test")
+    assert [r["target_id"] for r in res.json()] == [on]

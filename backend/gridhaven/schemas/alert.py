@@ -14,7 +14,38 @@ def _utc(value: datetime | None) -> datetime | None:
 
 
 class TargetSecret(BaseModel):
-    url: str = Field(min_length=1, max_length=2000)
+    url: str | None = Field(default=None, min_length=1, max_length=2000)
+    token: str | None = Field(default=None, min_length=1, max_length=2000)
+    password: str | None = Field(default=None, min_length=1, max_length=2000)
+
+
+class KindRule(BaseModel):
+    """What a target kind accepts. Config is stored plain, the secret is encrypted."""
+
+    config_required: tuple[str, ...] = ()
+    config_optional: tuple[str, ...] = ()
+    secret_required: tuple[str, ...] = ()
+    secret_optional: tuple[str, ...] = ()
+
+
+KIND_RULES: dict[AlertKind, KindRule] = {
+    AlertKind.discord: KindRule(config_optional=("username",), secret_required=("url",)),
+    AlertKind.slack: KindRule(secret_required=("url",)),
+    AlertKind.telegram: KindRule(config_required=("chat_id",), secret_required=("token",)),
+    AlertKind.ntfy: KindRule(
+        config_required=("topic",),
+        config_optional=("server", "priority"),
+        secret_optional=("token",),
+    ),
+    AlertKind.gotify: KindRule(
+        config_required=("server",), config_optional=("priority",), secret_required=("token",)
+    ),
+    AlertKind.smtp: KindRule(
+        config_required=("host", "port", "from_addr", "to_addrs"),
+        config_optional=("username", "tls"),
+        secret_optional=("password",),
+    ),
+}
 
 
 class AlertTargetCreate(_Base):
@@ -52,6 +83,8 @@ class AlertTargetRead(_Read):
 class AlertTargetTest(BaseModel):
     status: str
     detail: str
+    target_id: int | None = None
+    target_name: str | None = None
 
 
 class AlertRow(BaseModel):
