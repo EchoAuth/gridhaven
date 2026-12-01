@@ -83,3 +83,16 @@ export const ImportIcon = (p: SVGProps<SVGSVGElement>) => (
     <path d="M3.5 12v4.5h13V12" />
   </Icon>
 );
+
+export const ThemeIcon = (p: SVGProps<SVGSVGElement>) => (
+  <Icon {...p}>
+    <circle cx="10" cy="10" r="7" />
+    <path d="M10 3a7 7 0 0 1 0 14z" fill="currentColor" />
+  </Icon>
+);
+
+export const CheckIcon = (p: SVGProps<SVGSVGElement>) => (
+  <Icon {...p}>
+    <path d="M4.5 10.5l3.5 3.5 7.5-8" />
+  </Icon>
+);

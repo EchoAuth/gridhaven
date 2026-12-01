@@ -1,6 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import html from "../index.html?raw";
-import { getTheme, resolveTheme, setTheme } from "./theme";
+import {
+  THEME_CHOICES,
+  getTheme,
+  registerThemeSync,
+  resolveTheme,
+  setTheme,
+  syncThemeFromServer,
+} from "./theme";
 
 function mockMatchMedia(dark: boolean) {
   vi.stubGlobal(
@@ -64,5 +71,57 @@ describe("theme", () => {
   it("index.html carries the inline boot script", () => {
     expect(html).toContain("gridhaven.theme.css");
     expect(html.indexOf("<script>")).toBeLessThan(html.indexOf("/src/main.tsx"));
+  });
+});
+
+describe("theme sync", () => {
+  afterEach(() => registerThemeSync(null));
+
+  it("lists System first, then every theme", () => {
+    expect(THEME_CHOICES).toHaveLength(8);
+    expect(THEME_CHOICES[0]).toBe("system");
+    expect(THEME_CHOICES[1]).toBe("graphite");
+  });
+
+  it("calls the registered syncer, unless sync is off", () => {
+    const fn = vi.fn().mockResolvedValue({});
+    registerThemeSync(fn);
+    setTheme("ink");
+    expect(fn).toHaveBeenCalledWith("ink");
+    setTheme("paper", { sync: false });
+    expect(fn).toHaveBeenCalledTimes(1);
+  });
+
+  it("swallows syncer failures", async () => {
+    registerThemeSync(() => Promise.reject(new Error("down")));
+    setTheme("ink");
+    await Promise.resolve();
+    expect(getTheme()).toBe("ink");
+  });
+
+  it("emits a theme event", () => {
+    const h = vi.fn();
+    window.addEventListener("gridhaven:theme", h);
+    setTheme("dusk");
+    window.removeEventListener("gridhaven:theme", h);
+    expect(h).toHaveBeenCalledTimes(1);
+  });
+
+  it("applies a differing server value without syncing back", async () => {
+    const fn = vi.fn();
+    registerThemeSync(fn);
+    setTheme("paper", { sync: false });
+    await syncThemeFromServer(() => Promise.resolve({ theme: "dusk" }));
+    expect(getTheme()).toBe("dusk");
+    expect(document.documentElement.dataset.theme).toBe("dusk");
+    expect(fn).not.toHaveBeenCalled();
+  });
+
+  it("keeps the local choice on a server error or an invalid value", async () => {
+    setTheme("paper", { sync: false });
+    await syncThemeFromServer(() => Promise.reject(new Error("500")));
+    expect(getTheme()).toBe("paper");
+    await syncThemeFromServer(() => Promise.resolve({ theme: "neon" }));
+    expect(getTheme()).toBe("paper");
   });
 });

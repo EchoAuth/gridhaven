@@ -12,6 +12,7 @@ import type {
   ApiTokenInfo,
   AuthStatus,
   ShareState,
+  UiSettings,
   SystemInfo,
   LoginBody,
   SetupBody,
@@ -181,6 +182,10 @@ export const api = {
     /** Also used to rotate the key: the old one stops working. */
     enable: () => request<ShareState>("POST", "/share"),
     disable: () => request<void>("DELETE", "/share"),
+  },
+  settings: {
+    getUi: () => request<UiSettings>("GET", "/settings/ui"),
+    putUi: (b: UiSettings) => request<UiSettings>("PUT", "/settings/ui", b),
   },
   imports: { run: runImport },
   meta: () => request<Meta>("GET", "/meta"),

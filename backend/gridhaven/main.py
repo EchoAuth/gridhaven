@@ -18,6 +18,7 @@ from gridhaven.api import (
     meta,
     nodes,
     pages,
+    settings_ui,
     share,
     system,
     tokens,
@@ -45,6 +46,7 @@ OPENAPI_TAGS = [
     {"name": "auth", "description": "Admin setup, login, logout and password change."},
     {"name": "tokens", "description": "Bearer API tokens for scripts and automation."},
     {"name": "share", "description": "Read-only share link for viewing without an account."},
+    {"name": "settings", "description": "Interface preferences such as the theme."},
     {"name": "system", "description": "Health and build metadata."},
 ]
 
@@ -93,6 +95,7 @@ def create_app() -> FastAPI:
     protected.include_router(events.router)
     protected.include_router(tokens.router)
     protected.include_router(share.router)
+    protected.include_router(settings_ui.router)
     protected.include_router(system.router)
     api.include_router(protected)
     app.include_router(api)

@@ -11,15 +11,19 @@ import {
   DocsIcon,
   ImportIcon,
   MenuIcon,
-  MoonIcon,
   SettingsIcon,
-  SunIcon,
 } from "../icons/nav";
-import { DEFAULT_DARK, DEFAULT_LIGHT } from "../themes";
-import { applyTheme, resolveTheme, setTheme } from "../theme";
+import {
+  THEME_CHOICES,
+  applyTheme,
+  registerThemeSync,
+  setTheme,
+  syncThemeFromServer,
+} from "../theme";
 import { CommandsProvider, useCommands, useRegisterCommands } from "./commands";
 import { useHotkeys } from "./hotkeys";
 import PageLoading from "./PageLoading";
+import ThemeSwitcher, { themeLabel } from "./ThemeSwitcher";
 import { ActionsSlotContext } from "./TopbarActions";
 import type { Canvas } from "../api/types";
 import "./shell.css";
@@ -49,7 +53,6 @@ function Shell() {
   const base = useBasePath();
   const auth = useContext(AuthContext);
   const [meta, setMeta] = useState<{ app_name: string; version: string } | null>(null);
-  const [theme, setThemeState] = useState<"dark" | "light">(() => resolveTheme().scheme);
   const [menuOpen, setMenuOpen] = useState(false);
   const [slot, setSlot] = useState<HTMLElement | null>(null);
   const location = useLocation();
@@ -86,6 +89,13 @@ function Shell() {
   useEffect(() => {
     applyTheme();
   }, []);
+
+  useEffect(() => {
+    if (readOnly) return;
+    registerThemeSync((c) => api.settings.putUi({ theme: c }));
+    void syncThemeFromServer(api.settings.getUi);
+    return () => registerThemeSync(null);
+  }, [readOnly]);
 
   useEffect(() => {
     if (readOnly) return;
@@ -133,12 +143,6 @@ function Shell() {
   useEffect(() => {
     document.title = `${title} - ${appName}`;
   }, [title, appName]);
-
-  function toggleTheme() {
-    const next = theme === "dark" ? "light" : "dark";
-    setTheme(next === "dark" ? DEFAULT_DARK : DEFAULT_LIGHT);
-    setThemeState(next);
-  }
 
   useRegisterCommands(
     [
@@ -221,14 +225,14 @@ function Shell() {
               run: () => navigate("/settings", { state: { focusShare: stamp() } }),
             },
           ]),
-      {
-        id: "app:theme",
-        label: "Toggle theme",
+      ...THEME_CHOICES.map((c) => ({
+        id: `theme:${c}`,
+        label: `theme: ${themeLabel(c)}`,
         group: "App" as const,
-        run: toggleTheme,
-      },
+        run: () => setTheme(c),
+      })),
     ],
-    [canvases, theme, navigate, readOnly, base],
+    [canvases, navigate, readOnly, base],
   );
 
   return (
@@ -270,14 +274,7 @@ function Shell() {
         >
           <CommandIcon />
         </button>
-        <button
-          type="button"
-          className="icon-btn"
-          aria-label={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"}
-          onClick={toggleTheme}
-        >
-          {theme === "dark" ? <SunIcon /> : <MoonIcon />}
-        </button>
+        <ThemeSwitcher />
       </header>
       <aside className={`sidebar${menuOpen ? " is-open" : ""}`} id="primary-nav">
         <div className="sidebar__brand">{appName}</div>

@@ -8,7 +8,7 @@ function Harness({ a, b }: { a: () => void; b: () => void }) {
   useRegisterCommands(
     [
       { id: "a", label: "Add device", group: "Canvas", hint: "N", run: a },
-      { id: "b", label: "Toggle theme", group: "App", run: b },
+      { id: "b", label: "theme: Ink", group: "App", run: b },
       { id: "c", label: "Navigate to Docs", group: "Navigate", run: () => {} },
     ],
     [a, b],
@@ -49,7 +49,7 @@ describe("CommandPalette", () => {
     fireEvent.change(screen.getByRole("combobox"), { target: { value: "theme" } });
     const opts = screen.getAllByRole("option");
     expect(opts).toHaveLength(1);
-    expect(opts[0].textContent).toContain("Toggle theme");
+    expect(opts[0].textContent).toContain("theme: Ink");
   });
 
   it("moves with arrows (wrapping) and runs on Enter, then closes", () => {

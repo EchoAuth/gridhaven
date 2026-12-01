@@ -140,6 +140,11 @@ Errors are JSON with a `detail` field: `{"detail": "..."}`.
 - `POST /api/share` - enable the share link; the key appears once in the response.
 - `DELETE /api/share` - disable the share link.
 
+### settings
+
+- `GET /api/settings/ui` - read the stored interface theme; `system` when none is set.
+- `PUT /api/settings/ui` - store the theme (`graphite`, `paper`, `blueprint`, `phosphor`, `dusk`, `slate-contrast`, `ink` or `system`); other values return 422.
+
 ## Examples
 
 Health check:

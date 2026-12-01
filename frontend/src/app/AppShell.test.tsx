@@ -69,13 +69,21 @@ describe("AppShell", () => {
     expect(await screen.findByRole("heading", { level: 2, name: "Canvases" })).toBeTruthy();
   });
 
-  it("toggles the theme button label", async () => {
+  it("replaces the toggle with a theme menu", async () => {
     await mount("/settings");
-    fireEvent.click(screen.getByRole("button", { name: "Switch to dark theme" }));
-    expect(document.documentElement.dataset.theme).toBe("graphite");
-    fireEvent.click(screen.getByRole("button", { name: "Switch to light theme" }));
-    expect(document.documentElement.dataset.theme).toBe("paper");
-    expect(screen.getByRole("button", { name: "Switch to dark theme" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /Switch to (dark|light) theme/ })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Theme" }));
+    fireEvent.click(screen.getByRole("menuitemradio", { name: /Dusk/ }));
+    expect(document.documentElement.dataset.theme).toBe("dusk");
+  });
+
+  it("lists eight theme commands in the palette and applies one", async () => {
+    await mount("/settings");
+    fireEvent.keyDown(document.body, { key: "k", ctrlKey: true });
+    fireEvent.change(await screen.findByRole("combobox"), { target: { value: "theme:" } });
+    expect(screen.getAllByRole("option").filter((o) => /theme: /.test(o.textContent ?? ""))).toHaveLength(8);
+    fireEvent.click(screen.getByRole("option", { name: /theme: Ink/ }));
+    expect(document.documentElement.dataset.theme).toBe("ink");
   });
 
   it("shows not-found with a way back", async () => {

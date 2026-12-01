@@ -1,3 +1,4 @@
+import { useSyncExternalStore } from "react";
 import {
   DEFAULT_DARK,
   DEFAULT_LIGHT,
@@ -40,13 +41,59 @@ export function resolveTheme(choice: ThemeChoice = getTheme()): Theme {
   return getThemeById(id) ?? THEMES[0];
 }
 
-export function setTheme(choice: ThemeChoice): void {
+export const THEME_CHOICES: ThemeChoice[] = ["system", ...THEMES.map((t) => t.id)];
+
+const THEME_EVENT = "gridhaven:theme";
+
+type ThemeSyncer = (choice: ThemeChoice) => unknown;
+let syncer: ThemeSyncer | null = null;
+
+/** The app registers the server writer here so this module stays free of api imports. */
+export function registerThemeSync(fn: ThemeSyncer | null): void {
+  syncer = fn;
+}
+
+export function isThemeChoice(v: unknown): v is ThemeChoice {
+  return typeof v === "string" && (THEME_CHOICES as string[]).includes(v);
+}
+
+export function setTheme(choice: ThemeChoice, { sync = true }: { sync?: boolean } = {}): void {
   try {
     localStorage.setItem(KEY, choice);
   } catch {
     /* storage unavailable */
   }
   applyTheme();
+  window.dispatchEvent(new Event(THEME_EVENT));
+  if (sync && syncer) {
+    try {
+      const r = syncer(choice);
+      if (r && typeof (r as Promise<unknown>).catch === "function") (r as Promise<unknown>).catch(() => {});
+    } catch {
+      /* the syncer reports its own failures */
+    }
+  }
+}
+
+/** Applies the server's stored theme when it is valid and differs from the local one. */
+export async function syncThemeFromServer(
+  fetcher: () => Promise<{ theme: string }>,
+): Promise<void> {
+  try {
+    const { theme } = await fetcher();
+    if (isThemeChoice(theme) && theme !== getTheme()) setTheme(theme, { sync: false });
+  } catch {
+    /* keep the local choice */
+  }
+}
+
+function subscribe(cb: () => void): () => void {
+  window.addEventListener(THEME_EVENT, cb);
+  return () => window.removeEventListener(THEME_EVENT, cb);
+}
+
+export function useThemeChoice(): ThemeChoice {
+  return useSyncExternalStore(subscribe, getTheme, () => "system" as ThemeChoice);
 }
 
 /** The `:root{...}` rule for a theme. The leading comment is read by the boot script in index.html. */

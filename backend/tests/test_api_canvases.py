@@ -245,6 +245,7 @@ def test_openapi_lists_tags_and_paths(client: TestClient) -> None:
         "imports",
         "tokens",
         "share",
+        "settings",
         "system",
     }
     assert all(tags.values())

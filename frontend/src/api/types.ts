@@ -458,3 +458,8 @@ export interface ShareState {
   created_at: string | null;
   key?: string;
 }
+
+export interface UiSettings {
+  /** A theme id or "system". */
+  theme: string;
+}
