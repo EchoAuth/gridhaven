@@ -354,6 +354,44 @@ describe("CanvasView editor panel", () => {
     expect(within(panel).getByRole("heading", { name: "switch" })).toBeTruthy();
   });
 
+  it("reconciles edges from links.list after a cable change without refetching the canvas", async () => {
+    const cableRow = {
+      id: 3,
+      canvas_id: 1,
+      a: { node_id: 5, node_label: "opnsense", port_key: "lan:1", side: "front" },
+      b: { node_id: 6, node_label: "switch", port_key: "lan:2", side: "front" },
+      link_id: 9,
+      label: "",
+      color: "",
+      ...stamp,
+    };
+    const fresh = { ...twoNodes.links[0], id: 11 };
+    const fetchMock = setup(twoNodes, (url, init) => {
+      if (url === "/api/canvases/1/cables") return ok([cableRow]);
+      if (url === "/api/cables/3" && init?.method === "DELETE") return ok(null);
+      if (url === "/api/canvases/1/links") return ok([fresh]);
+      return undefined;
+    });
+    await screen.findByText("switch");
+    expect(flowProps?.edges?.map((e) => e.id)).toEqual(["l-9"]);
+    await act(async () => {
+      flowProps?.onNodeClick?.({} as never, flowProps.nodes!.find((n) => n.id === "n-5")!);
+    });
+    const panel = screen.getByRole("complementary", { name: "Inspector" });
+    const canvasFetches = () => fetchMock.mock.calls.filter((c) => c[0] === "/api/canvases/1").length;
+    const before = canvasFetches();
+    const x = flowProps!.nodes!.map((n) => n.position.x);
+    await act(async () => {
+      fireEvent.click(await within(panel).findByRole("button", { name: /Delete cable lan:1/ }));
+    });
+    await act(async () => {
+      fireEvent.click(within(panel).getByRole("button", { name: "Yes" }));
+    });
+    await waitFor(() => expect(flowProps?.edges?.map((e) => e.id)).toEqual(["l-11"]));
+    expect(canvasFetches()).toBe(before);
+    expect(flowProps!.nodes!.map((n) => n.position.x)).toEqual(x);
+  });
+
   it("shows a read-only drawer without Edit or Add cable", async () => {
     vi.stubGlobal(
       "fetch",

@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ApiError, api } from "../api/client";
-import type { CheckState, Link, Node } from "../api/types";
+import type { Cable, CheckState, Link, Node } from "../api/types";
 import DeviceDrawer from "./DeviceDrawer";
 import { clearModelCache } from "../models/useModel";
 import { poe24 } from "../models/panelLayout.fixtures";
@@ -15,6 +15,10 @@ vi.mock("../api/client", async (importOriginal) => {
       listPorts: vi.fn(() => new Promise(() => {})),
       putPort: vi.fn(),
       deletePort: vi.fn(),
+      listCables: vi.fn(() => new Promise(() => {})),
+      createCable: vi.fn(),
+      deleteCable: vi.fn(),
+      traceCable: vi.fn(() => new Promise(() => {})),
     }, };
 });
 vi.mock("../checks/ChecksSection", () => ({ default: () => <section aria-label="Checks stub" /> }));
@@ -70,6 +74,7 @@ function renderDrawer(over: Partial<Parameters<typeof DeviceDrawer>[0]> = {}) {
     onEdit: vi.fn(),
     onSelectPeer: vi.fn(),
     onLinkCreated: vi.fn(),
+    onCablesChanged: vi.fn(),
     ...over,
   };
   render(<DeviceDrawer {...props} />);
@@ -287,5 +292,104 @@ describe("DeviceDrawer", () => {
     renderDrawer();
     expect(screen.queryByText("Ports")).toBeNull();
     expect(api.listPorts).not.toHaveBeenCalled();
+  });
+
+  describe("cabling", () => {
+    const cable = (over: Partial<Cable> = {}): Cable => ({
+      id: 5,
+      canvas_id: 1,
+      a: { node_id: 1, node_label: "pve-01", port_key: "lan:1", side: "front" },
+      b: { node_id: 2, node_label: "nas-01", port_key: "lan:2", side: "front" },
+      link_id: 40,
+      label: "",
+      color: "",
+      created_at: "",
+      updated_at: "",
+      ...over,
+    });
+    const nasModel = { ...nas, model_slug: "sw-24" };
+
+    it("lists this node's cables and reloads cables, ports and the canvas after a delete", async () => {
+      vi.mocked(api.models.get).mockResolvedValue(poe24);
+      vi.mocked(api.listPorts).mockResolvedValue(ports());
+      vi.mocked(api.listCables).mockResolvedValue([cable()]);
+      vi.mocked(api.deleteCable).mockResolvedValue(undefined);
+      const p = renderDrawer({ node: withModel });
+      await screen.findByText("Cables");
+      await screen.findByRole("button", { name: "nas-01" });
+      fireEvent.click(screen.getByRole("button", { name: /Delete cable lan:1/ }));
+      fireEvent.click(screen.getByRole("button", { name: "Yes" }));
+      await waitFor(() => expect(p.onCablesChanged).toHaveBeenCalledTimes(1));
+      expect(api.deleteCable).toHaveBeenCalledWith(5);
+      await waitFor(() => expect(api.listPorts).toHaveBeenCalledTimes(2));
+      expect(api.listCables).toHaveBeenCalledTimes(2);
+    });
+
+    it("hides cable actions when read-only and shows the empty text", async () => {
+      vi.mocked(api.listCables).mockResolvedValue([]);
+      renderDrawer({ readOnly: true });
+      expect(await screen.findByText("No cables")).toBeTruthy();
+      expect(screen.queryByRole("button", { name: "Add cable" })).toBeNull();
+    });
+
+    it("shows the empty text with the Add cable hint", async () => {
+      vi.mocked(api.listCables).mockResolvedValue([]);
+      renderDrawer();
+      expect(await screen.findByText("No cables yet. Use Add cable to connect a port.")).toBeTruthy();
+    });
+
+    it("shows cables unavailable with a working Retry", async () => {
+      vi.mocked(api.listCables).mockRejectedValueOnce(new Error("boom")).mockResolvedValue([]);
+      renderDrawer();
+      expect(await screen.findByText("Cables unavailable")).toBeTruthy();
+      fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+      expect(await screen.findByText("No cables yet. Use Add cable to connect a port.")).toBeTruthy();
+    });
+
+    it("opens the port composer for a modelled device and refreshes after create", async () => {
+      vi.mocked(api.models.get).mockResolvedValue(poe24);
+      vi.mocked(api.listPorts).mockResolvedValue(ports());
+      vi.mocked(api.listCables).mockResolvedValue([]);
+      vi.mocked(api.createCable).mockResolvedValue(cable());
+      const p = renderDrawer({ node: withModel, nodes: [withModel, nasModel] });
+      await screen.findByRole("table");
+      fireEvent.click(screen.getByRole("button", { name: "Add cable" }));
+      expect(screen.queryByLabelText("Connect to")).toBeNull();
+      fireEvent.change(screen.getByLabelText("Cable to"), { target: { value: "2" } });
+      const from = await screen.findByRole("group", { name: "From pve-01" });
+      const to = await screen.findByRole("group", { name: "To nas-01" });
+      await waitFor(() => expect(to.querySelector('[data-port-key="lan:2"]')).not.toBeNull());
+      fireEvent.click(from.querySelector('[data-port-key="lan:1"]')!);
+      fireEvent.click(to.querySelector('[data-port-key="lan:2"]')!);
+      fireEvent.click(screen.getByRole("button", { name: "Create cable" }));
+      await waitFor(() => expect(p.onCablesChanged).toHaveBeenCalledTimes(1));
+      await waitFor(() => expect(api.listPorts).toHaveBeenCalledTimes(2));
+      expect(screen.queryByRole("group", { name: "Add cable" })).toBeNull();
+    });
+
+    it("keeps the link-only form, titled Link without ports, for a device with no model", () => {
+      renderDrawer();
+      fireEvent.click(screen.getByRole("button", { name: "Add cable" }));
+      expect(screen.getByRole("heading", { name: "Link without ports" })).toBeTruthy();
+    });
+
+    it("traces a cabled port from the table", async () => {
+      vi.mocked(api.models.get).mockResolvedValue(poe24);
+      vi.mocked(api.listPorts).mockResolvedValue(
+        ports([portRow({ sources: [obs({ source: "cable" })] }), portRow({ key: "lan:2", number: 2, label: "2" })]),
+      );
+      vi.mocked(api.listCables).mockResolvedValue([]);
+      vi.mocked(api.traceCable).mockResolvedValue({
+        hops: [{ node_id: 1, node_label: "pve-01", port_key: "lan:1", side: "front" }],
+        cable_ids: [],
+        complete: false,
+      });
+      renderDrawer({ node: withModel });
+      await screen.findByRole("table");
+      expect(screen.getAllByRole("button", { name: /Trace port/ })).toHaveLength(1);
+      fireEvent.click(screen.getByRole("button", { name: "Trace port 1 (lan)" }));
+      expect(await screen.findByText("unterminated")).toBeTruthy();
+      expect(api.traceCable).toHaveBeenCalledWith(1, "lan", 1);
+    });
   });
 });

@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import type { PortRow } from "../api/types";
 import { formatAgo } from "../canvas/relativeTime";
+import TracePath from "../cables/TracePath";
 import { speedText } from "../models/FrontPanel";
 import "./ports.css";
 
@@ -39,10 +40,13 @@ interface PortTableProps {
   onSelect: (key: string) => void;
   onEdit: (row: PortRow) => void;
   readOnly: boolean;
+  /** Enables the Trace button on rows with a cable source. */
+  nodeId?: number;
 }
 
-export default function PortTable({ rows, selectedKey, onSelect, onEdit, readOnly }: PortTableProps) {
+export default function PortTable({ rows, selectedKey, onSelect, onEdit, readOnly, nodeId }: PortTableProps) {
   const [picked, setFilter] = useState<Filter>("all");
+  const [tracing, setTracing] = useState<string | null>(null);
   const selectedRef = useRef<HTMLTableRowElement | null>(null);
   // A panel click on a row the chosen filter hides widens the view instead of losing the target.
   const hidden =
@@ -99,9 +103,11 @@ export default function PortTable({ rows, selectedKey, onSelect, onEdit, readOnl
           <tbody>
             {visible.map((r) => {
               const selected = r.key === selectedKey;
+              const canTrace = nodeId !== undefined && r.sources.some((s) => s.source === "cable");
+              const traceOpen = canTrace && selected && tracing === r.key;
               return (
+                <Fragment key={r.key}>
                 <tr
-                  key={r.key}
                   ref={selected ? selectedRef : undefined}
                   tabIndex={-1}
                   aria-selected={selected}
@@ -129,6 +135,21 @@ export default function PortTable({ rows, selectedKey, onSelect, onEdit, readOnl
                       </span>
                     ) : (
                       DASH
+                    )}
+                    {canTrace && (
+                      <button
+                        type="button"
+                        className="btn btn--secondary ports__trace"
+                        aria-label={`Trace port ${r.label} (${r.group})`}
+                        aria-expanded={traceOpen}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onSelect(r.key);
+                          setTracing(traceOpen ? null : r.key);
+                        }}
+                      >
+                        Trace
+                      </button>
                     )}
                   </td>
                   <td>
@@ -164,6 +185,14 @@ export default function PortTable({ rows, selectedKey, onSelect, onEdit, readOnl
                     </td>
                   )}
                 </tr>
+                {traceOpen && nodeId !== undefined && (
+                  <tr className="ports__trace-row">
+                    <td colSpan={readOnly ? 7 : 8}>
+                      <TracePath nodeId={nodeId} portKey={r.key} />
+                    </td>
+                  </tr>
+                )}
+                </Fragment>
               );
             })}
           </tbody>

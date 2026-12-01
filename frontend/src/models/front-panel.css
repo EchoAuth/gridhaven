@@ -105,3 +105,27 @@
 .fp-port--selected .fp-num {
   fill: var(--selection);
 }
+
+/* Already cabled: dotted outline (not colour alone) and never a drop target. */
+.fp-port--cabled .fp-shape {
+  stroke-dasharray: 1.5 2;
+  stroke-width: 2;
+  opacity: 0.55;
+}
+.fp-port--cabled.fp-port--click {
+  cursor: not-allowed;
+}
+
+/* Pointer-drag cabling: the port itself must not scroll the panel on touch. */
+.fp-port--drag {
+  touch-action: none;
+}
+
+/* Make the whole port hit-testable (fill: none otherwise ignores the interior). */
+.fp-port--drag .fp-shape,
+.fp-port--click .fp-shape {
+  pointer-events: all;
+}
+.fp-port--drag {
+  user-select: none;
+}

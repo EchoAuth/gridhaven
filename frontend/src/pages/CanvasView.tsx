@@ -738,6 +738,21 @@ function Editor({
     [setEdges],
   );
 
+  const onCablesChanged = useCallback(() => {
+    api.links
+      .list(detail.id)
+      .then((fresh) => {
+        const ids = new Set(fresh.map((l) => `l-${l.id}`));
+        setEdges((es) => {
+          const have = new Set(es.map((e) => e.id));
+          const kept = es.filter((e) => ids.has(e.id));
+          const added = fresh.filter((l) => !have.has(`l-${l.id}`)).map(linkToEdge);
+          return kept.length === es.length && added.length === 0 ? es : assignParallel([...kept, ...added]);
+        });
+      })
+      .catch(() => {});
+  }, [detail.id, setEdges]);
+
   const drawerLinks = useMemo<ApiLink[]>(
     () =>
       edges.map((e) => ({
@@ -1362,6 +1377,7 @@ function Editor({
               onEdit={() => requestPanel({ mode: "edit-node", id: panel.id })}
               onSelectPeer={goToDevice}
               onLinkCreated={onLinkCreated}
+              onCablesChanged={onCablesChanged}
             />
           ) : (
             <Gone what="device" onClose={closePanel} />

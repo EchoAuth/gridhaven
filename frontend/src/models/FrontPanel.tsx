@@ -12,6 +12,11 @@ interface FrontPanelProps {
   stateByKey?: Record<string, PortState>;
   selectedKey?: string;
   onPortClick?: (label: string, key: string) => void;
+  /** Drag cabling: fired on pointerdown / pointerup over a port. */
+  onPortPointerDown?: (key: string, e: React.PointerEvent) => void;
+  onPortPointerUp?: (key: string, e: React.PointerEvent) => void;
+  /** "<group>:<number>" keys already cabled; shown dotted and not a valid drop target. */
+  busyKeys?: Set<string>;
 }
 
 export const TYPE_NAMES: Record<PortType, string> = {
@@ -78,7 +83,17 @@ function Shape({ port }: { port: PanelPort }) {
   return <path className="fp-shape" d={d} />;
 }
 
-export default function FrontPanel({ model, states, stateByKey, selectedKey, compact, onPortClick }: FrontPanelProps) {
+export default function FrontPanel({
+  model,
+  states,
+  stateByKey,
+  selectedKey,
+  compact,
+  onPortClick,
+  onPortPointerDown,
+  onPortPointerUp,
+  busyKeys,
+}: FrontPanelProps) {
   const layout = panelLayout(model);
   const stacked = layout.ports.some((p) => p.labelY > p.y);
   return (
@@ -98,6 +113,8 @@ export default function FrontPanel({ model, states, stateByKey, selectedKey, com
             const state = stateByKey?.[key] ?? states?.[p.label] ?? "nolink";
             const selected = selectedKey === key;
             const interactive = onPortClick !== undefined;
+            const cabled = busyKeys?.has(key) ?? false;
+            const draggable = onPortPointerDown !== undefined || onPortPointerUp !== undefined;
             const above = p.labelY < p.y;
             const bolt = p.poe
               ? above && stacked
@@ -107,10 +124,13 @@ export default function FrontPanel({ model, states, stateByKey, selectedKey, com
             return (
               <g
                 key={`${p.group}:${p.label}`}
-                className={`fp-port fp-port--${state}${interactive ? " fp-port--click" : ""}${selected ? " fp-port--selected" : ""}`}
+                className={`fp-port fp-port--${state}${interactive ? " fp-port--click" : ""}${selected ? " fp-port--selected" : ""}${cabled ? " fp-port--cabled" : ""}${draggable ? " fp-port--drag" : ""}`}
                 data-state={state}
+                data-port-key={key}
                 data-port={p.label}
                 data-key={key}
+                onPointerDown={onPortPointerDown ? (e) => onPortPointerDown(key, e) : undefined}
+                onPointerUp={onPortPointerUp ? (e) => onPortPointerUp(key, e) : undefined}
                 {...(interactive
                   ? {
                       role: "button",

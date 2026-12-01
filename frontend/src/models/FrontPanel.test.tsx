@@ -86,4 +86,24 @@ describe("FrontPanel", () => {
     fireEvent.click(container.querySelector('g[data-key="wan:9"]')!);
     expect(onPortClick).toHaveBeenCalledWith("9", "wan:9");
   });
+
+  it("tags every port with data-port-key and marks cabled ones", () => {
+    const { container } = render(<FrontPanel model={eight} compact busyKeys={new Set(["lan:2"])} />);
+    expect(container.querySelectorAll("g.fp-port[data-port-key]")).toHaveLength(8);
+    const g = (k: string) => container.querySelector(`[data-port-key="${k}"]`)!;
+    expect(g("lan:3").getAttribute("class")).not.toContain("fp-port--cabled");
+    expect(g("lan:2").getAttribute("class")).toContain("fp-port--cabled");
+  });
+
+  it("reports pointer down and up with the port key", () => {
+    const down = vi.fn();
+    const up = vi.fn();
+    const { container } = render(<FrontPanel model={eight} compact onPortPointerDown={down} onPortPointerUp={up} />);
+    const g = container.querySelector('[data-port-key="lan:4"]')!;
+    expect(g.getAttribute("class")).toContain("fp-port--drag");
+    fireEvent.pointerDown(g);
+    fireEvent.pointerUp(g);
+    expect(down).toHaveBeenCalledWith("lan:4", expect.anything());
+    expect(up).toHaveBeenCalledWith("lan:4", expect.anything());
+  });
 });
