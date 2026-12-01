@@ -38,6 +38,9 @@ EXPECTED = {
     "rack_units",
     "floor_plans",
     "floor_pins",
+    "vlans",
+    "subnets",
+    "ip_leases",
 }
 
 

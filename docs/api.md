@@ -335,6 +335,17 @@ SVG uploads are sanitised before storing: `script`, `foreignObject`, `iframe`, `
 
 A plan reports `has_image`, `image_url` (`/api/floor-plans/{plan_id}/image?v=<updated_at epoch>`, null without an image), `image_mime`, `image_width`, `image_height` and `pins`. Each pin reports `target_label`, `target_type` (`node` or `rack`), `node_type` and `status` (the node's worst enabled check state, null for racks and for nodes without checks). Deleting a node, a rack or a canvas removes its pins.
 
+## IP addresses
+
+VLANs, subnets and DHCP leases belong to a canvas. VLAN ids are unique per canvas (1 to 4094); a subnet CIDR is normalised and unique per canvas (409 for a duplicate).
+
+- `GET /api/vlans?canvas_id=` - VLANs with `subnet_count`. `POST /api/vlans` returns 201; `PATCH /api/vlans/{vlan_id}` and `DELETE /api/vlans/{vlan_id}` (204; subnets keep, their `vlan_id` becomes null).
+- `GET /api/subnets?canvas_id=` - subnets sorted by network address, with `size`, `used`, `free`, `utilisation` (0 to 1) and `conflict_count`. `POST /api/subnets` returns 201; `GET`, `PATCH` and `DELETE` on `/api/subnets/{subnet_id}`. 422 for a bad CIDR, an overlap with another subnet of the canvas, a gateway or DHCP bound outside the subnet, `dhcp_start` after `dhcp_end`, or a VLAN of another canvas.
+- `GET /api/subnets/{subnet_id}/addresses` - used addresses (nodes and unexpired leases) plus the gateway, sorted by IP.
+- `GET /api/ip/conflicts?canvas_id=` - `duplicate_node_ip`, `lease_mac_mismatch` and `lease_duplicate_ip` findings. `service` nodes are ignored.
+- `GET /api/ip/leases?canvas_id=&subnet_id=` and `DELETE /api/ip/leases/{lease_id}` (204).
+- `POST /api/ip/leases/import` - `{canvas_id, format, content, dry_run}` with format `dnsmasq`, `isc` or `csv` (content up to 1 MB). Returns `created`, `updated`, `unchanged`, `errors` (with line numbers) and `leases`; a dry run writes nothing.
+
 ## Live events (SSE)
 
 `GET /api/events` keeps the connection open and sends frames in the form

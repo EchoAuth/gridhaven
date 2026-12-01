@@ -22,6 +22,8 @@ from gridhaven.models import (
     PageRevision,
     PortSource,
     PortState,
+    Subnet,
+    Vlan,
     Zone,
     ZoneKind,
 )
@@ -329,6 +331,25 @@ def seed_demo(session: Session) -> bool:
                 data=data,
                 state=state,
                 detail=detail,
+            )
+        )
+
+    vlans = {
+        vid: Vlan(canvas_id=canvas.id, vid=vid, name=name)
+        for vid, name in ((1, "lan"), (20, "servers"), (30, "iot"))
+    }
+    session.add_all(vlans.values())
+    session.flush()
+    for vid, net in ((1, "192.168.1"), (20, "192.168.20"), (30, "192.168.30")):
+        session.add(
+            Subnet(
+                canvas_id=canvas.id,
+                cidr=f"{net}.0/24",
+                name=vlans[vid].name,
+                vlan_id=vlans[vid].id,
+                gateway=f"{net}.1",
+                dhcp_start=f"{net}.100",
+                dhcp_end=f"{net}.199",
             )
         )
 

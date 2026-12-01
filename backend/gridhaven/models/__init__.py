@@ -20,6 +20,7 @@ from gridhaven.models.docs import Page, PageRevision
 from gridhaven.models.event import EventKind, NodeEvent
 from gridhaven.models.floor_plan import FloorPin, FloorPlan
 from gridhaven.models.health import HealthItem, HealthKind, HealthState
+from gridhaven.models.ipam import IpLease, Subnet, Vlan
 from gridhaven.models.port import NodePort, PortSource, PortState
 from gridhaven.models.rack import Rack, RackUnit
 from gridhaven.models.setting import Setting
@@ -51,6 +52,7 @@ __all__ = [
     "HealthItem",
     "HealthKind",
     "HealthState",
+    "IpLease",
     "Link",
     "LinkKind",
     "Node",
@@ -66,7 +68,9 @@ __all__ = [
     "ScanJob",
     "Setting",
     "SnmpConfig",
+    "Subnet",
     "User",
+    "Vlan",
     "Zone",
     "ZoneKind",
 ]

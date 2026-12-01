@@ -1188,3 +1188,119 @@ export interface FloorPinUpdate {
   y?: number;
   label?: string;
 }
+
+export interface Vlan {
+  id: number;
+  canvas_id: number;
+  vid: number;
+  name: string;
+  notes: string;
+  subnet_count: number;
+}
+
+export interface VlanCreate {
+  canvas_id: number;
+  vid: number;
+  name?: string;
+  notes?: string;
+}
+
+export interface VlanUpdate {
+  vid?: number;
+  name?: string;
+  notes?: string;
+}
+
+export interface Subnet {
+  id: number;
+  canvas_id: number;
+  cidr: string;
+  name: string;
+  vlan_id: number | null;
+  vlan_vid: number | null;
+  gateway: string;
+  dhcp_start: string;
+  dhcp_end: string;
+  notes: string;
+  size: number;
+  used: number;
+  free: number;
+  /** 0..1 */
+  utilisation: number;
+  conflict_count: number;
+}
+
+export interface SubnetCreate {
+  canvas_id: number;
+  cidr: string;
+  name?: string;
+  vlan_id?: number | null;
+  gateway?: string;
+  dhcp_start?: string;
+  dhcp_end?: string;
+  notes?: string;
+}
+
+export interface SubnetUpdate {
+  cidr?: string;
+  name?: string;
+  vlan_id?: number | null;
+  gateway?: string;
+  dhcp_start?: string;
+  dhcp_end?: string;
+  notes?: string;
+}
+
+export type LeaseSource = "dhcp" | "manual";
+
+export interface SubnetAddress {
+  ip: string;
+  node_id: number | null;
+  node_label: string | null;
+  node_type: NodeType | null;
+  mac: string | null;
+  lease_hostname: string | null;
+  lease_expires_at: string | null;
+  lease_source: LeaseSource | null;
+  in_dhcp_range: boolean;
+  is_gateway: boolean;
+  conflict: boolean;
+}
+
+export type IpConflictKind = "duplicate_node_ip" | "lease_mac_mismatch" | "lease_duplicate_ip";
+
+export interface IpConflict {
+  ip: string;
+  kind: IpConflictKind;
+  node_ids: number[];
+  macs: string[];
+  detail: string;
+}
+
+export interface IpLease {
+  id: number;
+  canvas_id: number;
+  ip: string;
+  mac: string;
+  hostname: string;
+  expires_at: string | null;
+  source: LeaseSource;
+  imported_at: string;
+}
+
+export type LeaseFormat = "dnsmasq" | "isc" | "csv";
+
+export interface LeaseImport {
+  canvas_id: number;
+  format: LeaseFormat;
+  content: string;
+  dry_run?: boolean;
+}
+
+export interface LeaseImportResult {
+  created: number;
+  updated: number;
+  unchanged: number;
+  errors: { line: number; message: string }[];
+  leases: IpLease[];
+}

@@ -22,6 +22,7 @@ from gridhaven.api import (
     health,
     health_items,
     imports,
+    ipam,
     links,
     meta,
     models_catalog,
@@ -63,6 +64,10 @@ OPENAPI_TAGS = [
         "description": "Floor plan images and pins placing devices and racks on them.",
     },
     {"name": "racks", "description": "Racks, mounted devices, free units and power budget."},
+    {
+        "name": "ip",
+        "description": "VLANs, subnets, DHCP leases, used and free addresses, conflicts.",
+    },
     {"name": "snmp", "description": "Read-only SNMP polling settings per device."},
     {"name": "pages", "description": "Documentation pages, revisions, wiki links and search."},
     {"name": "events", "description": "Live check state changes over Server-Sent Events."},
@@ -140,6 +145,7 @@ def create_app() -> FastAPI:
     protected.include_router(bonds.router)
     protected.include_router(racks.router)
     protected.include_router(floor_plans.router)
+    protected.include_router(ipam.router)
     protected.include_router(snmp.router)
     protected.include_router(events.router)
     protected.include_router(tokens.router)

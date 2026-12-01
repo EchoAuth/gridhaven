@@ -596,3 +596,44 @@ describe("floor plans", () => {
     expect(api.floorPlanImageUrl(plan)).toBe("/api/floor-plans/2/image?v=5&share=ghs_a%20b");
   });
 });
+
+describe("ip addresses", () => {
+  it("calls the vlan, subnet, lease and conflict endpoints", async () => {
+    const f = respond(200, []);
+    vi.stubGlobal("fetch", f);
+    await api.listVlans(4);
+    await api.createVlan({ canvas_id: 4, vid: 20, name: "servers" });
+    await api.updateVlan(3, { name: "x" });
+    await api.deleteVlan(3);
+    await api.listSubnets(4);
+    await api.getSubnet(6);
+    await api.createSubnet({ canvas_id: 4, cidr: "10.0.0.0/24", vlan_id: 3 });
+    await api.updateSubnet(6, { gateway: "10.0.0.1" });
+    await api.deleteSubnet(6);
+    await api.listSubnetAddresses(6);
+    await api.listIpConflicts(4);
+    await api.listLeases(4);
+    await api.listLeases(4, 6);
+    await api.deleteLease(8);
+    await api.importLeases({ canvas_id: 4, format: "csv", content: "ip,mac,hostname", dry_run: true });
+    const calls = f.mock.calls.map((c) => [c[0], c[1]?.method]);
+    expect(calls).toEqual([
+      ["/api/vlans?canvas_id=4", "GET"],
+      ["/api/vlans", "POST"],
+      ["/api/vlans/3", "PATCH"],
+      ["/api/vlans/3", "DELETE"],
+      ["/api/subnets?canvas_id=4", "GET"],
+      ["/api/subnets/6", "GET"],
+      ["/api/subnets", "POST"],
+      ["/api/subnets/6", "PATCH"],
+      ["/api/subnets/6", "DELETE"],
+      ["/api/subnets/6/addresses", "GET"],
+      ["/api/ip/conflicts?canvas_id=4", "GET"],
+      ["/api/ip/leases?canvas_id=4", "GET"],
+      ["/api/ip/leases?canvas_id=4&subnet_id=6", "GET"],
+      ["/api/ip/leases/8", "DELETE"],
+      ["/api/ip/leases/import", "POST"],
+    ]);
+    expect(JSON.parse(f.mock.calls[14][1]?.body as string)).toMatchObject({ dry_run: true });
+  });
+});
