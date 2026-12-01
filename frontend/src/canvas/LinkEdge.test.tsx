@@ -9,6 +9,7 @@ vi.mock("@xyflow/react", async (orig) => ({
 }));
 import type { LinkKind } from "../api/types";
 import { labelSize } from "./edgeLabels";
+import flowCss from "./flow.css?raw";
 import LinkEdge, { formatSpeed } from "./LinkEdge";
 import { LabelsContext } from "./LabelsContext";
 import { ObstaclesContext } from "./ObstaclesContext";
@@ -40,6 +41,28 @@ function edge(over: Partial<LinkEdgeData>, opts: { showLabels?: boolean; labelPo
     </ReactFlowProvider>,
   );
 }
+
+describe("LinkEdge flow", () => {
+  it("marks a healthy-to-healthy edge as flowing", () => {
+    expect(edge({ flow: true }).container.querySelector("path.link-edge--flow")).not.toBeNull();
+    cleanup();
+    expect(edge({ flow: false }).container.querySelector(".link-edge--flow")).toBeNull();
+  });
+
+  it("animates only inside prefers-reduced-motion: no-preference and never while exporting", () => {
+    const css = flowCss;
+    const open = css.indexOf("@media (prefers-reduced-motion: no-preference)");
+    expect(open).toBeGreaterThan(-1);
+    // the block ends at the keyframes that follow it
+    const block = css.slice(open, css.indexOf("@keyframes link-flow"));
+    expect(block).toContain("animation: link-flow 1.6s linear infinite");
+    expect(block).toContain("stroke-dasharray");
+    expect(block).toMatch(/\.is-exporting \.link-edge--flow\s*{[^}]*animation: none/);
+    const outside = css.replace(block, "");
+    expect(outside).not.toMatch(/animation:\s*link-flow/);
+    expect(outside).not.toMatch(/\.link-edge--flow\s*{/);
+  });
+});
 
 describe("LinkEdge", () => {
   const cases: [LinkKind, string | null][] = [

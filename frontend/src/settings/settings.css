@@ -423,3 +423,106 @@
     transition: none;
   }
 }
+
+/* canvas background picker */
+.bg-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+  margin-top: var(--s-5);
+}
+
+.bg-group__title {
+  margin: 0;
+  font-size: var(--t-small);
+  font-weight: 600;
+}
+
+.bg-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+}
+
+.bg-option {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+  min-height: 44px;
+  padding: var(--s-2) var(--s-3) var(--s-2) var(--s-2);
+  font: inherit;
+  font-size: var(--t-small);
+  color: var(--ink);
+  background: var(--g-main);
+  border: 1px solid color-mix(in oklab, var(--line) 40%, transparent);
+  border-radius: var(--r-md);
+  cursor: pointer;
+  transition: border-color 120ms;
+}
+
+.bg-option:hover {
+  border-color: var(--line);
+}
+
+.bg-option[aria-checked="true"] {
+  outline: 2px solid var(--action);
+  outline-offset: -1px;
+}
+
+.bg-option:focus-visible {
+  outline: 2px solid var(--focus, var(--action));
+  outline-offset: 2px;
+}
+
+.bg-options[aria-disabled="true"] .bg-option {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.bg-option__name {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.bg-swatch {
+  flex: none;
+  width: 40px;
+  height: 28px;
+  box-sizing: border-box;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background-color: var(--canvas-bg);
+  background-repeat: repeat;
+}
+
+.bg-swatch[data-pattern="dots"] {
+  background-image: radial-gradient(var(--muted) 1px, transparent 1px);
+  background-size: 8px 8px;
+}
+
+.bg-swatch[data-pattern="grid"] {
+  background-image:
+    linear-gradient(var(--muted) 1px, transparent 1px),
+    linear-gradient(90deg, var(--muted) 1px, transparent 1px);
+  background-size: 8px 8px;
+}
+
+.bg-swatch[data-pattern="lines"] {
+  background-image:
+    linear-gradient(var(--muted) 1px, transparent 1px),
+    linear-gradient(90deg, var(--muted) 1px, transparent 1px);
+  background-size: 16px 16px;
+}
+
+.bg-group__error {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  margin: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bg-option {
+    transition: none;
+  }
+}

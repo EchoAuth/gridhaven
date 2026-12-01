@@ -68,7 +68,7 @@ describe("ThemeSwitcher", () => {
   });
 
   it("applies a choice at once and saves it", async () => {
-    const put = vi.spyOn(api.settings, "putUi").mockResolvedValue({ theme: "dusk" });
+    const put = vi.spyOn(api.settings, "putUi").mockResolvedValue({ theme: "dusk", canvas_pattern: "theme" });
     render(<ThemeSwitcher />);
     openMenu();
     fireEvent.click(screen.getByRole("menuitemradio", { name: /Dusk/ }));
@@ -96,7 +96,7 @@ describe("ThemeSwitcher", () => {
   });
 
   it("does not save in a read-only view", () => {
-    const put = vi.spyOn(api.settings, "putUi").mockResolvedValue({ theme: "ink" });
+    const put = vi.spyOn(api.settings, "putUi").mockResolvedValue({ theme: "ink", canvas_pattern: "theme" });
     render(
       <ReadOnlyContext.Provider value={{ readOnly: true, base: "/share/k" }}>
         <ThemeSwitcher />

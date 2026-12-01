@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useBlocker, useParams } from "react-router";
 import {
   Background,
-  BackgroundVariant,
   Controls,
   MiniMap,
   ReactFlow,
@@ -40,6 +39,7 @@ import LinkForm from "../canvas/LinkForm";
 import NodeForm from "../canvas/NodeForm";
 import NodeDocsButton from "../docs/NodeDocsButton";
 import ChecksSection from "../checks/ChecksSection";
+import { backgroundProps, useResolvedPattern } from "../canvas/canvasPattern";
 import { autoLayout } from "../canvas/autoLayout";
 import { buildLayout } from "../canvas/layout";
 import { edgeTypes, nodeTypes } from "../canvas/registry";
@@ -578,6 +578,20 @@ function Editor({
     };
   }, [nodesReady, obstacles, edges]);
 
+  const flowEdges = useMemo(() => {
+    const ok = new Set<string>();
+    for (const n of nodes) {
+      if (n.type === "device" && toFaceplateStatus(statuses.get(n.data.apiId)) === "ok") ok.add(n.id);
+    }
+    return displayEdges.map((e) => {
+      const flow = ok.has(e.source) && ok.has(e.target);
+      if (!e.data || !!e.data.flow === flow) return e;
+      return { ...e, data: { ...e.data, flow } };
+    });
+  }, [displayEdges, nodes, statuses]);
+
+  const bgProps = backgroundProps(useResolvedPattern());
+
   const devices = useMemo(
     () =>
       nodes.flatMap((n) =>
@@ -821,7 +835,7 @@ function Editor({
 
       <ReactFlow
         nodes={displayNodes}
-        edges={displayEdges}
+        edges={flowEdges}
         data-label-unplaced={unplaced}
         onNodesChange={handleNodesChange}
         onEdgesChange={onEdgesChange}
@@ -858,12 +872,7 @@ function Editor({
         zoomOnScroll
         proOptions={{ hideAttribution: false }}
       >
-        <Background
-          variant={BackgroundVariant.Dots}
-          gap={16}
-          size={1}
-          color="var(--line)"
-        />
+        {bgProps && <Background {...bgProps} />}
         {!hasSavedViewport && !startedEmpty && !needsLayout && <FitOnce />}
         <Controls showInteractive={false} position="bottom-right" />
         <MiniMap pannable zoomable nodeClassName={miniMapClass} nodeColor={miniMapColor} position="bottom-right" style={{ width: 160, height: 112 }} />

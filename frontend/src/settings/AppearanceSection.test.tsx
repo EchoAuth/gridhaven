@@ -1,8 +1,9 @@
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { api } from "../api/client";
 import { ReadOnlyContext } from "../auth/readOnly";
 import { expectNoA11yViolations } from "../test/a11y";
+import { registerCanvasPatternSync } from "../canvas/canvasPattern";
 import { registerThemeSync } from "../theme";
 import { THEMES } from "../themes";
 import AppearanceSection from "./AppearanceSection";
@@ -16,11 +17,13 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   registerThemeSync(null);
+  registerCanvasPatternSync(null);
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
 
-const radios = () => screen.getAllByRole("radio");
+const radios = () => within(screen.getByRole("radiogroup", { name: "Theme" })).getAllByRole("radio");
+const bgRadios = () => within(screen.getByRole("radiogroup", { name: "Canvas background" })).getAllByRole("radio");
 
 describe("AppearanceSection", () => {
   it("renders System plus every theme with roving tabindex", () => {
@@ -36,7 +39,7 @@ describe("AppearanceSection", () => {
   });
 
   it("applies and syncs a clicked theme", () => {
-    const put = vi.spyOn(api.settings, "putUi").mockResolvedValue({ theme: "dusk" });
+    const put = vi.spyOn(api.settings, "putUi").mockResolvedValue({ theme: "dusk", canvas_pattern: "theme" });
     registerThemeSync((c) => api.settings.putUi({ theme: c }));
     render(<AppearanceSection />);
     fireEvent.click(screen.getByRole("radio", { name: /Dusk/ }));
@@ -78,6 +81,62 @@ describe("AppearanceSection", () => {
     fireEvent.click(screen.getByRole("radio", { name: /Dusk/ }));
     expect(localStorage.getItem("gridhaven.theme")).toBeNull();
     expect(screen.getByText("Theme changes are disabled in the read-only view.")).toBeTruthy();
+  });
+
+  describe("canvas background", () => {
+    it("renders five options, the first showing the resolved theme pattern", () => {
+      render(<AppearanceSection />);
+      const r = bgRadios();
+      expect(r).toHaveLength(5);
+      expect(r[0].textContent).toBe("Theme default (dots)");
+      expect(r.slice(1).map((b) => b.textContent)).toEqual(["Dots", "Grid", "Lines", "None"]);
+      expect(r[0].getAttribute("aria-checked")).toBe("true");
+      expect(r.map((b) => b.tabIndex)).toEqual([0, -1, -1, -1, -1]);
+      expect(r[2].querySelector(".bg-swatch")?.getAttribute("data-pattern")).toBe("grid");
+    });
+
+    it("moves with ArrowRight, Home and End and saves the choice", () => {
+      const put = vi.spyOn(api.settings, "putUi").mockResolvedValue({ theme: "system", canvas_pattern: "dots" });
+      registerCanvasPatternSync((p) => api.settings.putUi({ canvas_pattern: p }));
+      render(<AppearanceSection />);
+      fireEvent.keyDown(bgRadios()[0], { key: "ArrowRight" });
+      expect(put).toHaveBeenCalledWith({ canvas_pattern: "dots" });
+      expect(localStorage.getItem("gridhaven.canvasPattern")).toBe("dots");
+      expect(document.activeElement).toBe(bgRadios()[1]);
+      fireEvent.keyDown(document.activeElement as Element, { key: "End" });
+      expect(localStorage.getItem("gridhaven.canvasPattern")).toBe("none");
+      fireEvent.keyDown(document.activeElement as Element, { key: "Home" });
+      expect(localStorage.getItem("gridhaven.canvasPattern")).toBe("theme");
+    });
+
+    it("reverts and offers a retry when saving fails", async () => {
+      const put = vi.spyOn(api.settings, "putUi").mockRejectedValueOnce(new Error("down"));
+      registerCanvasPatternSync((p) => api.settings.putUi({ canvas_pattern: p }));
+      render(<AppearanceSection />);
+      fireEvent.click(screen.getByRole("radio", { name: "Grid" }));
+      expect((await screen.findByRole("alert")).textContent).toContain("Could not save background, retry");
+      expect(localStorage.getItem("gridhaven.canvasPattern")).toBe("theme");
+      expect(bgRadios()[0].getAttribute("aria-checked")).toBe("true");
+      put.mockResolvedValue({ theme: "system", canvas_pattern: "grid" });
+      fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+      expect(put).toHaveBeenLastCalledWith({ canvas_pattern: "grid" });
+      expect(localStorage.getItem("gridhaven.canvasPattern")).toBe("grid");
+      await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
+    });
+
+    it("is inert in the read-only view", () => {
+      const put = vi.spyOn(api.settings, "putUi").mockResolvedValue({ theme: "system", canvas_pattern: "none" });
+      registerCanvasPatternSync((p) => api.settings.putUi({ canvas_pattern: p }));
+      render(
+        <ReadOnlyContext.Provider value={{ readOnly: true, base: "/share/k" }}>
+          <AppearanceSection />
+        </ReadOnlyContext.Provider>,
+      );
+      expect(screen.getByRole("radiogroup", { name: "Canvas background" }).getAttribute("aria-disabled")).toBe("true");
+      fireEvent.click(screen.getByRole("radio", { name: "None" }));
+      expect(put).not.toHaveBeenCalled();
+      expect(localStorage.getItem("gridhaven.canvasPattern")).toBeNull();
+    });
   });
 
   it("has no a11y violations", async () => {

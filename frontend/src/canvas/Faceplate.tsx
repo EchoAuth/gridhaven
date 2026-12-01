@@ -34,7 +34,9 @@ export default function Faceplate({ type, label, ip, hostname, status, selected,
     setSeen(status);
     setPulse(status === "down" && seen !== undefined && seen !== "down");
   }
-  const cls = `faceplate faceplate--type-${type}${selected ? " faceplate--selected" : ""}`;
+  const halo = status === "down" ? " faceplate--halo-down" : status === "warn" ? " faceplate--halo-degraded" : "";
+  const tagText = status === "down" ? "DOWN" : status === "warn" ? "DEGRADED" : null;
+  const cls = `faceplate faceplate--type-${type}${selected ? " faceplate--selected" : ""}${halo}`;
   const subClass = ip ? "faceplate__sub num" : hostname ? "faceplate__sub" : "faceplate__sub faceplate__sub--type";
   return (
     <div className={cls} data-type={type}>
@@ -43,17 +45,17 @@ export default function Faceplate({ type, label, ip, hostname, status, selected,
           <Glyph width={20} height={20} />
         </span>
         <span className="faceplate__text">
-          <span className="faceplate__label" title={label}>
-            {label}
-          </span>
           <span className="faceplate__row">
-            <span className={subClass}>{sub}</span>
-            {status === "down" && (
-              <span className="faceplate__down" aria-hidden="true">
-                down
+            <span className="faceplate__label" title={label}>
+              {label}
+            </span>
+            {tagText && (
+              <span className={`faceplate__tag faceplate__tag--${status}`} aria-hidden="true">
+                {tagText}
               </span>
             )}
           </span>
+          <span className={subClass}>{sub}</span>
         </span>
       </div>
       {chips.length > 0 && (

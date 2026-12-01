@@ -80,10 +80,14 @@ export async function exportCanvasImage(
     },
   };
   let url: string;
+  // Link flow animation is off in the output: strokes are solid and static.
+  el.classList.add("is-exporting");
   try {
     url = kind === "png" ? await toPng(target, options) : await toSvg(target, options);
   } catch {
     throw new Error("Could not render the canvas image");
+  } finally {
+    el.classList.remove("is-exporting");
   }
   download(url, fileName);
 }

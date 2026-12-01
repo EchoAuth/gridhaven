@@ -16,6 +16,14 @@ const DASH: Record<LinkKind, string | undefined> = {
   virtual: "1 4",
 };
 
+// One dash period per kind, so the flowing offset loops without a jump.
+const PERIOD: Record<LinkKind, string | undefined> = {
+  ethernet: undefined,
+  wifi: "10px",
+  vlan: undefined,
+  virtual: "5px",
+};
+
 const TRUNC = { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" } as const;
 
 export function formatSpeed(mbps: number): string {
@@ -53,10 +61,12 @@ export default function LinkEdge(props: EdgeProps<LinkFlowEdge>) {
           id={id}
           path={path}
           interactionWidth={12}
+          className={data?.flow ? "link-edge--flow" : undefined}
           style={{
             stroke,
             strokeWidth: selected ? 2 : 1.5,
             strokeDasharray: DASH[kind],
+            ["--flow-period" as string]: PERIOD[kind],
             strokeLinecap: kind === "virtual" ? "round" : "butt",
             fill: "none",
           }}

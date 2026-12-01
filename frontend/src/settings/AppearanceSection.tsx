@@ -1,7 +1,15 @@
-import { useRef, type KeyboardEvent } from "react";
+import { useRef, useState, type KeyboardEvent } from "react";
+import type { CanvasPattern } from "../api/types";
+import {
+  PATTERN_CHOICES,
+  getCanvasPattern,
+  resolvePattern,
+  setCanvasPattern,
+  useCanvasPattern,
+} from "../canvas/canvasPattern";
 import { useReadOnly } from "../auth/readOnly";
 import { CheckIcon } from "../icons/nav";
-import { setTheme, useThemeChoice, THEME_CHOICES, type ThemeChoice } from "../theme";
+import { resolveTheme, setTheme, useThemeChoice, THEME_CHOICES, type ThemeChoice } from "../theme";
 import { DEFAULT_DARK, DEFAULT_LIGHT, THEMES, getThemeById } from "../themes";
 import ThemePreview from "./ThemePreview";
 
@@ -25,6 +33,104 @@ function tag(choice: ThemeChoice): string | null {
   const t = getThemeById(choice);
   if (!t) return null;
   return t.id === "slate-contrast" ? "AAA" : t.scheme === "dark" ? "Dark" : "Light";
+}
+
+const PATTERN_NAMES: Record<CanvasPattern, string> = {
+  theme: "Theme default",
+  dots: "Dots",
+  grid: "Grid",
+  lines: "Lines",
+  none: "None",
+};
+
+function CanvasBackground({ themeChoice }: { themeChoice: ThemeChoice }) {
+  const current = useCanvasPattern();
+  const readOnly = useReadOnly();
+  const [failed, setFailed] = useState<CanvasPattern | null>(null);
+  const opts = useRef<(HTMLButtonElement | null)[]>([]);
+  const resolved = resolvePattern("theme", resolveTheme(themeChoice));
+
+  function save(next: CanvasPattern, prev: CanvasPattern) {
+    setCanvasPattern(next)?.catch(() => {
+      // Revert only if nothing newer was picked meanwhile.
+      if (getCanvasPattern() === next) setCanvasPattern(prev, { sync: false });
+      setFailed(next);
+    });
+  }
+
+  function pick(i: number) {
+    if (readOnly) return;
+    const next = PATTERN_CHOICES[i];
+    if (next === current) return;
+    setFailed(null);
+    save(next, current);
+  }
+
+  function retry(p: CanvasPattern) {
+    setFailed(null);
+    save(p, current);
+  }
+
+  function onKey(e: KeyboardEvent, i: number) {
+    const last = PATTERN_CHOICES.length - 1;
+    let next: number | null = null;
+    if (e.key === "ArrowRight" || e.key === "ArrowDown") next = i >= last ? 0 : i + 1;
+    else if (e.key === "ArrowLeft" || e.key === "ArrowUp") next = i <= 0 ? last : i - 1;
+    else if (e.key === "Home") next = 0;
+    else if (e.key === "End") next = last;
+    if (next === null) return;
+    e.preventDefault();
+    if (readOnly) return;
+    opts.current[next]?.focus();
+    pick(next);
+  }
+
+  return (
+    <div className="bg-group">
+      <h3 id="canvas-bg-h" className="bg-group__title">
+        Canvas background
+      </h3>
+      <div
+        className="bg-options"
+        role="radiogroup"
+        aria-labelledby="canvas-bg-h"
+        aria-disabled={readOnly || undefined}
+      >
+        {PATTERN_CHOICES.map((c, i) => {
+          const checked = c === current;
+          const name = c === "theme" ? `${PATTERN_NAMES[c]} (${resolved})` : PATTERN_NAMES[c];
+          return (
+            <button
+              key={c}
+              type="button"
+              role="radio"
+              aria-checked={checked}
+              aria-disabled={readOnly || undefined}
+              tabIndex={checked ? 0 : -1}
+              className="bg-option"
+              ref={(el) => {
+                opts.current[i] = el;
+              }}
+              onClick={() => pick(i)}
+              onKeyDown={(e) => onKey(e, i)}
+            >
+              <span className="bg-swatch" data-pattern={c === "theme" ? resolved : c} aria-hidden="true" />
+              <span className="bg-option__name">{name}</span>
+            </button>
+          );
+        })}
+      </div>
+      {failed && (
+        <p className="settings__error bg-group__error" role="alert">
+          <span>Could not save background, retry</span>
+          <button type="button" className="btn btn--secondary" onClick={() => retry(failed)}>
+            Retry
+          </button>
+        </p>
+      )}
+      {readOnly && <p className="muted small">Background changes are disabled in the read-only view.</p>}
+    </div>
+  );
 }
 
 export default function AppearanceSection() {
@@ -87,6 +193,7 @@ export default function AppearanceSection() {
           );
         })}
       </div>
+      <CanvasBackground themeChoice={current} />
       {readOnly && <p className="muted small">Theme changes are disabled in the read-only view.</p>}
     </section>
   );

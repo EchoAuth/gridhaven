@@ -29,6 +29,26 @@
   box-shadow: 0 2px 8px var(--shadow);
 }
 
+/* Halos never change the layout box: down is a shadow ring plus glow, degraded a dashed pseudo-element
+   ring. Solid versus dashed, and the text tag, keep them apart without hue. The selection ring moves out. */
+.faceplate--halo-down {
+  box-shadow:
+    0 0 0 2px var(--down),
+    0 0 0 6px color-mix(in srgb, var(--down) 35%, transparent);
+}
+.faceplate--halo-degraded::after {
+  content: "";
+  position: absolute;
+  inset: -3.5px;
+  border: 2px dashed var(--degraded);
+  border-radius: calc(max(var(--r-lg), 12px) + 2px);
+  pointer-events: none;
+}
+.faceplate--halo-down.faceplate--selected,
+.faceplate--halo-degraded.faceplate--selected {
+  outline-offset: 8px;
+}
+
 .faceplate__main {
   display: flex;
   align-items: center;
@@ -57,6 +77,7 @@
 }
 
 .faceplate__label {
+  min-width: 0;
   font-size: var(--t-small);
   font-weight: 600;
   line-height: 18px;
@@ -86,13 +107,18 @@
   font-variant-numeric: tabular-nums;
 }
 
-.faceplate__down {
+/* Non-colour cue for down and degraded; the dot keeps its aria-label, so the tag is decorative. */
+.faceplate__tag {
   flex: none;
-  font-size: 11px;
+  font-size: 10px;
   line-height: 16px;
   font-weight: 600;
-  color: var(--down);
+  letter-spacing: 0.04em;
+  font-variant-numeric: tabular-nums;
+  text-transform: uppercase;
 }
+.faceplate__tag--down { color: var(--down); }
+.faceplate__tag--warn { color: var(--degraded); }
 
 .faceplate__chips {
   display: flex;

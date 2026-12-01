@@ -28,6 +28,8 @@ export interface LinkEdgeData extends Record<string, unknown> {
   parallelCount: number;
   /** Placed label centre in flow coordinates; null: no free spot; absent: use the midpoint. */
   labelPos?: { x: number; y: number } | null;
+  /** True when both endpoints are healthy: the stroke animates (motion allowed only). */
+  flow?: boolean;
 }
 
 export type DeviceFlowNode = Node<DeviceNodeData, "device">;

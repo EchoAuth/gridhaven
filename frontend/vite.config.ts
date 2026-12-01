@@ -10,5 +10,7 @@ export default defineConfig({
   test: {
     environment: "jsdom",
     setupFiles: ["./src/test/setup.ts"],
+    // flow.css is read as text by a test that checks its reduced-motion guard.
+    css: { include: [/flow\.css/] },
   },
 });

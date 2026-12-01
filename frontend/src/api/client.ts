@@ -185,7 +185,7 @@ export const api = {
   },
   settings: {
     getUi: () => request<UiSettings>("GET", "/settings/ui"),
-    putUi: (b: UiSettings) => request<UiSettings>("PUT", "/settings/ui", b),
+    putUi: (b: Partial<UiSettings>) => request<UiSettings>("PUT", "/settings/ui", b),
   },
   imports: { run: runImport },
   meta: () => request<Meta>("GET", "/meta"),

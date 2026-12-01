@@ -459,7 +459,11 @@ export interface ShareState {
   key?: string;
 }
 
+export type CanvasPattern = "theme" | "dots" | "grid" | "lines" | "none";
+
 export interface UiSettings {
   /** A theme id or "system". */
   theme: string;
+  /** "theme" follows the active theme's pattern. */
+  canvas_pattern: CanvasPattern;
 }

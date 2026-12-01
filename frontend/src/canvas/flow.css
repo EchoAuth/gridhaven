@@ -1,7 +1,7 @@
 @import "@xyflow/react/dist/base.css";
 
 .react-flow {
-  --xy-background-color: var(--g-main);
+  --xy-background-color: var(--canvas-bg);
   --xy-edge-stroke: var(--muted);
   --xy-node-border-radius: var(--r-md);
   --xy-attribution-background-color: var(--g-alt);
@@ -187,4 +187,21 @@
 /* links sit behind cards: xyflow gives an edge the z of its nodes, so pin it below them */
 .react-flow__edges > svg {
   z-index: 0 !important;
+}
+
+/* link flow: healthy-to-healthy links drift, motion allowed only; solid and static otherwise */
+@media (prefers-reduced-motion: no-preference) {
+  .link-edge--flow {
+    stroke-dasharray: 8 4;
+    animation: link-flow 1.6s linear infinite;
+  }
+  .is-exporting .link-edge--flow {
+    stroke-dasharray: none;
+    animation: none;
+  }
+}
+@keyframes link-flow {
+  to {
+    stroke-dashoffset: calc(var(--flow-period, 12px) * -1);
+  }
 }

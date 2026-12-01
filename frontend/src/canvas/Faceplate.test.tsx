@@ -56,14 +56,31 @@ describe("Faceplate pill", () => {
   it("gives each status a distinct cue", () => {
     const { rerender } = render(<Faceplate type="vm" label="a" status="ok" />);
     expect(screen.getByLabelText("status: ok").className).toContain("status--ok");
-    expect(screen.queryByText("down")).toBeNull();
+    expect(screen.queryByText("DOWN")).toBeNull();
     rerender(<Faceplate type="vm" label="a" status="warn" />);
     expect(screen.getByLabelText("status: warn").className).toContain("status--warn");
     rerender(<Faceplate type="vm" label="a" status="unknown" />);
     expect(screen.getByLabelText("status: unknown").className).toContain("status--unknown");
     rerender(<Faceplate type="vm" label="a" status="down" />);
     expect(screen.getByLabelText("status: down").className).toContain("status--down");
-    expect(screen.getByText("down").className).toBe("faceplate__down");
+    expect(screen.getByText("DOWN").className).toContain("faceplate__tag");
+  });
+  it("adds a halo and a text tag for down and degraded only", () => {
+    const { container, rerender } = render(<Faceplate type="vm" label="a" ip="10.0.0.1" status="down" />);
+    const cls = () => container.firstElementChild?.className ?? "";
+    expect(cls()).toContain("faceplate--halo-down");
+    expect(screen.getByText("DOWN")).toBeTruthy();
+    expect(screen.getByLabelText("status: down")).toBeTruthy();
+    rerender(<Faceplate type="vm" label="a" ip="10.0.0.1" status="warn" />);
+    expect(cls()).toContain("faceplate--halo-degraded");
+    expect(cls()).not.toContain("halo-down");
+    expect(screen.getByText("DEGRADED")).toBeTruthy();
+    for (const s of ["ok", "unknown"] as const) {
+      rerender(<Faceplate type="vm" label="a" ip="10.0.0.1" status={s} />);
+      expect(cls()).not.toContain("halo");
+      expect(screen.queryByText("DOWN")).toBeNull();
+      expect(screen.queryByText("DEGRADED")).toBeNull();
+    }
   });
   it("renders 3 chips and +2 for five services", () => {
     const services = ["SSH", "HTTP", "SMB", "DNS", "NFS"].map((name, i) => ({ name, port: 20 + i }));

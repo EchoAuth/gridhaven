@@ -23,26 +23,56 @@ assert get_args(ThemeLiteral) == THEME_IDS
 
 THEME_KEY = "ui.theme"
 
+PATTERN_IDS = ("theme", "dots", "grid", "lines", "none")
+PatternLiteral = Literal["theme", "dots", "grid", "lines", "none"]
+assert get_args(PatternLiteral) == PATTERN_IDS
+
+PATTERN_KEY = "ui.canvas_pattern"
+
 router = APIRouter(prefix="/settings", tags=["settings"])
 
 
 class UiSettings(BaseModel):
-    theme: ThemeLiteral
+    theme: ThemeLiteral = "system"
+    canvas_pattern: PatternLiteral = "theme"
+
+
+class UiSettingsPatch(BaseModel):
+    theme: ThemeLiteral | None = None
+    canvas_pattern: PatternLiteral | None = None
+
+
+def _read(session: SessionDep, key: str, allowed: tuple[str, ...], default: str) -> str:
+    row = session.get(Setting, key)
+    value = row.value_json if row is not None else None
+    return value if isinstance(value, str) and value in allowed else default
+
+
+def _current(session: SessionDep) -> UiSettings:
+    return UiSettings(
+        theme=_read(session, THEME_KEY, THEME_IDS, "system"),  # type: ignore[arg-type]
+        canvas_pattern=_read(session, PATTERN_KEY, PATTERN_IDS, "theme"),  # type: ignore[arg-type]
+    )
+
+
+def _write(session: SessionDep, key: str, value: str) -> None:
+    row = session.get(Setting, key)
+    if row is None:
+        session.add(Setting(key=key, value_json=value))
+    else:
+        row.value_json = value
 
 
 @router.get("/ui")
 def get_ui(_user: UserDep, session: SessionDep) -> UiSettings:
-    row = session.get(Setting, THEME_KEY)
-    value = row.value_json if row is not None else None
-    return UiSettings(theme=value if isinstance(value, str) and value in THEME_IDS else "system")  # type: ignore[arg-type]
+    return _current(session)
 
 
 @router.put("/ui")
-def put_ui(body: UiSettings, _user: UserDep, session: SessionDep) -> UiSettings:
-    row = session.get(Setting, THEME_KEY)
-    if row is None:
-        session.add(Setting(key=THEME_KEY, value_json=body.theme))
-    else:
-        row.value_json = body.theme
+def put_ui(body: UiSettingsPatch, _user: UserDep, session: SessionDep) -> UiSettings:
+    if body.theme is not None:
+        _write(session, THEME_KEY, body.theme)
+    if body.canvas_pattern is not None:
+        _write(session, PATTERN_KEY, body.canvas_pattern)
     session.commit()
-    return body
+    return _current(session)

@@ -3,6 +3,7 @@ import { NavLink, Outlet, useLocation, useNavigate } from "react-router";
 import { api } from "../api/client";
 import { AuthContext } from "../auth/context";
 import { useBasePath, useReadOnly } from "../auth/readOnly";
+import { registerCanvasPatternSync, syncCanvasPatternFromServer } from "../canvas/canvasPattern";
 import {
   CanvasIcon,
   CloseIcon,
@@ -93,8 +94,16 @@ function Shell() {
   useEffect(() => {
     if (readOnly) return;
     registerThemeSync((c) => api.settings.putUi({ theme: c }));
-    void syncThemeFromServer(api.settings.getUi);
-    return () => registerThemeSync(null);
+    registerCanvasPatternSync((p) => api.settings.putUi({ canvas_pattern: p }));
+    // One GET feeds both the theme and the canvas pattern.
+    const ui = Promise.resolve(api.settings.getUi());
+    ui.catch(() => {});
+    void syncThemeFromServer(() => ui);
+    void syncCanvasPatternFromServer(() => ui);
+    return () => {
+      registerThemeSync(null);
+      registerCanvasPatternSync(null);
+    };
   }, [readOnly]);
 
   useEffect(() => {
