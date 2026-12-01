@@ -1,0 +1,28 @@
+slug: protectli-fw4b
+vendor: Protectli
+name: FW4B
+kind: firewall
+height_u: 0
+groups:
+  - id: lan
+    type: rj45
+    count: 4
+    start: 1
+    rows: 1
+    numbering: sequential
+    speed_mbps: 2500
+    poe: ""
+  - id: usb
+    type: usb
+    count: 2
+    start: 1
+    rows: 1
+    numbering: sequential
+    poe: ""
+  - id: console
+    type: console
+    count: 1
+    start: 1
+    rows: 1
+    numbering: sequential
+    poe: ""

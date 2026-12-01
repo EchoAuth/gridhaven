@@ -1,0 +1,21 @@
+slug: mikrotik-hex-rb750gr3
+vendor: MikroTik
+name: hEX RB750Gr3
+kind: router
+height_u: 0
+groups:
+  - id: lan
+    type: rj45
+    count: 5
+    start: 1
+    rows: 1
+    numbering: sequential
+    speed_mbps: 1000
+    poe: ""
+  - id: usb
+    type: usb
+    count: 1
+    start: 1
+    rows: 1
+    numbering: sequential
+    poe: ""

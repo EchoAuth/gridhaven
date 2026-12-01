@@ -1,0 +1,13 @@
+slug: generic-patch-48
+vendor: Generic
+name: 48-port patch panel
+kind: patch_panel
+height_u: 2
+groups:
+  - id: ports
+    type: rj45
+    count: 48
+    start: 1
+    rows: 2
+    numbering: odd_top
+    poe: ""

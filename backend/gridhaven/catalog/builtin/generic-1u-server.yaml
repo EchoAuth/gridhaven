@@ -1,0 +1,36 @@
+slug: generic-1u-server
+vendor: Generic
+name: 1U rack server
+kind: server
+height_u: 1
+groups:
+  - id: lan
+    type: rj45
+    count: 2
+    start: 1
+    rows: 1
+    numbering: sequential
+    speed_mbps: 1000
+    poe: ""
+  - id: mgmt
+    type: mgmt
+    count: 1
+    start: 1
+    rows: 1
+    numbering: sequential
+    speed_mbps: 1000
+    poe: ""
+  - id: usb
+    type: usb
+    count: 2
+    start: 1
+    rows: 1
+    numbering: sequential
+    poe: ""
+  - id: console
+    type: console
+    count: 1
+    start: 1
+    rows: 1
+    numbering: sequential
+    poe: ""

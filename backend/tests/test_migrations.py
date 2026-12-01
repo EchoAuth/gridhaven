@@ -24,6 +24,7 @@ EXPECTED = {
     "scan_jobs",
     "discovered_hosts",
     "node_events",
+    "device_models",
 }
 
 
@@ -96,4 +97,17 @@ def test_node_events_migration_round_trip(tmp_path: Path) -> None:
     assert ("canvas_id", "at") in index_cols
     command.downgrade(cfg, "0005")
     assert "node_events" not in inspect(engine).get_table_names()
+    engine.dispose()
+
+
+def test_device_models_migration_round_trip(tmp_path: Path) -> None:
+    url = f"sqlite:///{tmp_path / 'm.db'}"
+    cfg = alembic_config(url)
+    command.upgrade(cfg, "0007")
+    engine = create_engine(url)
+    assert "device_models" in inspect(engine).get_table_names()
+    assert "model_slug" in {c["name"] for c in inspect(engine).get_columns("nodes")}
+    command.downgrade(cfg, "0006")
+    assert "device_models" not in inspect(engine).get_table_names()
+    assert "model_slug" not in {c["name"] for c in inspect(engine).get_columns("nodes")}
     engine.dispose()

@@ -34,6 +34,10 @@ import type {
   LinkCreate,
   LinkUpdate,
   Meta,
+  DeviceKind,
+  DeviceModel,
+  DeviceModelBody,
+  DeviceModelSummary,
   Node,
   NodeCreate,
   PageCreate,
@@ -228,6 +232,22 @@ export const api = {
       request<RevisionRead>("GET", `/pages/${id}/revisions/${rev}`),
     restore: (id: number, rev: number, baseRev: number) =>
       request<PageRead>("POST", `/pages/${id}/revisions/${rev}/restore`, { base_rev: baseRev }),
+  },
+  models: {
+    list: (params?: { kind?: DeviceKind; q?: string }) => {
+      const q = new URLSearchParams();
+      if (params?.kind) q.set("kind", params.kind);
+      if (params?.q) q.set("q", params.q);
+      const qs = q.toString();
+      return request<DeviceModelSummary[]>("GET", `/models${qs ? `?${qs}` : ""}`);
+    },
+    get: (slug: string) => request<DeviceModel>("GET", `/models/${encodeURIComponent(slug)}`),
+    create: (b: DeviceModelBody) => request<DeviceModel>("POST", "/models", b),
+    update: (slug: string, b: DeviceModelBody) =>
+      request<DeviceModel>("PUT", `/models/${encodeURIComponent(slug)}`, b),
+    remove: (slug: string) => request<void>("DELETE", `/models/${encodeURIComponent(slug)}`),
+    clone: (slug: string, b: { slug: string; name: string }) =>
+      request<DeviceModel>("POST", `/models/${encodeURIComponent(slug)}/clone`, b),
   },
   zones: children<Zone, ZoneCreate, ZoneUpdate>("zones"),
   nodes: children<Node, NodeCreate, NodeUpdate>("nodes"),

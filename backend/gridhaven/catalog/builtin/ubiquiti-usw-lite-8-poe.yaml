@@ -1,0 +1,14 @@
+slug: ubiquiti-usw-lite-8-poe
+vendor: Ubiquiti
+name: USW-Lite-8-PoE
+kind: switch
+height_u: 0
+groups:
+  - id: lan
+    type: rj45
+    count: 8
+    start: 1
+    rows: 1
+    numbering: sequential
+    speed_mbps: 1000
+    poe: "5-8"

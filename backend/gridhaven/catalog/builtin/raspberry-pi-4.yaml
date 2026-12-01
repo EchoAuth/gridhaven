@@ -1,0 +1,21 @@
+slug: raspberry-pi-4
+vendor: Raspberry Pi
+name: Raspberry Pi 4 Model B
+kind: mini_pc
+height_u: 0
+groups:
+  - id: lan
+    type: rj45
+    count: 1
+    start: 1
+    rows: 1
+    numbering: sequential
+    speed_mbps: 1000
+    poe: ""
+  - id: usb
+    type: usb
+    count: 4
+    start: 1
+    rows: 1
+    numbering: sequential
+    poe: ""

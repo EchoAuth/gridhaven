@@ -250,3 +250,45 @@ describe("system, tokens and share", () => {
     });
   });
 });
+
+describe("device models", () => {
+  async function call(status: number, fn: () => Promise<unknown>) {
+    const fetchMock = respond(status, {});
+    vi.stubGlobal("fetch", fetchMock);
+    await fn();
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    return { url, method: init.method, body: init.body };
+  }
+  const body = {
+    slug: "my-box",
+    vendor: "Acme",
+    name: "Box",
+    kind: "switch" as const,
+    height_u: 1,
+    groups: [{ id: "lan", type: "rj45" as const, count: 4 }],
+  };
+
+  it("lists with filters", async () => {
+    expect(await call(200, () => api.models.list())).toMatchObject({ url: "/api/models", method: "GET" });
+    const r = await call(200, () => api.models.list({ kind: "nas", q: "syn ology" }));
+    expect(r.url).toBe("/api/models?kind=nas&q=syn+ology");
+  });
+
+  it("reads, creates, updates, deletes and clones", async () => {
+    expect(await call(200, () => api.models.get("my-box"))).toMatchObject({ url: "/api/models/my-box", method: "GET" });
+    const created = await call(201, () => api.models.create(body));
+    expect(created).toMatchObject({ url: "/api/models", method: "POST" });
+    expect(JSON.parse(created.body as string)).toEqual(body);
+    expect(await call(200, () => api.models.update("my-box", body))).toMatchObject({
+      url: "/api/models/my-box",
+      method: "PUT",
+    });
+    expect(await call(204, () => api.models.remove("my-box"))).toMatchObject({
+      url: "/api/models/my-box",
+      method: "DELETE",
+    });
+    const cloned = await call(201, () => api.models.clone("my-box", { slug: "copy-box", name: "Copy" }));
+    expect(cloned).toMatchObject({ url: "/api/models/my-box/clone", method: "POST" });
+    expect(JSON.parse(cloned.body as string)).toEqual({ slug: "copy-box", name: "Copy" });
+  });
+});

@@ -1,0 +1,14 @@
+slug: ubiquiti-u6-lite
+vendor: Ubiquiti
+name: U6-Lite
+kind: ap
+height_u: 0
+groups:
+  - id: lan
+    type: rj45
+    count: 1
+    start: 1
+    rows: 1
+    numbering: sequential
+    speed_mbps: 1000
+    poe: ""

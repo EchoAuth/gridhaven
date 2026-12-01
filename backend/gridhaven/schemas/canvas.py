@@ -40,7 +40,7 @@ VlanId = Annotated[int, Field(ge=1, le=4094)]
 
 
 class _Base(BaseModel):
-    model_config = ConfigDict(str_strip_whitespace=True)
+    model_config = ConfigDict(str_strip_whitespace=True, protected_namespaces=())
 
 
 class _Update(_Base):
@@ -57,7 +57,7 @@ class _Update(_Base):
 
 
 class _Read(BaseModel):
-    model_config = ConfigDict(from_attributes=True)
+    model_config = ConfigDict(from_attributes=True, protected_namespaces=())
 
     @field_validator("created_at", "updated_at", check_fields=False)
     @classmethod
@@ -171,10 +171,11 @@ class NodeCreate(_Base):
     zone_id: int | None = None
     parent_id: int | None = None
     meta: dict[str, Any] = Field(default_factory=dict)
+    model_slug: str | None = Field(default=None, max_length=80)
 
 
 class NodeUpdate(_Update):
-    NULLABLE: ClassVar[frozenset[str]] = frozenset({"zone_id", "parent_id"})
+    NULLABLE: ClassVar[frozenset[str]] = frozenset({"zone_id", "parent_id", "model_slug"})
 
     type: NodeType | None = None
     label: str | None = Field(default=None, min_length=1, max_length=120)
@@ -187,6 +188,7 @@ class NodeUpdate(_Update):
     zone_id: int | None = None
     parent_id: int | None = None
     meta: dict[str, Any] | None = None
+    model_slug: str | None = Field(default=None, max_length=80)
 
 
 class NodeRead(_Read):
@@ -203,6 +205,7 @@ class NodeRead(_Read):
     x: float
     y: float
     meta: dict[str, Any] = Field(validation_alias="meta_json")
+    model_slug: str | None = None
     created_at: datetime
     updated_at: datetime
 

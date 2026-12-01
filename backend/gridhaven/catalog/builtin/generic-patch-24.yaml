@@ -1,0 +1,13 @@
+slug: generic-patch-24
+vendor: Generic
+name: 24-port patch panel
+kind: patch_panel
+height_u: 1
+groups:
+  - id: ports
+    type: rj45
+    count: 24
+    start: 1
+    rows: 1
+    numbering: sequential
+    poe: ""

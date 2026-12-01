@@ -1,0 +1,14 @@
+slug: tplink-tl-sg108e
+vendor: TP-Link
+name: TL-SG108E
+kind: switch
+height_u: 0
+groups:
+  - id: lan
+    type: rj45
+    count: 8
+    start: 1
+    rows: 1
+    numbering: sequential
+    speed_mbps: 1000
+    poe: ""

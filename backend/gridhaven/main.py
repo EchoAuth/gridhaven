@@ -16,6 +16,7 @@ from gridhaven.api import (
     imports,
     links,
     meta,
+    models_catalog,
     nodes,
     pages,
     settings_ui,
@@ -41,6 +42,7 @@ OPENAPI_TAGS = [
     {"name": "checks", "description": "Status checks, run-now and result history."},
     {"name": "discovery", "description": "Network scans and the review queue of found hosts."},
     {"name": "imports", "description": "Bulk import of devices and links from JSON or CSV."},
+    {"name": "models", "description": "Device model catalog: built-in and custom front panels."},
     {"name": "pages", "description": "Documentation pages, revisions, wiki links and search."},
     {"name": "events", "description": "Live check state changes over Server-Sent Events."},
     {"name": "auth", "description": "Admin setup, login, logout and password change."},
@@ -88,6 +90,7 @@ def create_app() -> FastAPI:
     protected.include_router(zones.router)
     protected.include_router(nodes.router)
     protected.include_router(links.router)
+    protected.include_router(models_catalog.router)
     protected.include_router(checks.router)
     protected.include_router(discovery.router)
     protected.include_router(imports.router)

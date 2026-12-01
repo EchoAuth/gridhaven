@@ -6,7 +6,8 @@ from sqlalchemy.orm import Session
 
 from gridhaven import events_log
 from gridhaven.api.deps import SessionDep, get_or_404, unprocessable
-from gridhaven.models import Canvas, Node, NodeType, Zone
+from gridhaven.catalog.loader import is_builtin
+from gridhaven.models import Canvas, DeviceModel, Node, NodeType, Zone
 from gridhaven.schemas import NodeCreate, NodeRead, NodeUpdate
 
 router = APIRouter(tags=["nodes"])
@@ -29,6 +30,13 @@ def _check_refs(
         parent = session.get(Node, parent_id)
         if parent is None or parent.canvas_id != canvas_id:
             raise unprocessable(f"parent_id {parent_id} does not exist on this canvas")
+
+
+def _check_model_slug(session: Session, slug: str | None) -> None:
+    if slug is None or is_builtin(slug):
+        return
+    if session.scalar(select(DeviceModel.id).where(DeviceModel.slug == slug)) is None:
+        raise unprocessable(f"model_slug {slug!r} is not a known device model")
 
 
 def _escape_like(text: str) -> str:
@@ -61,6 +69,7 @@ def list_nodes(
 def create_node(canvas_id: int, body: NodeCreate, session: SessionDep) -> Node:
     get_or_404(session, Canvas, canvas_id)
     _check_refs(session, canvas_id, body.zone_id, body.parent_id, None)
+    _check_model_slug(session, body.model_slug)
     data = body.model_dump()
     data["meta_json"] = data.pop("meta")
     node = Node(canvas_id=canvas_id, **data)
@@ -88,6 +97,7 @@ def update_node(node_id: int, body: NodeUpdate, session: SessionDep) -> Node:
         data.get("parent_id"),
         node.id,
     )
+    _check_model_slug(session, data.get("model_slug"))
     if "meta" in data:
         data["meta_json"] = data.pop("meta")
     old_ip = node.ip

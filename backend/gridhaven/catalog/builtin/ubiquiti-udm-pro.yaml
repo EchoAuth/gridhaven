@@ -1,0 +1,38 @@
+slug: ubiquiti-udm-pro
+vendor: Ubiquiti
+name: UDM-Pro
+kind: firewall
+height_u: 1
+groups:
+  - id: lan
+    type: rj45
+    count: 8
+    start: 1
+    rows: 1
+    numbering: sequential
+    speed_mbps: 1000
+    poe: ""
+  - id: wan
+    type: rj45
+    count: 1
+    start: 9
+    rows: 1
+    numbering: sequential
+    speed_mbps: 1000
+    poe: ""
+  - id: sfp-lan
+    type: sfp_plus
+    count: 1
+    start: 9
+    rows: 1
+    numbering: sequential
+    speed_mbps: 10000
+    poe: ""
+  - id: sfp-wan
+    type: sfp_plus
+    count: 1
+    start: 10
+    rows: 1
+    numbering: sequential
+    speed_mbps: 10000
+    poe: ""

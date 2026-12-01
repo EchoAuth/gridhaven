@@ -1,0 +1,29 @@
+slug: mikrotik-crs326-24g-2s
+vendor: MikroTik
+name: CRS326-24G-2S+RM
+kind: switch
+height_u: 1
+groups:
+  - id: lan
+    type: rj45
+    count: 24
+    start: 1
+    rows: 2
+    numbering: odd_top
+    speed_mbps: 1000
+    poe: ""
+  - id: sfp-plus
+    type: sfp_plus
+    count: 2
+    start: 25
+    rows: 1
+    numbering: sequential
+    speed_mbps: 10000
+    poe: ""
+  - id: console
+    type: console
+    count: 1
+    start: 1
+    rows: 1
+    numbering: sequential
+    poe: ""

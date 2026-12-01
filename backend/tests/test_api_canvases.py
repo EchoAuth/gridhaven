@@ -239,6 +239,7 @@ def test_openapi_lists_tags_and_paths(client: TestClient) -> None:
         "nodes",
         "pages",
         "links",
+        "models",
         "checks",
         "events",
         "discovery",

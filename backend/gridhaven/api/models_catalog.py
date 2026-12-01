@@ -1,0 +1,157 @@
+from typing import Annotated
+
+from fastapi import APIRouter, HTTPException, Query, Response
+from pydantic import ValidationError
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
+
+from gridhaven.api.deps import SessionDep, UserDep
+from gridhaven.catalog.loader import expand_ports, load_builtin, port_count
+from gridhaven.catalog.schema import (
+    CloneBody,
+    DeviceModelRead,
+    DeviceModelSummary,
+    ModelDefinition,
+)
+from gridhaven.models import DeviceModel, Node
+
+router = APIRouter(prefix="/models", tags=["models"])
+
+
+def _summary(model: ModelDefinition, builtin: bool) -> DeviceModelSummary:
+    return DeviceModelSummary(
+        slug=model.slug,
+        vendor=model.vendor,
+        name=model.name,
+        kind=model.kind,
+        height_u=model.height_u,
+        port_count=port_count(model),
+        builtin=builtin,
+    )
+
+
+def _read(model: ModelDefinition, builtin: bool) -> DeviceModelRead:
+    return DeviceModelRead(
+        **_summary(model, builtin).model_dump(),
+        groups=model.groups,
+        ports=expand_ports(model),
+    )
+
+
+def _from_row(row: DeviceModel) -> ModelDefinition:
+    return ModelDefinition.model_validate(
+        {
+            "slug": row.slug,
+            "vendor": row.vendor,
+            "name": row.name,
+            "kind": row.kind,
+            "height_u": row.height_u,
+            "groups": row.layout_json.get("groups", []),
+        }
+    )
+
+
+def _find(session: Session, slug: str) -> tuple[ModelDefinition, bool, DeviceModel | None]:
+    built = load_builtin().get(slug)
+    if built is not None:
+        return built, True, None
+    row = session.scalar(select(DeviceModel).where(DeviceModel.slug == slug))
+    if row is None:
+        raise HTTPException(status_code=404, detail=f"Device model {slug!r} not found")
+    return _from_row(row), False, row
+
+
+def _slug_taken(session: Session, slug: str) -> bool:
+    return slug in load_builtin() or (
+        session.scalar(select(DeviceModel.id).where(DeviceModel.slug == slug)) is not None
+    )
+
+
+def _store(model: ModelDefinition) -> dict:
+    return {"groups": [g.model_dump() for g in model.groups]}
+
+
+def _create(session: Session, model: ModelDefinition) -> DeviceModelRead:
+    if _slug_taken(session, model.slug):
+        raise HTTPException(status_code=409, detail=f"Slug {model.slug!r} is already taken")
+    session.add(
+        DeviceModel(
+            slug=model.slug,
+            vendor=model.vendor,
+            name=model.name,
+            kind=model.kind,
+            height_u=model.height_u,
+            layout_json=_store(model),
+        )
+    )
+    session.commit()
+    return _read(model, False)
+
+
+@router.get("", response_model=list[DeviceModelSummary])
+def list_models(
+    session: SessionDep,
+    kind: str | None = None,
+    q: Annotated[str | None, Query(max_length=120)] = None,
+) -> list[DeviceModelSummary]:
+    items = [_summary(m, True) for m in load_builtin().values()]
+    items += [_summary(_from_row(r), False) for r in session.scalars(select(DeviceModel))]
+    if kind:
+        items = [i for i in items if i.kind == kind]
+    if q:
+        needle = q.strip().lower()
+        items = [i for i in items if needle in f"{i.vendor} {i.name} {i.slug}".lower()]
+    items.sort(key=lambda i: (i.vendor.lower(), i.name.lower(), i.slug))
+    return items
+
+
+@router.post("", response_model=DeviceModelRead, status_code=201)
+def create_model(body: ModelDefinition, session: SessionDep, _user: UserDep) -> DeviceModelRead:
+    return _create(session, body)
+
+
+@router.get("/{slug}", response_model=DeviceModelRead)
+def get_model(slug: str, session: SessionDep) -> DeviceModelRead:
+    model, builtin, _ = _find(session, slug)
+    return _read(model, builtin)
+
+
+@router.put("/{slug}", response_model=DeviceModelRead)
+def update_model(
+    slug: str, body: ModelDefinition, session: SessionDep, _user: UserDep
+) -> DeviceModelRead:
+    _, builtin, row = _find(session, slug)
+    if builtin or row is None:
+        raise HTTPException(status_code=403, detail="Built-in models are read-only")
+    if body.slug != slug:
+        raise HTTPException(status_code=422, detail="slug in the body must equal the path")
+    row.vendor, row.name, row.kind = body.vendor, body.name, body.kind
+    row.height_u = body.height_u
+    row.layout_json = _store(body)
+    session.commit()
+    return _read(body, False)
+
+
+@router.delete("/{slug}", status_code=204)
+def delete_model(slug: str, session: SessionDep, _user: UserDep) -> Response:
+    _, builtin, row = _find(session, slug)
+    if builtin or row is None:
+        raise HTTPException(status_code=403, detail="Built-in models are read-only")
+    used = session.scalar(select(func.count()).select_from(Node).where(Node.model_slug == slug))
+    if used:
+        raise HTTPException(status_code=409, detail=f"{used} node(s) use this model")
+    session.delete(row)
+    session.commit()
+    return Response(status_code=204)
+
+
+@router.post("/{slug}/clone", response_model=DeviceModelRead, status_code=201)
+def clone_model(slug: str, body: CloneBody, session: SessionDep, _user: UserDep) -> DeviceModelRead:
+    source, _, _ = _find(session, slug)
+    try:
+        clone = ModelDefinition.model_validate(
+            source.model_copy(update={"slug": body.slug, "name": body.name}).model_dump()
+        )
+    except ValidationError as exc:  # pragma: no cover - source is already valid
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    return _create(session, clone)

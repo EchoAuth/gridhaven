@@ -1,0 +1,22 @@
+slug: tplink-tl-sg2428p
+vendor: TP-Link
+name: TL-SG2428P
+kind: switch
+height_u: 1
+groups:
+  - id: lan
+    type: rj45
+    count: 24
+    start: 1
+    rows: 2
+    numbering: odd_top
+    speed_mbps: 1000
+    poe: "1-24"
+  - id: sfp
+    type: sfp
+    count: 4
+    start: 25
+    rows: 1
+    numbering: sequential
+    speed_mbps: 1000
+    poe: ""

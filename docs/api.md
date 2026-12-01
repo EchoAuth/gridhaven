@@ -147,6 +147,19 @@ Errors are JSON with a `detail` field: `{"detail": "..."}`.
 - `GET /api/settings/ui` - read the stored interface theme; `system` when none is set.
 - `PUT /api/settings/ui` - store the theme (`graphite`, `paper`, `blueprint`, `phosphor`, `dusk`, `slate-contrast`, `ink` or `system`); other values return 422.
 
+### Device models
+
+Built-in models ship as YAML front-panel hints; custom models live in the database. A node references one through its `model_slug` field (null for none); an unknown slug returns 422. Share links cannot read these routes.
+
+- `GET /api/models` - list models as `{slug, vendor, name, kind, height_u, port_count, builtin}`, sorted by vendor then name. Filters: `kind` (`switch`, `router`, `firewall`, `ap`, `patch_panel`, `nas`, `server`, `mini_pc`) and `q` (case-insensitive match on vendor, name or slug).
+- `POST /api/models` - create a custom model from `{slug, vendor, name, kind, height_u, groups}`; 409 when the slug is taken by a built-in or custom model, 422 when invalid.
+- `GET /api/models/{slug}` - read one model with its `groups` and the expanded `ports` (`number`, `label`, `group`, `type`, `speed_mbps`, `poe`, `row`, `col`); 404 when unknown.
+- `PUT /api/models/{slug}` - replace a custom model; the body slug must equal the path. Built-ins return 403.
+- `DELETE /api/models/{slug}` - delete a custom model. Built-ins return 403; a model used by nodes returns 409 with the node count.
+- `POST /api/models/{slug}/clone` - copy any model into a new custom one from `{slug, name}`; returns 201.
+
+A port group has `id`, `type` (`rj45`, `sfp`, `sfp_plus`, `sfp28`, `qsfp`, `console`, `mgmt`, `usb`), `count`, `start`, `rows` (1 to 4), `numbering` (`sequential` or `odd_top`), `speed_mbps` and `poe` (a range list such as `1-4,7`). A model holds 1 to 96 ports in total.
+
 ## Examples
 
 Health check:

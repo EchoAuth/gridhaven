@@ -14,6 +14,7 @@ dependencies = [
   "alembic",
   "httpx",
   "argon2-cffi",
+  "pyyaml",
 ]
 
 [project.scripts]
@@ -26,7 +27,7 @@ dev = ["pytest", "httpx", "ruff"]
 include = ["gridhaven*"]
 
 [tool.setuptools.package-data]
-gridhaven = ["migrations/*.ini", "migrations/**/*.py", "migrations/script.py.mako"]
+gridhaven = ["migrations/*.ini", "migrations/**/*.py", "migrations/script.py.mako", "catalog/builtin/*.yaml"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

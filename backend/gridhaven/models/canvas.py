@@ -94,6 +94,7 @@ class Node(TimestampMixin, Base):
     y: Mapped[float] = mapped_column(default=0.0)
     parent_id: Mapped[int | None] = mapped_column(ForeignKey("nodes.id", ondelete="SET NULL"))
     meta_json: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
+    model_slug: Mapped[str | None] = mapped_column(String(80), default=None)
 
     canvas: Mapped[Canvas] = relationship(back_populates="nodes")
     checks: Mapped[list["Check"]] = relationship(  # noqa: F821

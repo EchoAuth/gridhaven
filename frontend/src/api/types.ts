@@ -65,6 +65,7 @@ export interface Node {
   x: number;
   y: number;
   meta: Record<string, unknown>;
+  model_slug?: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -134,6 +135,7 @@ export interface NodeCreate {
   zone_id?: number | null;
   parent_id?: number | null;
   meta?: Record<string, unknown>;
+  model_slug?: string | null;
 }
 export type NodeUpdate = Partial<NodeCreate>;
 
@@ -494,4 +496,61 @@ export interface UiSettings {
   /** "theme" follows the active theme's pattern. */
   canvas_pattern: CanvasPattern;
   link_style: LinkStyle;
+}
+
+export type DeviceKind =
+  | "switch"
+  | "router"
+  | "firewall"
+  | "ap"
+  | "patch_panel"
+  | "nas"
+  | "server"
+  | "mini_pc";
+export type PortType = "rj45" | "sfp" | "sfp_plus" | "sfp28" | "qsfp" | "console" | "mgmt" | "usb";
+
+export interface PortGroup {
+  id: string;
+  type: PortType;
+  count: number;
+  start: number;
+  rows: number;
+  numbering: "sequential" | "odd_top";
+  speed_mbps: number | null;
+  poe: string;
+}
+
+export interface ExpandedPort {
+  number: number;
+  label: string;
+  group: string;
+  type: PortType;
+  speed_mbps: number | null;
+  poe: boolean;
+  row: number;
+  col: number;
+}
+
+export interface DeviceModelSummary {
+  slug: string;
+  vendor: string;
+  name: string;
+  kind: DeviceKind;
+  height_u: number;
+  port_count: number;
+  builtin: boolean;
+}
+
+export interface DeviceModel extends DeviceModelSummary {
+  groups: PortGroup[];
+  ports: ExpandedPort[];
+}
+
+export interface DeviceModelBody {
+  slug: string;
+  vendor: string;
+  name: string;
+  kind: DeviceKind;
+  height_u: number;
+  groups: Array<Partial<PortGroup> & Pick<PortGroup, "id" | "type" | "count">>;
 }
