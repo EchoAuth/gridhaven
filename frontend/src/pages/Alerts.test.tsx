@@ -2,8 +2,9 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MemoryRouter } from "react-router";
 import Alerts, { formatDuration } from "./Alerts";
-import { api } from "../api/client";
-import type { AlertDetail, AlertRow, AlertTarget } from "../api/types";
+import { ApiError, api } from "../api/client";
+import type { AlertDetail, AlertRow, AlertRule, AlertTarget, ServiceRow } from "../api/types";
+import * as download from "../models/download";
 import { expectNoA11yViolations } from "../test/a11y";
 
 function row(over: Partial<AlertRow> = {}): AlertRow {
@@ -52,7 +53,34 @@ const target = (over: Partial<AlertTarget> = {}): AlertTarget => ({
   ...over,
 });
 
-function mockApi(over: { open?: AlertRow[]; all?: AlertRow[]; targets?: AlertTarget[]; master?: boolean; services?: number } = {}) {
+const rule = (over: Partial<AlertRule> = {}): AlertRule => ({
+  id: 1,
+  name: "Rule",
+  enabled: true,
+  scope: "everything",
+  zone_id: null,
+  tag: null,
+  check_id: null,
+  target_ids: null,
+  created_at: "2026-03-10T00:00:00Z",
+  ...over,
+});
+const svc = (over: Partial<ServiceRow> = {}): ServiceRow =>
+  ({
+    check_id: 5,
+    node_id: 10,
+    node_name: "nas-01",
+    canvas_id: 1,
+    canvas_name: "Home",
+    zone_id: 3,
+    zone_name: "Rack",
+    kind: "tcp",
+    target: "10.0.0.2",
+    port: 445,
+    ...over,
+  }) as ServiceRow;
+
+function mockApi(over: { rules?: AlertRule[]; open?: AlertRow[]; all?: AlertRow[]; targets?: AlertTarget[]; master?: boolean; services?: number } = {}) {
   vi.spyOn(api.alerts, "summary").mockResolvedValue({
     services_with_alerts: over.services ?? 2,
     services_total: 5,
@@ -66,6 +94,8 @@ function mockApi(over: { open?: AlertRow[]; all?: AlertRow[]; targets?: AlertTar
   );
   vi.spyOn(api.alerts, "get").mockResolvedValue(detail);
   vi.spyOn(api.alerts.targets, "list").mockResolvedValue(over.targets ?? [target()]);
+  vi.spyOn(api.alerts.rules, "list").mockResolvedValue(over.rules ?? []);
+  vi.spyOn(api.services, "list").mockResolvedValue([svc()]);
 }
 
 const setup = (entry = "/alerts") =>
@@ -202,6 +232,8 @@ describe("Alerts", () => {
     vi.spyOn(api.alerts.master, "get").mockReturnValue(new Promise(() => {}));
     vi.spyOn(api.alerts, "list").mockReturnValue(new Promise(() => {}));
     vi.spyOn(api.alerts.targets, "list").mockReturnValue(new Promise(() => {}));
+    vi.spyOn(api.alerts.rules, "list").mockReturnValue(new Promise(() => {}));
+    vi.spyOn(api.services, "list").mockReturnValue(new Promise(() => {}));
     setup();
     expect(screen.getByText("Loading open alerts")).toBeTruthy();
     expect(screen.getByText("Loading targets")).toBeTruthy();
@@ -216,5 +248,132 @@ describe("Alerts", () => {
     list.mockImplementation((p) => Promise.resolve(p?.state === "open" ? [openRow] : [openRow]));
     fireEvent.click(screen.getAllByRole("button", { name: "Retry" })[0]);
     expect(await screen.findByRole("table", { name: "Open alerts" })).toBeTruthy();
+  });
+
+  describe("rules", () => {
+    it("shows the empty state and Retry on error", async () => {
+      mockApi();
+      const list = vi.spyOn(api.alerts.rules, "list").mockRejectedValueOnce(new Error("rules down"));
+      setup();
+      await screen.findByText("rules down");
+      list.mockResolvedValue([]);
+      fireEvent.click(screen.getByText("rules down").parentElement!.querySelector("button")!);
+      expect(await screen.findByText("No rules")).toBeTruthy();
+      expect(list).toHaveBeenCalledTimes(2);
+      expect(screen.getAllByRole("button", { name: "Add rule" }).length).toBe(2);
+    });
+
+    it("shows applies-to text and targets for each scope", async () => {
+      mockApi({
+        targets: [target(), target({ id: 2, name: "Pager" })],
+        rules: [
+          rule({ id: 1, name: "All", scope: "everything" }),
+          rule({ id: 2, name: "Z", scope: "zone", zone_id: 3, target_ids: [1, 2] }),
+          rule({ id: 3, name: "T", scope: "tag", tag: "nas" }),
+          rule({ id: 4, name: "S", scope: "service", check_id: 5, target_ids: [2] }),
+          rule({ id: 5, name: "Gone", scope: "zone", zone_id: 99 }),
+        ],
+      });
+      setup();
+      const t = within(await screen.findByRole("table", { name: "Alert rules" }));
+      expect(t.getByText("All services")).toBeTruthy();
+      expect(t.getByText("Zone Rack")).toBeTruthy();
+      expect(t.getByText("Tag nas")).toBeTruthy();
+      expect(t.getByText("nas-01 - tcp 10.0.0.2:445")).toBeTruthy();
+      expect(t.getByText("unknown zone #99")).toBeTruthy();
+      expect(t.getByText("Phone, Pager")).toBeTruthy();
+      expect(t.getAllByText("All enabled targets").length).toBe(3);
+    });
+
+    it("creates a zone rule", async () => {
+      mockApi();
+      const create = vi.spyOn(api.alerts.rules, "create").mockResolvedValue(rule());
+      setup();
+      fireEvent.click((await screen.findAllByRole("button", { name: "Add rule" }))[0]);
+      const dlg = within(await screen.findByRole("dialog", { name: "Add alert rule" }));
+      fireEvent.change(dlg.getByLabelText("Name"), { target: { value: " Rack " } });
+      fireEvent.click(dlg.getByLabelText("Zone"));
+      fireEvent.change(dlg.getByRole("combobox", { name: "Zone" }), { target: { value: "3" } });
+      fireEvent.click(dlg.getByRole("button", { name: "Create rule" }));
+      await waitFor(() =>
+        expect(create).toHaveBeenCalledWith({
+          name: "Rack",
+          enabled: true,
+          scope: "zone",
+          zone_id: 3,
+          tag: null,
+          check_id: null,
+          target_ids: null,
+        }),
+      );
+    });
+
+    it("blocks Only these with nothing ticked", async () => {
+      mockApi();
+      const create = vi.spyOn(api.alerts.rules, "create").mockResolvedValue(rule());
+      setup();
+      fireEvent.click((await screen.findAllByRole("button", { name: "Add rule" }))[0]);
+      const dlg = within(await screen.findByRole("dialog", { name: "Add alert rule" }));
+      fireEvent.change(dlg.getByLabelText("Name"), { target: { value: "R" } });
+      fireEvent.click(dlg.getByLabelText("Only these"));
+      fireEvent.click(dlg.getByRole("button", { name: "Create rule" }));
+      expect(await dlg.findByText("Tick at least one target.")).toBeTruthy();
+      expect(create).not.toHaveBeenCalled();
+    });
+
+    it("shows the server detail on 409", async () => {
+      mockApi();
+      vi.spyOn(api.alerts.rules, "create").mockRejectedValue(new ApiError(409, "Name already taken", "Name already taken"));
+      setup();
+      fireEvent.click((await screen.findAllByRole("button", { name: "Add rule" }))[0]);
+      const dlg = within(await screen.findByRole("dialog", { name: "Add alert rule" }));
+      fireEvent.change(dlg.getByLabelText("Name"), { target: { value: "R" } });
+      fireEvent.click(dlg.getByRole("button", { name: "Create rule" }));
+      expect((await dlg.findByRole("alert")).textContent).toBe("Name already taken");
+    });
+
+    it("toggles enabled and reverts on failure", async () => {
+      mockApi({ rules: [rule({ name: "Rack" })] });
+      const update = vi.spyOn(api.alerts.rules, "update").mockRejectedValue(new Error("nope"));
+      setup();
+      fireEvent.click(await screen.findByRole("switch", { name: "Enable rule Rack" }));
+      expect(update).toHaveBeenCalledWith(1, { enabled: false });
+      await screen.findByText(/Could not update Rack: nope/);
+      expect(screen.getByRole("switch", { name: "Enable rule Rack" }).getAttribute("aria-checked")).toBe("true");
+    });
+
+    it("deletes only after confirming", async () => {
+      mockApi({ rules: [rule({ name: "Rack" })] });
+      const remove = vi.spyOn(api.alerts.rules, "remove").mockResolvedValue(undefined);
+      setup();
+      fireEvent.click(await screen.findByRole("button", { name: "Delete rule Rack" }));
+      await screen.findByRole("dialog", { name: "Delete rule Rack?" });
+      fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+      expect(remove).not.toHaveBeenCalled();
+      fireEvent.click(screen.getByRole("button", { name: "Delete rule Rack" }));
+      fireEvent.click(await screen.findByRole("button", { name: "Delete rule" }));
+      await waitFor(() => expect(remove).toHaveBeenCalledWith(1));
+    });
+  });
+
+  describe("export", () => {
+    it("downloads the YAML", async () => {
+      mockApi();
+      vi.spyOn(api.alerts, "exportYaml").mockResolvedValue("rules: []");
+      const dl = vi.spyOn(download, "downloadText").mockImplementation(() => {});
+      setup();
+      fireEvent.click(await screen.findByRole("button", { name: "Export YAML" }));
+      await waitFor(() => expect(dl).toHaveBeenCalledWith("gridhaven-alerts.yaml", "rules: []"));
+    });
+
+    it("shows an error on failure", async () => {
+      mockApi();
+      vi.spyOn(api.alerts, "exportYaml").mockRejectedValue(new Error("boom"));
+      const dl = vi.spyOn(download, "downloadText").mockImplementation(() => {});
+      setup();
+      fireEvent.click(await screen.findByRole("button", { name: "Export YAML" }));
+      await screen.findByText("Could not export: boom");
+      expect(dl).not.toHaveBeenCalled();
+    });
   });
 });

@@ -6,6 +6,8 @@ import type {
   AlertMaster,
   AlertMessageStatus,
   AlertRow,
+  AlertRule,
+  ServiceRow,
   AlertSummary,
   AlertTarget,
   AlertTargetTest,
@@ -14,6 +16,8 @@ import { useBasePath } from "../auth/readOnly";
 import { formatAgo, useNow } from "../canvas/relativeTime";
 import AlertSwitch from "../alerts/AlertSwitch";
 import Dialog from "../models/Dialog";
+import { downloadText } from "../models/download";
+import AlertRuleForm, { serviceLabel } from "./AlertRuleForm";
 import AlertTargetForm, { TARGET_KIND_LABEL } from "./AlertTargetForm";
 import "./pages.css";
 import "./alerts.css";
@@ -299,6 +303,185 @@ function MasterSwitch({
   );
 }
 
+const SCOPE_LABEL: Record<AlertRule["scope"], string> = {
+  everything: "Everything",
+  zone: "Zone",
+  tag: "Tag",
+  service: "Service",
+};
+
+function appliesTo(r: AlertRule, services: ServiceRow[]): string {
+  if (r.scope === "everything") return "All services";
+  if (r.scope === "tag") return `Tag ${r.tag ?? ""}`;
+  if (r.scope === "zone") {
+    const z = services.find((s) => s.zone_id === r.zone_id);
+    return z && z.zone_name ? `Zone ${z.zone_name}` : `unknown zone #${r.zone_id}`;
+  }
+  const s = services.find((x) => x.check_id === r.check_id);
+  return s ? `${serviceLabel(s)}${s.port != null ? `:${s.port}` : ""}` : `unknown service #${r.check_id}`;
+}
+
+function RulesSection({ refreshKey, onChanged }: { refreshKey: number; onChanged: () => void }) {
+  const { state, reload, retry } = useLoad(
+    async () => {
+      const [rules, services, targets] = await Promise.all([
+        api.alerts.rules.list(),
+        api.services.list(),
+        api.alerts.targets.list(),
+      ]);
+      return { rules, services, targets };
+    },
+    [refreshKey],
+  );
+  const [form, setForm] = useState<AlertRule | "new" | null>(null);
+  const [removing, setRemoving] = useState<AlertRule | null>(null);
+  const [busy, setBusy] = useState<Set<number>>(new Set());
+  const [actionError, setActionError] = useState<string | null>(null);
+
+  async function toggle(r: AlertRule, next: boolean) {
+    setActionError(null);
+    setBusy((p) => new Set(p).add(r.id));
+    try {
+      await api.alerts.rules.update(r.id, { enabled: next });
+      reload();
+      onChanged();
+    } catch (e) {
+      setActionError(`Could not update ${r.name}: ${messageOf(e)}`);
+    } finally {
+      setBusy((p) => {
+        const n = new Set(p);
+        n.delete(r.id);
+        return n;
+      });
+    }
+  }
+
+  async function confirmRemove() {
+    if (!removing) return;
+    const r = removing;
+    try {
+      await api.alerts.rules.remove(r.id);
+      setRemoving(null);
+      reload();
+      onChanged();
+    } catch (e) {
+      setRemoving(null);
+      setActionError(`Could not delete ${r.name}: ${messageOf(e)}`);
+    }
+  }
+
+  const data = state.status === "ready" ? state.data : null;
+  const targetNames = (r: AlertRule) =>
+    r.target_ids === null
+      ? "All enabled targets"
+      : r.target_ids.map((tid) => data?.targets.find((t) => t.id === tid)?.name ?? `unknown target #${tid}`).join(", ") ||
+        "No targets";
+
+  return (
+    <section className="al-section" aria-labelledby="al-rules">
+      <div className="al-section__head">
+        <h3 id="al-rules" className="al-section__title">
+          Rules
+        </h3>
+        <button type="button" className="btn btn--secondary" onClick={() => setForm("new")}>
+          Add rule
+        </button>
+      </div>
+      <p className="al-muted al-rules-lede">
+        Optional. Rules add services to alerting by zone, tag or service. Per-service switches still work without them.
+      </p>
+      {actionError && (
+        <div role="alert" className="notice">
+          <p>{actionError}</p>
+        </div>
+      )}
+      {state.status === "loading" && <Skeleton label="Loading alert rules" />}
+      {state.status === "error" && <ErrorNotice message={state.message} onRetry={retry} />}
+      {data && data.rules.length === 0 && (
+        <div className="empty">
+          <h4 className="empty__title">No rules</h4>
+          <p className="page__lede">Rules are optional. Most setups only need the Alert me switch per service.</p>
+          <button type="button" className="btn btn--secondary" onClick={() => setForm("new")}>
+            Add rule
+          </button>
+        </div>
+      )}
+      {data && data.rules.length > 0 && (
+        <div className="al-scroll">
+          <table className="al-table al-rules-table">
+            <caption className="sr-only">Alert rules</caption>
+            <thead>
+              <tr>
+                <th scope="col">Name</th>
+                <th scope="col">Scope</th>
+                <th scope="col">Applies to</th>
+                <th scope="col">Targets</th>
+                <th scope="col">Enabled</th>
+                <th scope="col">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {data.rules.map((r) => (
+                <tr key={r.id}>
+                  <td className="al-rules-name">{r.name}</td>
+                  <td>{SCOPE_LABEL[r.scope]}</td>
+                  <td>{appliesTo(r, data.services)}</td>
+                  <td>{targetNames(r)}</td>
+                  <td>
+                    <AlertSwitch
+                      size="small"
+                      checked={r.enabled}
+                      busy={busy.has(r.id)}
+                      label={`Enable rule ${r.name}`}
+                      onChange={(next) => toggle(r, next)}
+                    />
+                  </td>
+                  <td>
+                    <div className="al-rules-actions">
+                      <button type="button" className="btn btn--secondary al-act" aria-label={`Edit rule ${r.name}`} onClick={() => setForm(r)}>
+                        Edit
+                      </button>
+                      <button type="button" className="btn btn--secondary al-act" aria-label={`Delete rule ${r.name}`} onClick={() => setRemoving(r)}>
+                        Delete
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      {form && data && (
+        <AlertRuleForm
+          rule={form === "new" ? null : form}
+          services={data.services}
+          targets={data.targets}
+          onClose={() => setForm(null)}
+          onSaved={() => {
+            setForm(null);
+            reload();
+            onChanged();
+          }}
+        />
+      )}
+      {removing && (
+        <Dialog title={`Delete rule ${removing.name}?`} onClose={() => setRemoving(null)}>
+          <p className="page__lede">Delete rule {removing.name}? Services it covered keep their own switches.</p>
+          <div className="mdialog__actions">
+            <button type="button" className="btn btn--secondary" onClick={() => setRemoving(null)}>
+              Cancel
+            </button>
+            <button type="button" className="btn btn--primary" onClick={confirmRemove}>
+              Delete rule
+            </button>
+          </div>
+        </Dialog>
+      )}
+    </section>
+  );
+}
+
 function TargetsSection({ onAdd, refreshKey, onChanged }: { onAdd: () => void; refreshKey: number; onChanged: () => void }) {
   const { state, reload, retry } = useLoad<AlertTarget[]>(() => api.alerts.targets.list(), [refreshKey]);
   const [form, setForm] = useState<AlertTarget | null>(null);
@@ -452,6 +635,20 @@ export default function Alerts() {
   const [version, setVersion] = useState(0);
   const [detailId, setDetailId] = useState<number | null>(null);
   const [addOpen, setAddOpen] = useState(false);
+  const [exporting, setExporting] = useState(false);
+  const [exportError, setExportError] = useState<string | null>(null);
+
+  async function exportYaml() {
+    setExporting(true);
+    setExportError(null);
+    try {
+      downloadText("gridhaven-alerts.yaml", await api.alerts.exportYaml());
+    } catch (e) {
+      setExportError(`Could not export: ${messageOf(e)}`);
+    } finally {
+      setExporting(false);
+    }
+  }
 
   const summary = useLoad<{ summary: AlertSummary; master: AlertMaster }>(
     async () => {
@@ -493,7 +690,20 @@ export default function Alerts() {
   return (
     <section className="alerts" aria-labelledby="alerts-title">
       <header className="al-head">
-        <h2 id="alerts-title">Alerts</h2>
+        <div className="al-head__title">
+          <h2 id="alerts-title">Alerts</h2>
+          <div className="al-export">
+            <button type="button" className="btn btn--secondary" disabled={exporting} onClick={exportYaml}>
+              {exporting ? "Exporting..." : "Export YAML"}
+            </button>
+            <span className="al-muted">Secrets are left out.</span>
+          </div>
+        </div>
+        {exportError && (
+          <p role="alert" className="form-error">
+            {exportError}
+          </p>
+        )}
         {summary.state.status === "loading" && <Skeleton label="Loading alert summary" />}
         {summary.state.status === "error" && <ErrorNotice message={summary.state.message} onRetry={summary.retry} />}
         {data && master && (
@@ -578,6 +788,8 @@ export default function Alerts() {
       >
         {(rows) => <AlertTable caption="Alert history" rows={rows} history now={now} onOpen={setDetailId} />}
       </AlertSection>
+
+      <RulesSection refreshKey={version} onChanged={refresh} />
 
       <TargetsSection onAdd={() => setAddOpen(true)} refreshKey={version} onChanged={refresh} />
 
