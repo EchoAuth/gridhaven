@@ -77,6 +77,12 @@ import type {
   SnmpTestResult,
   UnresolvedNeighbour,
   PortRow,
+  FloorPin,
+  FloorPinCreate,
+  FloorPinUpdate,
+  FloorPlan,
+  FloorPlanCreate,
+  FloorPlanUpdate,
   Rack,
   RackCreate,
   RackUnit,
@@ -165,12 +171,16 @@ async function send(
   body: unknown,
   accept: string | null,
   onResponse?: (res: Response) => void,
+  rawBody?: Blob,
 ): Promise<Response> {
   const headers: Record<string, string> = {};
   if (shareKey) headers["X-Share-Key"] = shareKey;
   if (accept) headers["Accept"] = accept;
   const init: RequestInit = { method, credentials: "same-origin", headers };
-  if (body !== undefined) {
+  if (rawBody !== undefined) {
+    init.body = rawBody;
+    headers["Content-Type"] = rawBody.type;
+  } else if (body !== undefined) {
     init.body = JSON.stringify(body);
     headers["Content-Type"] = "application/json";
   }
@@ -361,6 +371,24 @@ export const api = {
     request<RackUnit>("PATCH", `/racks/${rackId}/units/${unitId}`, b),
   unmountRackUnit: (rackId: number, unitId: number) =>
     request<void>("DELETE", `/racks/${rackId}/units/${unitId}`),
+  listFloorPlans: (canvasId: number) => request<FloorPlan[]>("GET", `/floor-plans?canvas_id=${canvasId}`),
+  getFloorPlan: (id: number) => request<FloorPlan>("GET", `/floor-plans/${id}`),
+  createFloorPlan: (b: FloorPlanCreate) => request<FloorPlan>("POST", "/floor-plans", b),
+  updateFloorPlan: (id: number, b: FloorPlanUpdate) => request<FloorPlan>("PATCH", `/floor-plans/${id}`, b),
+  deleteFloorPlan: (id: number) => request<void>("DELETE", `/floor-plans/${id}`),
+  /** Sends the file as the raw request body with its own content type (png, jpeg or svg). */
+  uploadFloorPlanImage: async (id: number, file: Blob): Promise<FloorPlan> =>
+    (await (await send("PUT", `/floor-plans/${id}/image`, undefined, null, undefined, file)).json()) as FloorPlan,
+  deleteFloorPlanImage: (id: number) => request<void>("DELETE", `/floor-plans/${id}/image`),
+  /** The image URL for an img tag; carries the share key, since img cannot send headers. */
+  floorPlanImageUrl: (plan: Pick<FloorPlan, "image_url">): string | null => {
+    if (!plan.image_url) return null;
+    if (!shareKey) return plan.image_url;
+    return `${plan.image_url}&share=${encodeURIComponent(shareKey)}`;
+  },
+  createFloorPin: (planId: number, b: FloorPinCreate) => request<FloorPin>("POST", `/floor-plans/${planId}/pins`, b),
+  updateFloorPin: (id: number, b: FloorPinUpdate) => request<FloorPin>("PATCH", `/floor-pins/${id}`, b),
+  deleteFloorPin: (id: number) => request<void>("DELETE", `/floor-pins/${id}`),
   traceCable: (nodeId: number, group: string, number: number) =>
     request<CableTrace>(
       "GET",

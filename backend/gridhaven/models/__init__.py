@@ -18,6 +18,7 @@ from gridhaven.models.device_model import DeviceModel
 from gridhaven.models.discovery import DiscoveredHost, ScanJob
 from gridhaven.models.docs import Page, PageRevision
 from gridhaven.models.event import EventKind, NodeEvent
+from gridhaven.models.floor_plan import FloorPin, FloorPlan
 from gridhaven.models.health import HealthItem, HealthKind, HealthState
 from gridhaven.models.port import NodePort, PortSource, PortState
 from gridhaven.models.rack import Rack, RackUnit
@@ -45,6 +46,8 @@ __all__ = [
     "DeviceModel",
     "DiscoveredHost",
     "EventKind",
+    "FloorPin",
+    "FloorPlan",
     "HealthItem",
     "HealthKind",
     "HealthState",

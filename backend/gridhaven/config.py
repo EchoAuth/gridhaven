@@ -31,6 +31,7 @@ class Settings(BaseSettings):
     timezone: str = "UTC"
     session_days: int = 14
     cookie_secure: bool = False
+    floor_plan_max_bytes: int = 10 * 1024 * 1024
 
     @property
     def db_url(self) -> str:

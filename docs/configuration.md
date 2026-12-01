@@ -30,6 +30,7 @@ Gridhaven reads its settings from environment variables. Defaults suit a trial r
 | `GRIDHAVEN_SCAN_PREFER_NMAP` | `true` | Use nmap for scans when it is installed. |
 | `GRIDHAVEN_SESSION_DAYS` | `14` | Days a login session stays valid. |
 | `GRIDHAVEN_COOKIE_SECURE` | `false` | Send the session cookie over HTTPS only. Set `true` behind HTTPS or a tunnel. |
+| `GRIDHAVEN_FLOOR_PLAN_MAX_BYTES` | `10485760` | Largest accepted floor plan image upload in bytes (10 MiB). Larger uploads are rejected with 413. |
 | `COMPOSE_PROFILES` | empty | Docker Compose profiles to enable. Use `tunnel` to start cloudflared. |
 | `GRIDHAVEN_IMAGE_OWNER` | `gridhaven` | Registry owner of the image that compose pulls. |
 | `GRIDHAVEN_VERSION` | `latest` | Image tag for compose, and the release the installer fetches. |

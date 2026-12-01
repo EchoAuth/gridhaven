@@ -319,6 +319,22 @@ Mounting and moving return 422 with a readable message when the node belongs to 
 
 A rack reports `units` (each with `node_label`, `node_type`, `model_slug`, `position_u`, `height_u`, `top_u`, `face`, `power_draw_w`), `used_u`, `free_u`, `power_draw_w` (the sum of known unit draws) and `power_over_budget` (true when a budget is set and the draw exceeds it).
 
+## Floor plans
+
+A floor plan belongs to a canvas, has an optional image and carries pins that place devices or racks on it. Names are unique per canvas. Pin positions `x` and `y` are fractions of the image (0 to 1, from the top left).
+
+- `GET /api/floor-plans?canvas_id=` - plans of a canvas sorted by name. Share keys can read plans and their images.
+- `POST /api/floor-plans` - create from `{canvas_id, name, notes?}`; returns 201. 409 for a duplicate name, 422 for an unknown canvas.
+- `GET /api/floor-plans/{plan_id}`, `PATCH /api/floor-plans/{plan_id}` (`{name?, notes?}`), `DELETE /api/floor-plans/{plan_id}` (204, also removes the image file).
+- `PUT /api/floor-plans/{plan_id}/image` - the raw request body is the image; `Content-Type` must be `image/png`, `image/jpeg` or `image/svg+xml` (no multipart). Returns the plan. 415 for another type, a body that does not match its type, or an SVG with a `DOCTYPE`/`ENTITY` or a non-`svg` root; 413 above `GRIDHAVEN_FLOOR_PLAN_MAX_BYTES`. Width and height are read from the file (SVG: `width`/`height`, else `viewBox`; null if unknown). A new upload replaces and deletes the old file.
+- `GET /api/floor-plans/{plan_id}/image` - the stored image with its mime type and `X-Content-Type-Options: nosniff` (SVG also gets `Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'`). 404 when there is no image. `DELETE` on the same path clears it (204).
+- `POST /api/floor-plans/{plan_id}/pins` - `{node_id?, rack_id?, x, y, label?}`; returns 201. Exactly one target, on the same canvas as the plan, and `x`/`y` within 0..1, otherwise 422. A target already pinned on the plan returns 409.
+- `PATCH /api/floor-pins/{pin_id}` (`{x?, y?, label?}`) and `DELETE /api/floor-pins/{pin_id}` (204).
+
+SVG uploads are sanitised before storing: `script`, `foreignObject`, `iframe`, `embed` and `object` elements, every `on*` attribute and any `href` that is not a `#` fragment or a `data:image/png|jpeg` URI are removed.
+
+A plan reports `has_image`, `image_url` (`/api/floor-plans/{plan_id}/image?v=<updated_at epoch>`, null without an image), `image_mime`, `image_width`, `image_height` and `pins`. Each pin reports `target_label`, `target_type` (`node` or `rack`), `node_type` and `status` (the node's worst enabled check state, null for racks and for nodes without checks). Deleting a node, a rack or a canvas removes its pins.
+
 ## Live events (SSE)
 
 `GET /api/events` keeps the connection open and sends frames in the form

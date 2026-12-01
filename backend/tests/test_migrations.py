@@ -36,6 +36,8 @@ EXPECTED = {
     "alert_messages",
     "racks",
     "rack_units",
+    "floor_plans",
+    "floor_pins",
 }
 
 

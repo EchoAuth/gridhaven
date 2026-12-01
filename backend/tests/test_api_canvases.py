@@ -239,6 +239,7 @@ def test_openapi_lists_tags_and_paths(client: TestClient) -> None:
         "zones",
         "nodes",
         "pages",
+        "floor-plans",
         "links",
         "models",
         "ports",
@@ -267,6 +268,11 @@ def test_openapi_lists_tags_and_paths(client: TestClient) -> None:
         "/api/nodes/{node_id}": {"get", "patch", "delete"},
         "/api/canvases/{canvas_id}/links": {"get", "post"},
         "/api/links/{link_id}": {"get", "patch", "delete"},
+        "/api/floor-plans": {"get", "post"},
+        "/api/floor-plans/{plan_id}": {"get", "patch", "delete"},
+        "/api/floor-plans/{plan_id}/image": {"get", "put", "delete"},
+        "/api/floor-plans/{plan_id}/pins": {"post"},
+        "/api/floor-pins/{pin_id}": {"patch", "delete"},
     }
     for path, methods in expected.items():
         assert methods <= set(spec["paths"][path]), path

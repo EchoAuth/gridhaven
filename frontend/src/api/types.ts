@@ -1133,3 +1133,58 @@ export interface RackUnitUpdate {
   face?: RackFace;
   power_draw_w?: number | null;
 }
+
+export interface FloorPin {
+  id: number;
+  floor_plan_id: number;
+  node_id: number | null;
+  rack_id: number | null;
+  x: number;
+  y: number;
+  label: string;
+  target_label: string;
+  target_type: "node" | "rack";
+  node_type: string | null;
+  status: "up" | "down" | "unknown" | null;
+}
+
+export interface FloorPlan {
+  id: number;
+  canvas_id: number;
+  name: string;
+  notes: string;
+  has_image: boolean;
+  image_url: string | null;
+  image_mime: string | null;
+  image_width: number | null;
+  image_height: number | null;
+  pins: FloorPin[];
+  created_at: string;
+  updated_at: string;
+}
+
+export interface FloorPlanCreate {
+  canvas_id: number;
+  name: string;
+  notes?: string;
+}
+
+export interface FloorPlanUpdate {
+  name?: string;
+  notes?: string;
+}
+
+/** Exactly one of node_id or rack_id. */
+export interface FloorPinCreate {
+  node_id?: number;
+  rack_id?: number;
+  x: number;
+  y: number;
+  label?: string;
+}
+
+export interface FloorPinUpdate {
+  x?: number;
+  y?: number;
+  label?: string;
+}

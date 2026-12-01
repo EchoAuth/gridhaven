@@ -543,3 +543,56 @@ describe("racks", () => {
     expect(JSON.parse(f.mock.calls[4][1]?.body as string)).toEqual({ node_id: 9, position_u: 3 });
   });
 });
+
+describe("floor plans", () => {
+  it("calls the plan and pin endpoints", async () => {
+    const f = respond(200, []);
+    vi.stubGlobal("fetch", f);
+    await api.listFloorPlans(4);
+    await api.getFloorPlan(2);
+    await api.createFloorPlan({ canvas_id: 4, name: "Ground" });
+    await api.updateFloorPlan(2, { notes: "x" });
+    await api.deleteFloorPlanImage(2);
+    await api.createFloorPin(2, { node_id: 9, x: 0.5, y: 0.25 });
+    await api.updateFloorPin(7, { x: 0.1 });
+    await api.deleteFloorPin(7);
+    await api.deleteFloorPlan(2);
+    const calls = f.mock.calls.map((c) => [c[0], c[1]?.method]);
+    expect(calls).toEqual([
+      ["/api/floor-plans?canvas_id=4", "GET"],
+      ["/api/floor-plans/2", "GET"],
+      ["/api/floor-plans", "POST"],
+      ["/api/floor-plans/2", "PATCH"],
+      ["/api/floor-plans/2/image", "DELETE"],
+      ["/api/floor-plans/2/pins", "POST"],
+      ["/api/floor-pins/7", "PATCH"],
+      ["/api/floor-pins/7", "DELETE"],
+      ["/api/floor-plans/2", "DELETE"],
+    ]);
+    expect(JSON.parse(f.mock.calls[5][1]?.body as string)).toEqual({
+      node_id: 9,
+      x: 0.5,
+      y: 0.25,
+    });
+  });
+
+  it("uploads the raw blob with its own content type", async () => {
+    const f = respond(200, { id: 2 });
+    vi.stubGlobal("fetch", f);
+    const blob = new Blob(["<svg/>"], { type: "image/svg+xml" });
+    await api.uploadFloorPlanImage(2, blob);
+    const [url, init] = f.mock.calls[0];
+    expect(url).toBe("/api/floor-plans/2/image");
+    expect(init?.method).toBe("PUT");
+    expect(init?.body).toBe(blob);
+    expect((init?.headers as Record<string, string>)["Content-Type"]).toBe("image/svg+xml");
+  });
+
+  it("builds the image url, adding the share key when set", () => {
+    const plan = { image_url: "/api/floor-plans/2/image?v=5" };
+    expect(api.floorPlanImageUrl(plan)).toBe("/api/floor-plans/2/image?v=5");
+    expect(api.floorPlanImageUrl({ image_url: null })).toBeNull();
+    setShareKey("ghs_a b");
+    expect(api.floorPlanImageUrl(plan)).toBe("/api/floor-plans/2/image?v=5&share=ghs_a%20b");
+  });
+});

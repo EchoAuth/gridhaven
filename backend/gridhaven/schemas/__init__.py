@@ -36,6 +36,14 @@ from gridhaven.schemas.check import (
     NodeStatus,
 )
 from gridhaven.schemas.event import CanvasSummary, NodeEventRead
+from gridhaven.schemas.floor_plan import (
+    FloorPinCreate,
+    FloorPinOut,
+    FloorPinUpdate,
+    FloorPlanCreate,
+    FloorPlanOut,
+    FloorPlanUpdate,
+)
 from gridhaven.schemas.health import (
     HealthCounts,
     HealthDeviceGroup,
@@ -74,6 +82,12 @@ from gridhaven.schemas.services import (
 )
 
 __all__ = [
+    "FloorPinCreate",
+    "FloorPinOut",
+    "FloorPinUpdate",
+    "FloorPlanCreate",
+    "FloorPlanOut",
+    "FloorPlanUpdate",
     "RackCreate",
     "RackOut",
     "RackUnitCreate",
