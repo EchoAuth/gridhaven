@@ -220,3 +220,11 @@ export const RackIcon = (p: SVGProps<SVGSVGElement>) => (
     <path d="M4 7.5h12M4 12.5h12M7 5h1M7 10h1M7 15h1" />
   </Icon>
 );
+
+export const FloorPlanIcon = (p: SVGProps<SVGSVGElement>) => (
+  <Icon {...p}>
+    <path d="M3 3.5h14v13H3z" />
+    <path d="M3 9h5M11 3.5V7M11 11.5v5M11 11.5h6" />
+    <circle cx="7" cy="13.5" r="1" fill="currentColor" stroke="none" />
+  </Icon>
+);

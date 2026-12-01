@@ -178,6 +178,28 @@ describe("accessibility", () => {
     await screen.findByRole("group", { name: "Actions for nas-01" });
     await expectNoA11yViolations(one.container);
   });
+  it("/floor-plans and /floor-plans/:id", async () => {
+    const fp = {
+      id: 1, canvas_id: 1, name: "Ground floor", notes: "", has_image: true, image_url: "/api/floor-plans/1/image?v=1",
+      image_mime: "image/png", image_width: 800, image_height: 400,
+      pins: [{ id: 3, floor_plan_id: 1, node_id: 5, rack_id: null, x: 0.3, y: 0.4, label: "", target_label: "nas-01",
+        target_type: "node", node_type: "nas", status: "up" }],
+      ...stamp,
+    };
+    const extra: Handler = (url) => {
+      if (url.startsWith("/api/floor-plans?")) return { body: [fp] };
+      if (url === "/api/floor-plans/1") return { body: fp };
+      return undefined;
+    };
+    const list = mount("/floor-plans", {}, extra);
+    await screen.findByText("Ground floor");
+    await expectNoA11yViolations(list.container);
+    cleanup();
+    const one = mount("/floor-plans/1", {}, extra);
+    fireEvent.click(await screen.findByRole("button", { name: "nas-01, up" }));
+    await screen.findByRole("group", { name: "Actions for nas-01" });
+    await expectNoA11yViolations(one.container);
+  });
   it("/settings", async () => {
     const { container } = mount("/settings");
     await screen.findByRole("heading", { level: 1, name: "Settings" });

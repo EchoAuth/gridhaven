@@ -18,6 +18,7 @@ const ModelEditor = lazy(() => import("./pages/ModelEditor"));
 const Import = lazy(() => import("./pages/Import"));
 const Health = lazy(() => import("./pages/Health"));
 const Racks = lazy(() => import("./pages/Racks"));
+const FloorPlans = lazy(() => import("./pages/FloorPlans"));
 const Alerts = lazy(() => import("./pages/Alerts"));
 const Services = lazy(() => import("./pages/Services"));
 const Settings = lazy(() => import("./pages/Settings"));
@@ -56,6 +57,8 @@ const appChildren: RouteObject[] = [
   { path: "health", element: <Health /> },
   { path: "racks", element: <Racks /> },
   { path: "racks/:id", element: <Racks /> },
+  { path: "floor-plans", element: <FloorPlans /> },
+  { path: "floor-plans/:id", element: <FloorPlans /> },
   { path: "alerts", element: <Alerts /> },
   { path: "discovery", element: <Discovery /> },
   { path: "import", element: <Import /> },
@@ -75,6 +78,8 @@ const shareChildren: RouteObject[] = [
   { path: "canvas/:id", element: <CanvasView /> },
   { path: "racks", element: <Racks /> },
   { path: "racks/:id", element: <Racks /> },
+  { path: "floor-plans", element: <FloorPlans /> },
+  { path: "floor-plans/:id", element: <FloorPlans /> },
   { path: "docs", element: <Docs /> },
   { path: "docs/:slug", element: <Docs /> },
   { path: "*", element: <NotFound /> },

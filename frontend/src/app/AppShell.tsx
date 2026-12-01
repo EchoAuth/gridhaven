@@ -22,6 +22,7 @@ import {
   ServicesIcon,
   HealthIcon,
   RackIcon,
+  FloorPlanIcon,
   AlertsIcon,
   SettingsIcon,
 } from "../icons/nav";
@@ -45,6 +46,7 @@ const NAV = [
   { to: "/services", label: "Services", Icon: ServicesIcon },
   { to: "/health", label: "Health", Icon: HealthIcon },
   { to: "/racks", label: "Racks", Icon: RackIcon },
+  { to: "/floor-plans", label: "Floor plans", Icon: FloorPlanIcon },
   { to: "/alerts", label: "Alerts", Icon: AlertsIcon },
   { to: "/discovery", label: "Discovery", Icon: DiscoveryIcon },
   { to: "/import", label: "Import", Icon: ImportIcon },
@@ -225,6 +227,18 @@ function Shell() {
               label: "New rack",
               group: "Navigate" as const,
               run: () => navigate("/racks?new=1"),
+            },
+            {
+              id: "floorplans:go",
+              label: "Go to Floor plans",
+              group: "Navigate" as const,
+              run: () => navigate("/floor-plans"),
+            },
+            {
+              id: "floorplans:new",
+              label: "New floor plan",
+              group: "Navigate" as const,
+              run: () => navigate("/floor-plans?new=1"),
             },
             {
               id: "alerts:go",

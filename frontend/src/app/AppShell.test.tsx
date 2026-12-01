@@ -44,11 +44,11 @@ afterEach(() => {
 });
 
 describe("AppShell", () => {
-  it("has ten nav links with the active one marked", async () => {
+  it("has eleven nav links with the active one marked", async () => {
     await mount("/docs");
     const nav = screen.getByRole("navigation", { name: "Primary" });
     const links = nav.querySelectorAll("a");
-    expect(links.length).toBe(10);
+    expect(links.length).toBe(11);
     const active = nav.querySelector('[aria-current="page"]');
     expect(active?.textContent).toBe("Docs");
     expect(await screen.findByText("v1.2.3")).toBeTruthy();
@@ -196,6 +196,17 @@ describe("AppShell", () => {
     expect(router.state.location.pathname).toBe("/racks");
     fireEvent.keyDown(document.body, { key: "k", ctrlKey: true });
     fireEvent.click(await screen.findByRole("option", { name: /New rack/ }));
+    expect(router.state.location.search).toBe("?new=1");
+  });
+
+  it("shows Floor plans in the sidebar and offers Floor plans commands", async () => {
+    const { router } = await mount("/docs");
+    expect(screen.getAllByRole("link", { name: "Floor plans" }).length).toBeGreaterThan(0);
+    fireEvent.keyDown(document.body, { key: "k", ctrlKey: true });
+    fireEvent.click(await screen.findByRole("option", { name: /Go to Floor plans/ }));
+    expect(router.state.location.pathname).toBe("/floor-plans");
+    fireEvent.keyDown(document.body, { key: "k", ctrlKey: true });
+    fireEvent.click(await screen.findByRole("option", { name: /New floor plan/ }));
     expect(router.state.location.search).toBe("?new=1");
   });
 
