@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Link, useBlocker, useParams } from "react-router";
+import { Link, useBlocker, useParams, useSearchParams } from "react-router";
 import {
   Background,
   NodeChangeset,
@@ -226,6 +226,16 @@ function Editor({
   }, [records]);
   const ownsNode = useCallback((id: number) => recordsRef.current.has(id), []);
   const [panel, setPanel] = useState<PanelState>(CLOSED);
+  // ?node=<id> opens that device's drawer once, right after load; unknown ids are ignored.
+  const [searchParams] = useSearchParams();
+  const nodeParam = useRef(searchParams.get("node"));
+  useEffect(() => {
+    const raw = nodeParam.current;
+    nodeParam.current = null;
+    if (raw === null || raw === "") return;
+    const id = Number(raw);
+    if (Number.isInteger(id) && recordsRef.current.has(id)) setPanel({ mode: "node", id });
+  }, []);
   const panelRef = useRef(panel);
   useEffect(() => {
     panelRef.current = panel;

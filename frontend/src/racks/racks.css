@@ -1,0 +1,477 @@
+.racks {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-4);
+  padding: var(--s-5);
+}
+
+.racks h2 {
+  margin: 0;
+}
+
+.racks .num {
+  font-variant-numeric: tabular-nums;
+}
+
+.racks__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--s-3) var(--s-4);
+}
+
+.racks__tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-2);
+}
+
+.rk-field select {
+  min-height: 32px;
+  padding: 0 var(--s-3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--g-alt);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--t-small);
+}
+
+.rk-title {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-1);
+}
+
+.rk-sub {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--t-small);
+}
+
+.rk-back {
+  color: var(--muted);
+  font-size: var(--t-label);
+}
+
+.rk-back:hover {
+  color: var(--ink);
+}
+
+.rk-back-btn {
+  align-self: flex-start;
+}
+
+/* Segmented Front/Rear toggle */
+.rk-seg {
+  display: inline-flex;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  overflow: hidden;
+}
+
+.rk-seg button {
+  min-height: 32px;
+  padding: 0 var(--s-3);
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: var(--t-small);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.rk-seg button + button {
+  border-left: 1px solid var(--line);
+}
+
+.rk-seg button:hover {
+  background: var(--g-sunk);
+}
+
+.rk-seg button[aria-pressed="true"] {
+  background: var(--g-alt);
+  color: var(--ink);
+  box-shadow: inset 0 -2px 0 var(--action);
+}
+
+/* List */
+.rk-list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--g-alt);
+  overflow: hidden;
+}
+
+.rk-list li + li {
+  border-top: 1px solid var(--line);
+}
+
+.rk-row {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 2fr) 96px minmax(0, 1.5fr) 128px;
+  align-items: center;
+  gap: var(--s-3);
+  min-height: 48px;
+  padding: var(--s-2) var(--s-4);
+  color: var(--ink);
+  font-size: var(--t-small);
+  text-decoration: none;
+}
+
+.rk-row:hover {
+  background: var(--g-sunk);
+}
+
+.rk-row__name {
+  font-weight: 600;
+}
+
+.rk-row__loc {
+  color: var(--muted);
+}
+
+.rk-row > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rk-over {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-1);
+  color: var(--down);
+  font-size: var(--t-small);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.rk-over svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+
+.rk-skeletons {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+}
+
+.rk-skel {
+  display: block;
+  height: 48px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--g-alt);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .rk-skel {
+    animation: rk-pulse 1.4s ease-in-out infinite;
+  }
+  @keyframes rk-pulse {
+    50% { opacity: 0.5; }
+  }
+}
+
+/* Detail */
+.rk-body {
+  display: grid;
+  grid-template-columns: minmax(0, 520px) minmax(220px, 320px);
+  align-items: start;
+  gap: var(--s-5);
+}
+
+.rk-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+  padding: var(--s-3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--g-alt);
+}
+
+.rk-moving {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-2);
+  padding: var(--s-2) var(--s-3);
+  border: 1px solid var(--action);
+  border-radius: var(--r-md);
+  font-size: var(--t-small);
+}
+
+.rk-hint {
+  margin: 0 0 var(--s-2);
+  color: var(--muted);
+  font-size: var(--t-small);
+}
+
+.rk-side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+}
+
+.rk-side__h {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--t-label);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.rk-side__h + * + .rk-side__h {
+  margin-top: var(--s-3);
+}
+
+.rk-notes {
+  margin: 0;
+  font-size: var(--t-small);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.rk-power {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+}
+
+.rk-power__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-2);
+  font-size: var(--t-small);
+}
+
+.rk-power__track {
+  height: 8px;
+  border-radius: var(--r-sm);
+  background: var(--g-sunk);
+  border: 1px solid var(--line);
+  overflow: hidden;
+}
+
+.rk-power__fill {
+  display: block;
+  height: 100%;
+  background: var(--action);
+}
+
+.rk-power__track.is-over .rk-power__fill {
+  background: var(--down);
+}
+
+/* Elevation: one grid row per U, U1 at the bottom. */
+.rk-grid {
+  --rk-row: 28px;
+  position: relative;
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr);
+  grid-auto-rows: var(--rk-row);
+  gap: 2px 0;
+}
+
+.rk-u {
+  grid-column: 1;
+  align-self: center;
+  padding-right: var(--s-2);
+  color: var(--muted);
+  font-size: var(--t-label);
+  text-align: right;
+}
+
+.rk-slot {
+  grid-column: 2;
+  display: block;
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+  border: 1px dashed var(--line);
+  border-radius: var(--r-sm);
+  background: transparent;
+  cursor: pointer;
+}
+
+.rk-slot:hover,
+.rk-slot.is-target {
+  border-color: var(--action);
+  background: var(--g-sunk);
+}
+
+.rk-slot--static {
+  cursor: default;
+}
+
+.rk-unit {
+  position: relative;
+  grid-column: 2;
+  min-width: 0;
+  border: 1px solid var(--face-edge);
+  border-radius: var(--r-sm);
+  background: var(--face-bg);
+  color: var(--face-ink);
+}
+
+.rk-unit.is-selected {
+  border-color: var(--selection);
+  box-shadow: 0 0 0 1px var(--selection);
+  z-index: 2;
+}
+
+.rk-unit.is-moving {
+  border-style: dashed;
+}
+
+.rk-unit__btn {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  width: 100%;
+  height: 100%;
+  padding: 0 var(--s-2);
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: var(--t-small);
+  text-align: left;
+  cursor: pointer;
+}
+
+.rk-unit__btn:hover {
+  background: var(--g-sunk);
+}
+
+.rk-unit__icon {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  color: var(--face-muted);
+}
+
+.rk-unit__label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+
+.rk-unit__meta {
+  color: var(--face-muted);
+  font-size: var(--t-label);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.rk-pop {
+  position: absolute;
+  top: calc(100% + var(--s-1));
+  left: 0;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+  width: max-content;
+  max-width: min(100%, 360px);
+  padding: var(--s-2);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--g-main);
+  box-shadow: 0 4px 16px var(--shadow);
+}
+
+.rk-pop__draw {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--s-2);
+}
+
+.rk-pop__lbl {
+  flex-basis: 100%;
+  color: var(--muted);
+  font-size: var(--t-label);
+}
+
+.rk-pop__draw .mdialog__input {
+  width: 96px;
+}
+
+.rk-slot:focus-visible,
+.rk-unit__btn:focus-visible,
+.rk-seg button:focus-visible,
+.rk-row:focus-visible {
+  outline: 2px solid var(--selection);
+  outline-offset: -2px;
+}
+
+/* Narrow content area: stacked rows, elevation scrolls inside its own panel. */
+@container (max-width: 720px) {
+  .rk-row {
+    grid-template-columns: 1fr auto;
+    gap: var(--s-1) var(--s-3);
+  }
+  .rk-row__loc {
+    grid-column: 1;
+    grid-row: 2;
+  }
+  .rk-row__u {
+    grid-column: 2;
+    grid-row: 1;
+    text-align: right;
+  }
+  .rk-row__power {
+    grid-column: 1;
+    grid-row: 3;
+  }
+  .rk-row__flag {
+    grid-column: 2;
+    grid-row: 2 / span 2;
+    text-align: right;
+  }
+  .rk-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .rk-panel {
+    max-height: 70vh;
+    overflow-y: auto;
+  }
+  .rk-pop {
+    position: fixed;
+    top: auto;
+    right: var(--s-3);
+    bottom: var(--s-3);
+    left: var(--s-3);
+    max-width: none;
+    width: auto;
+    z-index: 20;
+  }
+}
+
+@media (max-width: 480px) {
+  .racks {
+    padding: var(--s-3);
+  }
+}

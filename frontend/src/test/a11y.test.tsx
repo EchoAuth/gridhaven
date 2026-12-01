@@ -157,6 +157,27 @@ describe("accessibility", () => {
     await new Promise((r) => setTimeout(r, 50));
     await expectNoA11yViolations(container);
   });
+  it("/racks and /racks/:id", async () => {
+    const rack = {
+      id: 1, canvas_id: 1, name: "R1", location: "Closet", height_u: 6, power_budget_w: 500, notes: "Top shelf",
+      units: [{ id: 5, rack_id: 1, node_id: 5, node_label: "nas-01", node_type: "nas", model_slug: null, position_u: 2,
+        height_u: 1, top_u: 2, face: "front", power_draw_w: 80 }],
+      used_u: 1, free_u: 5, power_draw_w: 80, power_over_budget: false, ...stamp,
+    };
+    const extra: Handler = (url) => {
+      if (url.startsWith("/api/racks?")) return { body: [rack] };
+      if (url === "/api/racks/1") return { body: rack };
+      return undefined;
+    };
+    const list = mount("/racks", {}, extra);
+    await screen.findByText("Closet");
+    await expectNoA11yViolations(list.container);
+    cleanup();
+    const one = mount("/racks/1", {}, extra);
+    fireEvent.click(await screen.findByRole("button", { name: "nas-01, 1U at U2" }));
+    await screen.findByRole("group", { name: "Actions for nas-01" });
+    await expectNoA11yViolations(one.container);
+  });
   it("/settings", async () => {
     const { container } = mount("/settings");
     await screen.findByRole("heading", { level: 1, name: "Settings" });

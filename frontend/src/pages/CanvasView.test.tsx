@@ -845,6 +845,16 @@ describe("CanvasView auto layout", () => {
     expect((screen.getByRole("button", { name: "Auto layout" }) as HTMLButtonElement).disabled).toBe(true);
   });
 
+  it("opens the drawer of ?node=<id> once and ignores unknown ids", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(ok(detail)));
+    renderAt("/canvas/1?node=5");
+    expect(await screen.findByText("Device")).toBeTruthy();
+    cleanup();
+    renderAt("/canvas/1?node=999");
+    await screen.findByText("opnsense");
+    expect(screen.queryByText("Device")).toBeNull();
+  });
+
   it("toggles edge labels with t, persists, and ignores t inside an input", async () => {
     localStorage.clear();
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(ok(detail)));

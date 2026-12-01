@@ -213,3 +213,10 @@ export const AlertsIcon = (p: SVGProps<SVGSVGElement>) => (
     <path d="M8.5 16.5h3" />
   </Icon>
 );
+
+export const RackIcon = (p: SVGProps<SVGSVGElement>) => (
+  <Icon {...p}>
+    <rect x="4" y="2.5" width="12" height="15" rx="1.5" />
+    <path d="M4 7.5h12M4 12.5h12M7 5h1M7 10h1M7 15h1" />
+  </Icon>
+);

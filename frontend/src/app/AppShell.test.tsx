@@ -44,11 +44,11 @@ afterEach(() => {
 });
 
 describe("AppShell", () => {
-  it("has nine nav links with the active one marked", async () => {
+  it("has ten nav links with the active one marked", async () => {
     await mount("/docs");
     const nav = screen.getByRole("navigation", { name: "Primary" });
     const links = nav.querySelectorAll("a");
-    expect(links.length).toBe(9);
+    expect(links.length).toBe(10);
     const active = nav.querySelector('[aria-current="page"]');
     expect(active?.textContent).toBe("Docs");
     expect(await screen.findByText("v1.2.3")).toBeTruthy();
@@ -186,6 +186,17 @@ describe("AppShell", () => {
     fireEvent.keyDown(document.body, { key: "k", ctrlKey: true });
     fireEvent.click(await screen.findByRole("option", { name: /Health: problems only/ }));
     expect(router.state.location.search).toBe("?problems=1");
+  });
+
+  it("shows Racks in the sidebar and offers Racks commands", async () => {
+    const { router } = await mount("/docs");
+    expect(screen.getAllByRole("link", { name: "Racks" }).length).toBeGreaterThan(0);
+    fireEvent.keyDown(document.body, { key: "k", ctrlKey: true });
+    fireEvent.click(await screen.findByRole("option", { name: /Go to Racks/ }));
+    expect(router.state.location.pathname).toBe("/racks");
+    fireEvent.keyDown(document.body, { key: "k", ctrlKey: true });
+    fireEvent.click(await screen.findByRole("option", { name: /New rack/ }));
+    expect(router.state.location.search).toBe("?new=1");
   });
 
   it("shows Alerts in the sidebar and offers Alerts commands", async () => {
