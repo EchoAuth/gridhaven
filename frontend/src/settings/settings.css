@@ -514,6 +514,13 @@
   background-size: 16px 16px;
 }
 
+.link-swatch {
+  flex: none;
+  width: 40px;
+  height: 28px;
+  color: var(--muted);
+}
+
 .bg-group__error {
   display: flex;
   align-items: center;

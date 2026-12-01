@@ -6,6 +6,7 @@ import type { LinkFlowEdge } from "./flowTypes";
 import { labelSize } from "./edgeLabels";
 import { LabelsContext } from "./LabelsContext";
 import { ObstaclesContext } from "./ObstaclesContext";
+import { useLinkStyle } from "./linkStyle";
 import { routeLink } from "./routing";
 import "./flow.css";
 
@@ -39,10 +40,11 @@ export default function LinkEdge(props: EdgeProps<LinkFlowEdge>) {
   const dx = ((data?.parallelIndex ?? 0) - ((data?.parallelCount ?? 1) - 1) / 2) * 10;
   const obstacles = useContext(ObstaclesContext);
   const blockers = [...obstacles].flatMap(([nid, r]) => (nid === source || nid === target ? [] : [r]));
-  const route = routeLink({ x: sourceX + dx, y: sourceY }, { x: targetX + dx, y: targetY }, blockers);
+  const linkStyle = useLinkStyle();
+  const route = routeLink({ x: sourceX + dx, y: sourceY }, { x: targetX + dx, y: targetY }, blockers, linkStyle);
   const path = route.path;
-  const midX = route.mid.x;
-  const midY = route.mid.y;
+  const midX = route.labelAt.x;
+  const midY = route.labelAt.y;
   const placed = data?.labelPos;
   const active = selected || hovered;
   const labelX = placed ? placed.x : midX;

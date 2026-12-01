@@ -461,9 +461,12 @@ export interface ShareState {
 
 export type CanvasPattern = "theme" | "dots" | "grid" | "lines" | "none";
 
+export type LinkStyle = "curved" | "orthogonal";
+
 export interface UiSettings {
   /** A theme id or "system". */
   theme: string;
   /** "theme" follows the active theme's pattern. */
   canvas_pattern: CanvasPattern;
+  link_style: LinkStyle;
 }

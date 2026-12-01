@@ -2,6 +2,7 @@
 // Run `npm run build` first. Env: CHROMIUM_PATH (default /usr/bin/chromium).
 // Flags: --shot <file> names the screenshot in docs/screenshots (default canvas-layout-after.png);
 //        --labels presses t and checks label pills against nodes and each other;
+//        --style curved|orthogonal sets the link style first (default curved); orthogonal adds a right-angle rule;
 //        --no-fail writes the screenshot and prints offenders but exits 0 (for a "before" shot).
 import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
@@ -11,6 +12,11 @@ import { BASE, chromiumPath, outDir, requireDist, signIn, startBackend } from ".
 const argv = process.argv.slice(2);
 const flag = (name) => argv.includes(name);
 const shot = argv.includes("--shot") ? argv[argv.indexOf("--shot") + 1] : "canvas-layout-after.png";
+const linkStyle = argv.includes("--style") ? argv[argv.indexOf("--style") + 1] : "curved";
+if (linkStyle !== "curved" && linkStyle !== "orthogonal") {
+  console.error(`--style must be curved or orthogonal, got ${linkStyle}`);
+  process.exit(1);
+}
 const TOL = 1;
 
 requireDist();
@@ -32,6 +38,8 @@ try {
   await context.addInitScript(() => localStorage.setItem("gridhaven.theme", "dark"));
   const page = await context.newPage();
   await signIn(page);
+  const put = await page.request.put(`${BASE}/api/settings/ui`, { data: { link_style: linkStyle } });
+  if (!put.ok()) throw new Error(`could not set link style: ${put.status()}`);
   const canvases = await (await page.request.get(`${BASE}/api/canvases`)).json();
   const detail = await (await page.request.get(`${BASE}/api/canvases/${canvases[0].id}`)).json();
   const zoneOf = new Map(detail.nodes.map((n) => [`n-${n.id}`, n.zone_id == null ? null : `z-${n.zone_id}`]));
@@ -182,6 +190,29 @@ try {
       const inner = { x: r.x + TOL, y: r.y + TOL, w: r.w - 2 * TOL, h: r.h - 2 * TOL };
       if (e.pts.some((q) => q.x > inner.x && q.x < inner.x + inner.w && q.y > inner.y && q.y < inner.y + inner.h))
         add("edge-through-node", e.id, nid);
+    }
+  }
+
+  if (linkStyle === "orthogonal") {
+    const paths = await page.evaluate(() =>
+      [...document.querySelectorAll(".react-flow__edge")].map((g) => ({
+        id: g.getAttribute("data-id"),
+        d: g.querySelector(".react-flow__edge-path")?.getAttribute("d") ?? "",
+      })),
+    );
+    for (const { id, d } of paths) {
+      if (/C/i.test(d)) {
+        add("non-orthogonal edge", id, "bezier C command");
+        continue;
+      }
+      let cur = null;
+      for (const m of d.matchAll(/([MLQ])\s*([-\d.]+)[, ]([-\d.]+)(?:\s+([-\d.]+)[, ]([-\d.]+))?/g)) {
+        const [, cmd, a, b, c, e] = m;
+        const end = cmd === "Q" ? { x: Number(c), y: Number(e) } : { x: Number(a), y: Number(b) };
+        if (cmd === "L" && cur && Math.abs(end.x - cur.x) >= 0.5 && Math.abs(end.y - cur.y) >= 0.5)
+          add("non-orthogonal edge", id, `diagonal L to ${end.x},${end.y}`);
+        cur = end;
+      }
     }
   }
 

@@ -5,6 +5,12 @@ import { AuthContext } from "../auth/context";
 import { useBasePath, useReadOnly } from "../auth/readOnly";
 import { registerCanvasPatternSync, syncCanvasPatternFromServer } from "../canvas/canvasPattern";
 import {
+  LINK_STYLE_CHOICES,
+  registerLinkStyleSync,
+  setLinkStyle,
+  syncLinkStyleFromServer,
+} from "../canvas/linkStyle";
+import {
   CanvasIcon,
   CloseIcon,
   CommandIcon,
@@ -95,14 +101,17 @@ function Shell() {
     if (readOnly) return;
     registerThemeSync((c) => api.settings.putUi({ theme: c }));
     registerCanvasPatternSync((p) => api.settings.putUi({ canvas_pattern: p }));
+    registerLinkStyleSync((s) => api.settings.putUi({ link_style: s }));
     // One GET feeds both the theme and the canvas pattern.
     const ui = Promise.resolve(api.settings.getUi());
     ui.catch(() => {});
     void syncThemeFromServer(() => ui);
     void syncCanvasPatternFromServer(() => ui);
+    void syncLinkStyleFromServer(() => ui);
     return () => {
       registerThemeSync(null);
       registerCanvasPatternSync(null);
+      registerLinkStyleSync(null);
     };
   }, [readOnly]);
 
@@ -245,6 +254,12 @@ function Shell() {
         label: `theme: ${themeLabel(c)}`,
         group: "App" as const,
         run: () => setTheme(c),
+      })),
+      ...LINK_STYLE_CHOICES.map((s) => ({
+        id: `link-style:${s}`,
+        label: `link style: ${s}`,
+        group: "App" as const,
+        run: () => void setLinkStyle(s),
       })),
     ],
     [canvases, navigate, readOnly, base],

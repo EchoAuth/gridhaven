@@ -29,17 +29,25 @@ assert get_args(PatternLiteral) == PATTERN_IDS
 
 PATTERN_KEY = "ui.canvas_pattern"
 
+LINK_STYLE_IDS = ("curved", "orthogonal")
+LinkStyleLiteral = Literal["curved", "orthogonal"]
+assert get_args(LinkStyleLiteral) == LINK_STYLE_IDS
+
+LINK_STYLE_KEY = "ui.link_style"
+
 router = APIRouter(prefix="/settings", tags=["settings"])
 
 
 class UiSettings(BaseModel):
     theme: ThemeLiteral = "system"
     canvas_pattern: PatternLiteral = "theme"
+    link_style: LinkStyleLiteral = "curved"
 
 
 class UiSettingsPatch(BaseModel):
     theme: ThemeLiteral | None = None
     canvas_pattern: PatternLiteral | None = None
+    link_style: LinkStyleLiteral | None = None
 
 
 def _read(session: SessionDep, key: str, allowed: tuple[str, ...], default: str) -> str:
@@ -52,6 +60,7 @@ def _current(session: SessionDep) -> UiSettings:
     return UiSettings(
         theme=_read(session, THEME_KEY, THEME_IDS, "system"),  # type: ignore[arg-type]
         canvas_pattern=_read(session, PATTERN_KEY, PATTERN_IDS, "theme"),  # type: ignore[arg-type]
+        link_style=_read(session, LINK_STYLE_KEY, LINK_STYLE_IDS, "curved"),  # type: ignore[arg-type]
     )
 
 
@@ -74,5 +83,7 @@ def put_ui(body: UiSettingsPatch, _user: UserDep, session: SessionDep) -> UiSett
         _write(session, THEME_KEY, body.theme)
     if body.canvas_pattern is not None:
         _write(session, PATTERN_KEY, body.canvas_pattern)
+    if body.link_style is not None:
+        _write(session, LINK_STYLE_KEY, body.link_style)
     session.commit()
     return _current(session)

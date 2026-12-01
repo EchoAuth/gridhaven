@@ -1,5 +1,5 @@
 import { useRef, useState, type KeyboardEvent } from "react";
-import type { CanvasPattern } from "../api/types";
+import type { CanvasPattern, LinkStyle } from "../api/types";
 import {
   PATTERN_CHOICES,
   getCanvasPattern,
@@ -7,6 +7,12 @@ import {
   setCanvasPattern,
   useCanvasPattern,
 } from "../canvas/canvasPattern";
+import {
+  LINK_STYLE_CHOICES,
+  getLinkStyle,
+  setLinkStyle,
+  useLinkStyle,
+} from "../canvas/linkStyle";
 import { useReadOnly } from "../auth/readOnly";
 import { CheckIcon } from "../icons/nav";
 import { resolveTheme, setTheme, useThemeChoice, THEME_CHOICES, type ThemeChoice } from "../theme";
@@ -133,6 +139,95 @@ function CanvasBackground({ themeChoice }: { themeChoice: ThemeChoice }) {
   );
 }
 
+const LINK_STYLE_NAMES: Record<LinkStyle, string> = { curved: "Curved", orthogonal: "Orthogonal" };
+
+function LinkStyleGroup() {
+  const current = useLinkStyle();
+  const readOnly = useReadOnly();
+  const [failed, setFailed] = useState<LinkStyle | null>(null);
+  const opts = useRef<(HTMLButtonElement | null)[]>([]);
+
+  function save(next: LinkStyle, prev: LinkStyle) {
+    setLinkStyle(next)?.catch(() => {
+      // Revert only if nothing newer was picked meanwhile.
+      if (getLinkStyle() === next) setLinkStyle(prev, { sync: false });
+      setFailed(next);
+    });
+  }
+
+  function pick(i: number) {
+    if (readOnly) return;
+    const next = LINK_STYLE_CHOICES[i];
+    if (next === current) return;
+    setFailed(null);
+    save(next, current);
+  }
+
+  function onKey(e: KeyboardEvent, i: number) {
+    const last = LINK_STYLE_CHOICES.length - 1;
+    let next: number | null = null;
+    if (e.key === "ArrowRight" || e.key === "ArrowDown") next = i >= last ? 0 : i + 1;
+    else if (e.key === "ArrowLeft" || e.key === "ArrowUp") next = i <= 0 ? last : i - 1;
+    else if (e.key === "Home") next = 0;
+    else if (e.key === "End") next = last;
+    if (next === null) return;
+    e.preventDefault();
+    if (readOnly) return;
+    opts.current[next]?.focus();
+    pick(next);
+  }
+
+  return (
+    <div className="bg-group">
+      <h3 id="link-style-h" className="bg-group__title">
+        Link style
+      </h3>
+      <div
+        className="bg-options"
+        role="radiogroup"
+        aria-labelledby="link-style-h"
+        aria-disabled={readOnly || undefined}
+      >
+        {LINK_STYLE_CHOICES.map((c, i) => (
+          <button
+            key={c}
+            type="button"
+            role="radio"
+            aria-checked={c === current}
+            aria-disabled={readOnly || undefined}
+            tabIndex={c === current ? 0 : -1}
+            className="bg-option"
+            ref={(el) => {
+              opts.current[i] = el;
+            }}
+            onClick={() => pick(i)}
+            onKeyDown={(e) => onKey(e, i)}
+          >
+            <svg className="link-swatch" viewBox="0 0 40 28" aria-hidden="true">
+              <path
+                d={c === "curved" ? "M6,4 C6,16 34,12 34,24" : "M6,4 V9 Q6,14 11,14 H29 Q34,14 34,19 V24"}
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.5"
+              />
+            </svg>
+            <span className="bg-option__name">{LINK_STYLE_NAMES[c]}</span>
+          </button>
+        ))}
+      </div>
+      {failed && (
+        <p className="settings__error bg-group__error" role="alert">
+          <span>Could not save link style</span>
+          <button type="button" className="btn btn--secondary" onClick={() => save(failed, current)}>
+            Retry
+          </button>
+        </p>
+      )}
+      {readOnly && <p className="muted small">Link style changes are disabled in the read-only view.</p>}
+    </div>
+  );
+}
+
 export default function AppearanceSection() {
   const current = useThemeChoice();
   const readOnly = useReadOnly();
@@ -194,6 +289,7 @@ export default function AppearanceSection() {
         })}
       </div>
       <CanvasBackground themeChoice={current} />
+      <LinkStyleGroup />
       {readOnly && <p className="muted small">Theme changes are disabled in the read-only view.</p>}
     </section>
   );

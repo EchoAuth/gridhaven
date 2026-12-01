@@ -48,6 +48,7 @@ import { LabelsContext } from "../canvas/LabelsContext";
 import { formatSpeed } from "../canvas/LinkEdge";
 import { labelSize, placeLabels } from "../canvas/edgeLabels";
 import { ObstaclesContext } from "../canvas/ObstaclesContext";
+import { useLinkStyle } from "../canvas/linkStyle";
 import { routeLink, type Rect } from "../canvas/routing";
 import { reparentOnDrop, zoneAtCentre } from "../canvas/zoneDrop";
 import LiveIndicator from "../live/LiveIndicator";
@@ -546,6 +547,7 @@ function Editor({
   }, [nodes, getInternalNode, nodesInitialized]);
 
   const nodesReady = useNodesInitialized();
+  const linkStyle = useLinkStyle();
   const { displayEdges, unplaced } = useMemo(() => {
     if (!nodesReady) return { displayEdges: edges, unplaced: 0 };
     const rects = obstacles;
@@ -559,12 +561,13 @@ function Editor({
       if (!a || !b) continue;
       const dx = ((e.data?.parallelIndex ?? 0) - ((e.data?.parallelCount ?? 1) - 1) / 2) * 10;
       const others = [...rects].flatMap(([nid, r]) => (nid === e.source || nid === e.target ? [] : [r]));
-      const { mid } = routeLink(
+      const { labelAt } = routeLink(
         { x: a.x + a.w / 2 + dx, y: a.y + a.h },
         { x: b.x + b.w / 2 + dx, y: b.y },
         others,
+        linkStyle,
       );
-      boxes.push({ id: e.id, x: mid.x, y: mid.y, ...labelSize(label, speed) });
+      boxes.push({ id: e.id, x: labelAt.x, y: labelAt.y, ...labelSize(label, speed) });
     }
     const placed = placeLabels(boxes, [...rects.values()]);
     let missed = 0;
@@ -576,7 +579,7 @@ function Editor({
       }),
       unplaced: missed,
     };
-  }, [nodesReady, obstacles, edges]);
+  }, [nodesReady, obstacles, edges, linkStyle]);
 
   const flowEdges = useMemo(() => {
     const ok = new Set<string>();

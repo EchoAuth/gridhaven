@@ -1,9 +1,13 @@
+import type { LinkStyle } from "../api/types";
+
 // Pure link routing: a bezier when it is clear, else a calm orthogonal detour around cards.
 export type Pt = { x: number; y: number };
 export type Rect = { x: number; y: number; w: number; h: number };
 export interface Route {
   path: string;
   mid: Pt;
+  /** Where the label sits: `mid` when curved, the longest segment's midpoint when orthogonal. */
+  labelAt: Pt;
   points: Pt[];
   kind: "bezier" | "orthogonal";
 }
@@ -127,6 +131,23 @@ function midOf(pts: Pt[]): Pt {
   return pts[pts.length - 1];
 }
 
+/** Midpoint of the longest segment of a polyline (the first one on ties). */
+export function longestSegmentMid(points: Pt[]): Pt {
+  if (points.length < 2) return points[0] ?? { x: 0, y: 0 };
+  let best = 0;
+  let bestLen = -1;
+  for (let i = 1; i < points.length; i++) {
+    const l = dist(points[i - 1], points[i]);
+    if (l > bestLen) {
+      bestLen = l;
+      best = i;
+    }
+  }
+  const a = points[best - 1];
+  const b = points[best];
+  return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+}
+
 function roundedPath(pts: Pt[]): string {
   let d = `M${fmt(pts[0].x)},${fmt(pts[0].y)}`;
   for (let i = 1; i < pts.length - 1; i++) {
@@ -144,16 +165,18 @@ function roundedPath(pts: Pt[]): string {
   return `${d} L${fmt(end.x)},${fmt(end.y)}`;
 }
 
-export function routeLink(s: Pt, t: Pt, obstacles: Rect[]): Route {
+export function routeLink(s: Pt, t: Pt, obstacles: Rect[], style: LinkStyle = "curved"): Route {
   const grown = obstacles.map((r) => inflate(r, MARGIN));
   const samples = bezierSamples(s, t, 32);
   const blocking = grown.filter((r) => samples.some((p) => pointInside(p, r)));
   const [c1, c2] = controls(s, t);
-  if (blocking.length === 0) {
+  const ortho = style === "orthogonal";
+  if (!ortho && blocking.length === 0) {
     const mid = cubic(s, c1, c2, t, 0.5);
     return {
       path: `M${s.x},${s.y} C${c1.x},${c1.y} ${c2.x},${c2.y} ${t.x},${t.y}`,
       mid,
+      labelAt: mid,
       points: samples,
       kind: "bezier",
     };
@@ -161,7 +184,11 @@ export function routeLink(s: Pt, t: Pt, obstacles: Rect[]): Route {
 
   const ys = [s.y + STUB, (s.y + t.y) / 2, t.y - STUB];
   const lanes = [s.x, t.x];
-  for (const r of blocking) lanes.push(r.x - LANE_GAP, r.x + r.w + LANE_GAP);
+  // Orthogonal links dodge every card near the span, not just those a bezier would hit.
+  const top = Math.min(s.y, t.y);
+  const bottom = Math.max(s.y, t.y);
+  const hazards = ortho ? grown.filter((r) => r.y < bottom && r.y + r.h > top) : blocking;
+  for (const r of hazards) lanes.push(r.x - LANE_GAP, r.x + r.w + LANE_GAP);
   const cands: { pts: Pt[]; len: number; bends: number }[] = [];
   const seen = new Set<string>();
   for (const yA of ys) {
@@ -187,9 +214,11 @@ export function routeLink(s: Pt, t: Pt, obstacles: Rect[]): Route {
   const clear = (pts: Pt[]) =>
     pts.slice(1).every((p, i) => grown.every((r) => !segmentHitsRect(pts[i], p, r)));
   const pick = cands.find((c) => clear(c.pts)) ?? cands[0];
+  const mid = midOf(pick.pts);
   return {
     path: roundedPath(pick.pts),
-    mid: midOf(pick.pts),
+    mid,
+    labelAt: ortho ? longestSegmentMid(pick.pts) : mid,
     points: pick.pts,
     kind: "orthogonal",
   };

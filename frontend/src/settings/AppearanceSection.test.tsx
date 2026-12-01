@@ -4,6 +4,7 @@ import { api } from "../api/client";
 import { ReadOnlyContext } from "../auth/readOnly";
 import { expectNoA11yViolations } from "../test/a11y";
 import { registerCanvasPatternSync } from "../canvas/canvasPattern";
+import { registerLinkStyleSync } from "../canvas/linkStyle";
 import { registerThemeSync } from "../theme";
 import { THEMES } from "../themes";
 import AppearanceSection from "./AppearanceSection";
@@ -18,6 +19,7 @@ afterEach(() => {
   cleanup();
   registerThemeSync(null);
   registerCanvasPatternSync(null);
+  registerLinkStyleSync(null);
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
@@ -39,7 +41,7 @@ describe("AppearanceSection", () => {
   });
 
   it("applies and syncs a clicked theme", () => {
-    const put = vi.spyOn(api.settings, "putUi").mockResolvedValue({ theme: "dusk", canvas_pattern: "theme" });
+    const put = vi.spyOn(api.settings, "putUi").mockResolvedValue({ theme: "dusk", canvas_pattern: "theme", link_style: "curved" });
     registerThemeSync((c) => api.settings.putUi({ theme: c }));
     render(<AppearanceSection />);
     fireEvent.click(screen.getByRole("radio", { name: /Dusk/ }));
@@ -96,7 +98,7 @@ describe("AppearanceSection", () => {
     });
 
     it("moves with ArrowRight, Home and End and saves the choice", () => {
-      const put = vi.spyOn(api.settings, "putUi").mockResolvedValue({ theme: "system", canvas_pattern: "dots" });
+      const put = vi.spyOn(api.settings, "putUi").mockResolvedValue({ theme: "system", canvas_pattern: "dots", link_style: "curved" });
       registerCanvasPatternSync((p) => api.settings.putUi({ canvas_pattern: p }));
       render(<AppearanceSection />);
       fireEvent.keyDown(bgRadios()[0], { key: "ArrowRight" });
@@ -117,7 +119,7 @@ describe("AppearanceSection", () => {
       expect((await screen.findByRole("alert")).textContent).toContain("Could not save background, retry");
       expect(localStorage.getItem("gridhaven.canvasPattern")).toBe("theme");
       expect(bgRadios()[0].getAttribute("aria-checked")).toBe("true");
-      put.mockResolvedValue({ theme: "system", canvas_pattern: "grid" });
+      put.mockResolvedValue({ theme: "system", canvas_pattern: "grid", link_style: "curved" });
       fireEvent.click(screen.getByRole("button", { name: "Retry" }));
       expect(put).toHaveBeenLastCalledWith({ canvas_pattern: "grid" });
       expect(localStorage.getItem("gridhaven.canvasPattern")).toBe("grid");
@@ -125,7 +127,7 @@ describe("AppearanceSection", () => {
     });
 
     it("is inert in the read-only view", () => {
-      const put = vi.spyOn(api.settings, "putUi").mockResolvedValue({ theme: "system", canvas_pattern: "none" });
+      const put = vi.spyOn(api.settings, "putUi").mockResolvedValue({ theme: "system", canvas_pattern: "none", link_style: "curved" });
       registerCanvasPatternSync((p) => api.settings.putUi({ canvas_pattern: p }));
       render(
         <ReadOnlyContext.Provider value={{ readOnly: true, base: "/share/k" }}>
@@ -136,6 +138,35 @@ describe("AppearanceSection", () => {
       fireEvent.click(screen.getByRole("radio", { name: "None" }));
       expect(put).not.toHaveBeenCalled();
       expect(localStorage.getItem("gridhaven.canvasPattern")).toBeNull();
+    });
+  });
+
+  describe("link style", () => {
+    const styleRadios = () => within(screen.getByRole("radiogroup", { name: "Link style" })).getAllByRole("radio");
+
+    it("saves Orthogonal and moves with arrow keys", () => {
+      const put = vi
+        .spyOn(api.settings, "putUi")
+        .mockResolvedValue({ theme: "system", canvas_pattern: "theme", link_style: "orthogonal" });
+      registerLinkStyleSync((s) => api.settings.putUi({ link_style: s }));
+      render(<AppearanceSection />);
+      expect(styleRadios().map((b) => b.textContent)).toEqual(["Curved", "Orthogonal"]);
+      fireEvent.click(screen.getByRole("radio", { name: "Orthogonal" }));
+      expect(put).toHaveBeenCalledWith({ link_style: "orthogonal" });
+      expect(styleRadios()[1].getAttribute("aria-checked")).toBe("true");
+      fireEvent.keyDown(styleRadios()[1], { key: "ArrowLeft" });
+      expect(localStorage.getItem("gridhaven.linkStyle")).toBe("curved");
+      expect(document.activeElement).toBe(styleRadios()[0]);
+    });
+
+    it("reverts and shows an error when the save fails", async () => {
+      vi.spyOn(api.settings, "putUi").mockRejectedValueOnce(new Error("down"));
+      registerLinkStyleSync((s) => api.settings.putUi({ link_style: s }));
+      render(<AppearanceSection />);
+      fireEvent.click(screen.getByRole("radio", { name: "Orthogonal" }));
+      expect((await screen.findByRole("alert")).textContent).toContain("Could not save link style");
+      expect(localStorage.getItem("gridhaven.linkStyle")).toBe("curved");
+      expect(styleRadios()[0].getAttribute("aria-checked")).toBe("true");
     });
   });
 
