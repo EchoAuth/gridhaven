@@ -9,6 +9,8 @@ import type {
   CheckCreate,
   CheckResult,
   CheckUpdate,
+  ServiceParams,
+  ServiceRow,
   AcceptBody,
   ApiTokenCreated,
   ApiTokenInfo,
@@ -329,6 +331,17 @@ export const api = {
     run: (id: number) => request<CheckResult>("POST", `/checks/${id}/run`),
     results: (id: number, limit = 50) =>
       request<CheckResult[]>("GET", `/checks/${id}/results?limit=${limit}`),
+  },
+  services: {
+    list: (params: ServiceParams = {}) => {
+      const qs = new URLSearchParams();
+      if (params.canvas_id !== undefined) qs.set("canvas_id", String(params.canvas_id));
+      if (params.state) qs.set("state", params.state);
+      if (params.kind) qs.set("kind", params.kind);
+      if (params.q?.trim()) qs.set("q", params.q.trim());
+      const s = qs.toString();
+      return request<ServiceRow[]>("GET", s ? `/services?${s}` : "/services");
+    },
   },
   discovery: {
     scans: {

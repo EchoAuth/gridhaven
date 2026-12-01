@@ -1,0 +1,276 @@
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { MemoryRouter, useLocation } from "react-router";
+import Services, { coverageHint, formatPct, historySummary } from "./Services";
+import type { HistoryBucket, ServiceRow } from "../api/types";
+import { expectNoA11yViolations } from "../test/a11y";
+
+class FakeEventSource {
+  static last: FakeEventSource | undefined;
+  onopen: (() => void) | null = null;
+  onerror: (() => void) | null = null;
+  listeners = new Map<string, (e: MessageEvent<string>) => void>();
+  close = vi.fn();
+  constructor(public url: string) {
+    FakeEventSource.last = this;
+  }
+  addEventListener(type: string, fn: (e: MessageEvent<string>) => void) {
+    this.listeners.set(type, fn);
+  }
+  emit(type: string, data: unknown) {
+    this.listeners.get(type)?.({ data: JSON.stringify(data) } as MessageEvent<string>);
+  }
+}
+
+const win = (pct: number | null, samples = 10, coverage_s = 86_400) => ({ pct, samples, coverage_s });
+
+function history(up: number, down: number, none: number): HistoryBucket[] {
+  const states = [
+    ...Array<"up">(up).fill("up"),
+    ...Array<"down">(down).fill("down"),
+    ...Array<"none">(none).fill("none"),
+  ];
+  return states.map((state, i) => ({ start: `2026-03-10T${String(i).padStart(2, "0")}:00:00Z`, state }));
+}
+
+function row(over: Partial<ServiceRow> = {}): ServiceRow {
+  return {
+    check_id: 1,
+    node_id: 10,
+    node_name: "nas-01",
+    node_ip: "10.0.0.5",
+    node_type: "nas",
+    canvas_id: 2,
+    canvas_name: "Rack",
+    zone_id: null,
+    zone_name: null,
+    kind: "tcp",
+    target: "10.0.0.5",
+    port: 443,
+    enabled: true,
+    interval_s: 60,
+    state: "up",
+    last_change_at: null,
+    last_at: new Date(Date.now() - 120_000).toISOString(),
+    last_latency_ms: 3.46,
+    last_detail: "",
+    uptime: { h24: win(100), d7: win(99.2, 100, 5 * 86_400), d30: win(null, 0, 0) },
+    history: history(22, 1, 1),
+    ...over,
+  };
+}
+
+const down = row({ check_id: 2, node_name: "web-02", state: "down", kind: "http", target: "http://web-02", port: null });
+const up = row();
+
+type Handler = (url: string, init?: RequestInit) => unknown;
+function stubApi(services: Handler) {
+  const f = vi.fn((url: string, init?: RequestInit) => {
+    const body = url.startsWith("/api/services")
+      ? services(url, init)
+      : url === "/api/canvases"
+        ? [{ id: 2, name: "Rack" }]
+        : {};
+    if (body instanceof Error) {
+      return Promise.resolve({ ok: false, status: 500, statusText: "", json: () => Promise.resolve({ detail: body.message }) });
+    }
+    return Promise.resolve({ ok: true, status: 200, statusText: "", json: () => Promise.resolve(body) });
+  });
+  vi.stubGlobal("fetch", f);
+  return f;
+}
+const serviceCalls = (f: ReturnType<typeof stubApi>) =>
+  f.mock.calls.map((c) => c[0] as string).filter((u) => u.startsWith("/api/services"));
+
+function Where() {
+  const l = useLocation();
+  return <output data-testid="where">{l.pathname + l.search}</output>;
+}
+
+function setup(entry = "/services") {
+  return render(
+    <MemoryRouter initialEntries={[entry]}>
+      <Services />
+      <Where />
+    </MemoryRouter>,
+  );
+}
+
+beforeEach(() => {
+  vi.stubGlobal("EventSource", FakeEventSource);
+});
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
+
+describe("Services", () => {
+  it("renders a row per check with status text, uptime, links and the strip", async () => {
+    stubApi(() => [down, up]);
+    setup();
+    await screen.findByText("web-02");
+    const rows = screen.getAllByRole("row");
+    expect(rows).toHaveLength(3);
+    const first = within(rows[1]);
+    expect(first.getByText("Down")).toBeTruthy();
+    expect(first.getByRole("link", { name: "web-02" }).getAttribute("href")).toBe("/canvas/2");
+    const second = within(rows[2]);
+    expect(second.getByText("Up")).toBeTruthy();
+    expect(second.getByText("99.2%")).toBeTruthy();
+    expect(second.getByText("100.0%")).toBeTruthy();
+    expect(second.getByText("n/a")).toBeTruthy();
+    expect(second.getByText("3.5 ms")).toBeTruthy();
+    expect(second.getByText("2m ago")).toBeTruthy();
+    expect(second.getByText("5d of data")).toBeTruthy();
+    expect(second.getByRole("img").getAttribute("aria-label")).toBe("Last 24 h: 22 up, 1 down, 1 no data");
+    expect(screen.getByText("2 checks")).toBeTruthy();
+  });
+
+  it("shows skeleton rows while loading", () => {
+    vi.stubGlobal("fetch", vi.fn().mockReturnValue(new Promise(() => {})));
+    const { container } = setup();
+    expect(screen.getByText("Loading services")).toBeTruthy();
+    expect(container.querySelectorAll(".svc-row--skeleton")).toHaveLength(6);
+  });
+
+  it("shows the no-checks state with a link to the canvases", async () => {
+    stubApi(() => []);
+    setup();
+    expect(await screen.findByText("No services yet")).toBeTruthy();
+    expect(screen.getByText(/added from a device on the Map/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Open canvases" }));
+    expect(screen.getByTestId("where").textContent).toBe("/canvas");
+  });
+
+  it("shows no-match with Clear filters, which resets the URL", async () => {
+    stubApi(() => []);
+    setup("/services?q=zzz&kind=tcp");
+    expect(await screen.findByText("No services match")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Clear filters" }));
+    expect(screen.getByTestId("where").textContent).toBe("/services");
+    expect((screen.getByRole("searchbox") as HTMLInputElement).value).toBe("");
+    expect(await screen.findByText("No services yet")).toBeTruthy();
+  });
+
+  it("shows the error with Retry", async () => {
+    let fail = true;
+    stubApi(() => (fail ? new Error("Database offline") : [up]));
+    setup();
+    expect((await screen.findByRole("alert")).textContent).toContain("Database offline");
+    fail = false;
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect(await screen.findByText("nas-01")).toBeTruthy();
+  });
+
+  it("shows Everything is up when only-down is empty", async () => {
+    stubApi(() => []);
+    setup("/services?down=1");
+    expect(await screen.findByText("Everything is up")).toBeTruthy();
+  });
+
+  it("lets the URL drive the filters and the request", async () => {
+    const f = stubApi(() => [up]);
+    setup("/services?q=nas&canvas=2&kind=tcp&down=1");
+    await screen.findByText("nas-01");
+    expect(serviceCalls(f)[0]).toBe("/api/services?canvas_id=2&state=down&kind=tcp&q=nas");
+    expect((screen.getByRole("searchbox") as HTMLInputElement).value).toBe("nas");
+    expect(screen.getByRole("button", { name: "Only down" }).getAttribute("aria-pressed")).toBe("true");
+    expect((screen.getByRole("combobox", { name: "Kind" }) as HTMLSelectElement).value).toBe("tcp");
+    await waitFor(() => expect((screen.getByRole("combobox", { name: "Canvas" }) as HTMLSelectElement).value).toBe("2"));
+  });
+
+  it("Only down updates the URL and refetches; selects write their params", async () => {
+    const f = stubApi(() => [up]);
+    setup();
+    await screen.findByText("nas-01");
+    fireEvent.click(screen.getByRole("button", { name: "Only down" }));
+    expect(screen.getByTestId("where").textContent).toBe("/services?down=1");
+    await waitFor(() => expect(serviceCalls(f).at(-1)).toBe("/api/services?state=down"));
+    fireEvent.change(screen.getByRole("combobox", { name: "Kind" }), { target: { value: "http" } });
+    expect(screen.getByTestId("where").textContent).toBe("/services?down=1&kind=http");
+    fireEvent.click(screen.getByRole("button", { name: "Only down" }));
+    expect(screen.getByTestId("where").textContent).toBe("/services?kind=http");
+  });
+
+  it("debounces the search into the URL and the request", async () => {
+    const f = stubApi(() => [up]);
+    setup();
+    await screen.findByText("nas-01");
+    vi.useFakeTimers();
+    const input = screen.getByRole("searchbox");
+    fireEvent.change(input, { target: { value: "n" } });
+    fireEvent.change(input, { target: { value: "nas" } });
+    act(() => vi.advanceTimersByTime(200));
+    expect(screen.getByTestId("where").textContent).toBe("/services");
+    act(() => vi.advanceTimersByTime(60));
+    expect(screen.getByTestId("where").textContent).toBe("/services?q=nas");
+    vi.useRealTimers();
+    await waitFor(() => expect(serviceCalls(f).at(-1)).toBe("/api/services?q=nas"));
+  });
+
+  it("focuses the search with /", async () => {
+    stubApi(() => [up]);
+    setup();
+    await screen.findByText("nas-01");
+    fireEvent.keyDown(document.body, { key: "/" });
+    expect(document.activeElement).toBe(screen.getByRole("searchbox"));
+  });
+
+  it("Run now posts the check and refetches", async () => {
+    const f = stubApi(() => [up]);
+    setup();
+    await screen.findByText("nas-01");
+    fireEvent.click(screen.getByRole("button", { name: "Run check now for nas-01 tcp" }));
+    await waitFor(() => {
+      const post = f.mock.calls.find((c) => c[0] === "/api/checks/1/run");
+      expect((post?.[1] as RequestInit | undefined)?.method).toBe("POST");
+    });
+    await waitFor(() => expect(serviceCalls(f).length).toBeGreaterThanOrEqual(2));
+  });
+
+  it("refetches after a check_state event, debounced", async () => {
+    const f = stubApi(() => [up]);
+    setup();
+    await screen.findByText("nas-01");
+    const before = serviceCalls(f).length;
+    const es = FakeEventSource.last!;
+    expect(es.url).toBe("/api/events");
+    vi.useFakeTimers();
+    act(() => {
+      es.emit("check_state", { check_id: 1 });
+      es.emit("check_state", { check_id: 1 });
+    });
+    act(() => vi.advanceTimersByTime(400));
+    expect(serviceCalls(f).length).toBe(before);
+    act(() => vi.advanceTimersByTime(150));
+    expect(serviceCalls(f).length).toBe(before + 1);
+    vi.useRealTimers();
+  });
+
+  it("has no basic accessibility violations", async () => {
+    stubApi(() => [down, up]);
+    const { container } = setup();
+    await screen.findByText("web-02");
+    await expectNoA11yViolations(container);
+  });
+});
+
+describe("helpers", () => {
+  it("formats percentages and never rounds downtime up to 100", () => {
+    expect(formatPct(win(null))).toBe("n/a");
+    expect(formatPct(win(99.123))).toBe("99.1%");
+    expect(formatPct(win(99.98))).toBe("99.9%");
+    expect(formatPct(win(100))).toBe("100.0%");
+  });
+
+  it("hints when retention covers less than the window", () => {
+    const short = row({ uptime: { h24: win(1, 1, 86_400), d7: win(1, 1, 7 * 86_400), d30: win(1, 1, 14 * 86_400) } });
+    expect(coverageHint(short)).toBe("14d of data");
+    expect(coverageHint(row({ uptime: { h24: win(1, 1, 86_400), d7: win(1, 1, 7 * 86_400), d30: win(1, 1, 30 * 86_400 - 30) } }))).toBeNull();
+  });
+
+  it("summarises the history", () => {
+    expect(historySummary(history(1, 2, 3))).toBe("Last 24 h: 1 up, 2 down, 3 no data");
+  });
+});

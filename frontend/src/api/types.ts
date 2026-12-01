@@ -796,3 +796,47 @@ export interface CableTrace {
   cable_ids: number[];
   complete: boolean;
 }
+
+export interface UptimeWindow {
+  pct: number | null;
+  samples: number;
+  coverage_s: number;
+}
+
+export type HistoryState = "up" | "down" | "none";
+
+export interface HistoryBucket {
+  start: string;
+  state: HistoryState;
+}
+
+export interface ServiceRow {
+  check_id: number;
+  node_id: number;
+  node_name: string;
+  node_ip: string | null;
+  node_type: NodeType;
+  canvas_id: number;
+  canvas_name: string;
+  zone_id: number | null;
+  zone_name: string | null;
+  kind: CheckKind;
+  target: string;
+  port: number | null;
+  enabled: boolean;
+  interval_s: number;
+  state: CheckState;
+  last_change_at: string | null;
+  last_at: string | null;
+  last_latency_ms: number | null;
+  last_detail: string;
+  uptime: { h24: UptimeWindow; d7: UptimeWindow; d30: UptimeWindow };
+  history: HistoryBucket[];
+}
+
+export interface ServiceParams {
+  canvas_id?: number;
+  state?: CheckState;
+  kind?: CheckKind;
+  q?: string;
+}

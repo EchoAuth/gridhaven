@@ -44,11 +44,11 @@ afterEach(() => {
 });
 
 describe("AppShell", () => {
-  it("has five nav links with the active one marked", async () => {
+  it("has seven nav links with the active one marked", async () => {
     await mount("/docs");
     const nav = screen.getByRole("navigation", { name: "Primary" });
     const links = nav.querySelectorAll("a");
-    expect(links.length).toBe(6);
+    expect(links.length).toBe(7);
     const active = nav.querySelector('[aria-current="page"]');
     expect(active?.textContent).toBe("Docs");
     expect(await screen.findByText("v1.2.3")).toBeTruthy();
@@ -164,5 +164,16 @@ describe("AppShell", () => {
     fireEvent.keyDown(document.body, { key: "k", ctrlKey: true });
     fireEvent.click(await screen.findByRole("option", { name: /Settings: Appearance/ }));
     expect(router.state.location.pathname).toBe("/settings");
+  });
+
+  it("offers Services commands in the palette", async () => {
+    const { router } = await mount("/docs");
+    fireEvent.keyDown(document.body, { key: "k", ctrlKey: true });
+    fireEvent.click(await screen.findByRole("option", { name: /Go to Services/ }));
+    expect(router.state.location.pathname).toBe("/services");
+    fireEvent.keyDown(document.body, { key: "k", ctrlKey: true });
+    fireEvent.click(await screen.findByRole("option", { name: /Services: only down/ }));
+    expect(router.state.location.pathname).toBe("/services");
+    expect(router.state.location.search).toBe("?down=1");
   });
 });

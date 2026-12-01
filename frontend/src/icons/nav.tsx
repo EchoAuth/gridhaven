@@ -185,3 +185,18 @@ export const DistributeVIcon = (p: SVGProps<SVGSVGElement>) => (
     <rect x="4.5" y="6.5" width="7" height="3" rx="0.5" />
   </Icon16>
 );
+
+export const ServicesIcon = (p: SVGProps<SVGSVGElement>) => (
+  <Icon {...p}>
+    <circle cx="4.5" cy="5" r="1.25" />
+    <circle cx="4.5" cy="10" r="1.25" />
+    <circle cx="4.5" cy="15" r="1.25" />
+    <path d="M8.5 5h8M8.5 10h8M8.5 15h5" />
+  </Icon>
+);
+
+export const PlayIcon = (p: SVGProps<SVGSVGElement>) => (
+  <Icon {...p}>
+    <path d="M7 4.5v11l8.5-5.5z" />
+  </Icon>
+);

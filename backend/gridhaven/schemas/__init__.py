@@ -48,8 +48,18 @@ from gridhaven.schemas.port import (
     ResolveResult,
     UnresolvedNeighbour,
 )
+from gridhaven.schemas.services import (
+    HistoryBucket,
+    ServiceRow,
+    ServiceUptime,
+    UptimeWindow,
+)
 
 __all__ = [
+    "HistoryBucket",
+    "ServiceRow",
+    "ServiceUptime",
+    "UptimeWindow",
     "BondCreate",
     "BondRead",
     "BondUpdate",

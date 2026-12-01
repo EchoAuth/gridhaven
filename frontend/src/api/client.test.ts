@@ -370,3 +370,21 @@ describe("ports", () => {
     });
   });
 });
+
+describe("api.services.list", () => {
+  it("requests /services with no query by default", async () => {
+    const f = respond(200, []);
+    vi.stubGlobal("fetch", f);
+    await api.services.list();
+    expect(f.mock.calls[0][0]).toBe("/api/services");
+  });
+
+  it("builds the query string from the filters and skips blanks", async () => {
+    const f = respond(200, []);
+    vi.stubGlobal("fetch", f);
+    await api.services.list({ canvas_id: 3, state: "down", kind: "tcp", q: " web 1 " });
+    expect(f.mock.calls[0][0]).toBe("/api/services?canvas_id=3&state=down&kind=tcp&q=web+1");
+    await api.services.list({ q: "   " });
+    expect(f.mock.calls[1][0]).toBe("/api/services");
+  });
+});

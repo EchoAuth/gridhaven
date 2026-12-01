@@ -24,6 +24,7 @@ from gridhaven.api import (
     nodes,
     pages,
     ports,
+    services,
     settings_ui,
     share,
     snmp,
@@ -46,6 +47,7 @@ OPENAPI_TAGS = [
     {"name": "nodes", "description": "Devices, guests and services placed on a canvas."},
     {"name": "links", "description": "Connections between two nodes of a canvas."},
     {"name": "checks", "description": "Status checks, run-now and result history."},
+    {"name": "services", "description": "Every check across all canvases with uptime and history."},
     {"name": "discovery", "description": "Network scans and the review queue of found hosts."},
     {"name": "imports", "description": "Bulk import of devices and links from JSON or CSV."},
     {"name": "models", "description": "Device model catalog: built-in and custom front panels."},
@@ -115,6 +117,7 @@ def create_app() -> FastAPI:
     protected.include_router(links.router)
     protected.include_router(models_catalog.router)
     protected.include_router(checks.router)
+    protected.include_router(services.router)
     protected.include_router(discovery.router)
     protected.include_router(imports.router)
     protected.include_router(pages.router)
