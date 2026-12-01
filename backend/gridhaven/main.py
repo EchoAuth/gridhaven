@@ -9,6 +9,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
 
 from gridhaven.api import (
+    alerts,
     auth,
     bonds,
     cables,
@@ -49,6 +50,7 @@ OPENAPI_TAGS = [
     {"name": "links", "description": "Connections between two nodes of a canvas."},
     {"name": "checks", "description": "Status checks, run-now and result history."},
     {"name": "services", "description": "Every check across all canvases with uptime and history."},
+    {"name": "alerts", "description": "Per-service alerts, notification targets and the outbox."},
     {"name": "discovery", "description": "Network scans and the review queue of found hosts."},
     {"name": "imports", "description": "Bulk import of devices and links from JSON or CSV."},
     {"name": "models", "description": "Device model catalog: built-in and custom front panels."},
@@ -81,7 +83,7 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
             await asyncio.gather(task, return_exceptions=True)
 
 
-SECRET_FIELDS = {"community", "v3_auth_key", "v3_priv_key"}
+SECRET_FIELDS = {"community", "v3_auth_key", "v3_priv_key", "secret"}
 
 
 async def validation_handler(_request: Request, exc: RequestValidationError) -> JSONResponse:
@@ -119,6 +121,7 @@ def create_app() -> FastAPI:
     protected.include_router(models_catalog.router)
     protected.include_router(checks.router)
     protected.include_router(services.router)
+    protected.include_router(alerts.router)
     protected.include_router(health_items.router)
     protected.include_router(discovery.router)
     protected.include_router(imports.router)

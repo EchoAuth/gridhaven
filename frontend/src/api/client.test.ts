@@ -430,3 +430,40 @@ describe("api.health", () => {
     expect(JSON.parse(f.mock.calls[3][1]?.body as string).source).toBe("agent");
   });
 });
+
+describe("api.alerts", () => {
+  it("lists alerts with optional filters and reads summary and detail", async () => {
+    const f = respond(200, []);
+    vi.stubGlobal("fetch", f);
+    await api.alerts.list();
+    await api.alerts.list({ state: "all", limit: 20 });
+    await api.alerts.summary();
+    await api.alerts.get(4);
+    expect(f.mock.calls.map((c) => c[0])).toEqual([
+      "/api/alerts",
+      "/api/alerts?state=all&limit=20",
+      "/api/alerts/summary",
+      "/api/alerts/4",
+    ]);
+  });
+
+  it("manages targets and sends a test", async () => {
+    const f = respond(200, {});
+    vi.stubGlobal("fetch", f);
+    await api.alerts.targets.list();
+    await api.alerts.targets.create({ name: "ops", kind: "webhook", secret: { url: "https://x.example/h" } });
+    await api.alerts.targets.update(2, { enabled: false });
+    await api.alerts.targets.test(2);
+    await api.alerts.targets.remove(2);
+    const calls = f.mock.calls.map((c) => [c[0], c[1]?.method]);
+    expect(calls).toEqual([
+      ["/api/alert-targets", "GET"],
+      ["/api/alert-targets", "POST"],
+      ["/api/alert-targets/2", "PATCH"],
+      ["/api/alert-targets/2/test", "POST"],
+      ["/api/alert-targets/2", "DELETE"],
+    ]);
+    expect(JSON.parse(f.mock.calls[1][1]?.body as string).secret.url).toBe("https://x.example/h");
+    expect(JSON.parse(f.mock.calls[2][1]?.body as string)).toEqual({ enabled: false });
+  });
+});

@@ -8,6 +8,8 @@ from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
 from gridhaven import events_log
+from gridhaven.alerts import engine as alert_engine
+from gridhaven.alerts.dispatch import dispatch_due
 from gridhaven.checks import events
 from gridhaven.checks.probes import ProbeResult, run_probe
 from gridhaven.config import Settings
@@ -72,6 +74,11 @@ def _record(session: Session, check: Check, probe: ProbeResult, now: datetime) -
         )
     if kind is not None:
         events_log.notify(check.node.canvas_id)
+    try:
+        alert_engine.on_result(session, check, probe.state, now)
+    except Exception:
+        session.rollback()
+        log.exception("alert evaluation failed")
     if probe.cert:
         try:
             upsert_cert(session, check.node_id, probe.cert_name, probe.cert, now)
@@ -145,6 +152,15 @@ async def scheduler_loop(settings: Settings) -> None:
 
     last_purge: datetime | None = None
     snmp_task: asyncio.Task[None] | None = None
+    alert_task: asyncio.Task[None] | None = None
+
+    async def send_alerts(at: datetime) -> None:
+        try:
+            await dispatch_due(factory, at, settings)
+        except asyncio.CancelledError:
+            raise
+        except Exception:
+            log.exception("alert dispatch failed")
 
     async def poll_snmp(at: datetime) -> None:
         try:
@@ -162,6 +178,8 @@ async def scheduler_loop(settings: Settings) -> None:
                 # SNMP walks are slow: run them beside the checks, one pass at a time.
                 if settings.snmp_enabled and (snmp_task is None or snmp_task.done()):
                     snmp_task = asyncio.create_task(poll_snmp(now))
+                if alert_task is None or alert_task.done():
+                    alert_task = asyncio.create_task(send_alerts(now))
                 if last_purge is None or (now - last_purge).total_seconds() >= PURGE_EVERY_S:
                     with factory() as session:
                         purge_old(
@@ -177,6 +195,8 @@ async def scheduler_loop(settings: Settings) -> None:
                 log.exception("check scheduler iteration failed")
             await asyncio.sleep(settings.check_tick_s)
     finally:
-        if snmp_task is not None and not snmp_task.done():
-            snmp_task.cancel()
-            await asyncio.gather(snmp_task, return_exceptions=True)
+        pending = [t for t in (snmp_task, alert_task) if t is not None and not t.done()]
+        for t in pending:
+            t.cancel()
+        if pending:
+            await asyncio.gather(*pending, return_exceptions=True)

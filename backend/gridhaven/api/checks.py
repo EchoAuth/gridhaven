@@ -7,7 +7,7 @@ from sqlalchemy import func, select
 
 from gridhaven.api.deps import SessionDep, get_or_404, unprocessable
 from gridhaven.checks.scheduler import run_check
-from gridhaven.models import Canvas, Check, CheckResult, CheckState, Node
+from gridhaven.models import AlertTarget, Canvas, Check, CheckResult, CheckState, Node
 from gridhaven.schemas import (
     CheckCreate,
     CheckRead,
@@ -21,6 +21,15 @@ router = APIRouter(tags=["checks"])
 _FIELDS = tuple(CheckCreate.model_fields)
 
 
+def _check_targets(session: SessionDep, ids: list[int] | None) -> None:
+    if not ids:
+        return
+    found = set(session.scalars(select(AlertTarget.id).where(AlertTarget.id.in_(ids))))
+    missing = sorted(set(ids) - found)
+    if missing:
+        raise unprocessable(f"unknown alert target ids: {missing}")
+
+
 @router.get("/nodes/{node_id}/checks", response_model=list[CheckRead])
 def list_checks(node_id: int, session: SessionDep) -> list[Check]:
     get_or_404(session, Node, node_id)
@@ -30,6 +39,7 @@ def list_checks(node_id: int, session: SessionDep) -> list[Check]:
 @router.post("/nodes/{node_id}/checks", response_model=CheckRead, status_code=201)
 def create_check(node_id: int, body: CheckCreate, session: SessionDep) -> Check:
     get_or_404(session, Node, node_id)
+    _check_targets(session, body.alert_target_ids)
     check = Check(node_id=node_id, **body.model_dump())
     session.add(check)
     session.commit()
@@ -50,6 +60,7 @@ def update_check(check_id: int, body: CheckUpdate, session: SessionDep) -> Check
         CheckCreate.model_validate(merged)
     except ValidationError as exc:
         raise unprocessable("; ".join(e["msg"] for e in exc.errors())) from exc
+    _check_targets(session, data.get("alert_target_ids"))
     for key, value in data.items():
         setattr(check, key, value)
     session.commit()

@@ -1,7 +1,7 @@
 import enum
 from datetime import datetime
 
-from sqlalchemy import CheckConstraint, DateTime, Enum, ForeignKey, Index, String
+from sqlalchemy import JSON, CheckConstraint, DateTime, Enum, ForeignKey, Index, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from gridhaven.db import Base, TimestampMixin, utcnow
@@ -41,6 +41,14 @@ class Check(TimestampMixin, Base):
         default=CheckState.unknown,
     )
     last_change_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), default=None)
+    alert_enabled: Mapped[bool] = mapped_column(default=False)
+    alert_threshold: Mapped[int] = mapped_column(default=3)
+    alert_recovery: Mapped[bool] = mapped_column(default=True)
+    alert_cooldown_s: Mapped[int] = mapped_column(default=900)
+    alert_quiet_start: Mapped[str | None] = mapped_column(String(5), default=None)
+    alert_quiet_end: Mapped[str | None] = mapped_column(String(5), default=None)
+    alert_target_ids: Mapped[list[int] | None] = mapped_column(JSON, default=None)
+    fail_count: Mapped[int] = mapped_column(default=0)
 
     node: Mapped[Node] = relationship(back_populates="checks")
 

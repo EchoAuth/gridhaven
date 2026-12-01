@@ -48,6 +48,7 @@ function row(over: Partial<ServiceRow> = {}): ServiceRow {
     target: "10.0.0.5",
     port: 443,
     enabled: true,
+    alert_enabled: false,
     interval_s: 60,
     state: "up",
     last_change_at: null,

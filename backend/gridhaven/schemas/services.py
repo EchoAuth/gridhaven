@@ -44,6 +44,7 @@ class ServiceRow(BaseModel):
     target: str
     port: int | None
     enabled: bool
+    alert_enabled: bool
     interval_s: int
     state: CheckState
     last_change_at: datetime | None

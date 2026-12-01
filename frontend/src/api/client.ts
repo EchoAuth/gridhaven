@@ -10,6 +10,14 @@ import type {
   CheckResult,
   CheckUpdate,
   ServiceParams,
+  AlertDetail,
+  AlertParams,
+  AlertRow,
+  AlertSummary,
+  AlertTarget,
+  AlertTargetCreate,
+  AlertTargetTest,
+  AlertTargetUpdate,
   HealthDeviceGroup,
   HealthIngestBody,
   HealthIngestResult,
@@ -357,6 +365,25 @@ export const api = {
       if (params.q?.trim()) qs.set("q", params.q.trim());
       const s = qs.toString();
       return request<ServiceRow[]>("GET", s ? `/services?${s}` : "/services");
+    },
+  },
+  alerts: {
+    list: (params: AlertParams = {}) => {
+      const qs = new URLSearchParams();
+      if (params.state) qs.set("state", params.state);
+      if (params.limit !== undefined) qs.set("limit", String(params.limit));
+      const s = qs.toString();
+      return request<AlertRow[]>("GET", s ? `/alerts?${s}` : "/alerts");
+    },
+    get: (id: number) => request<AlertDetail>("GET", `/alerts/${id}`),
+    summary: () => request<AlertSummary>("GET", "/alerts/summary"),
+    targets: {
+      list: () => request<AlertTarget[]>("GET", "/alert-targets"),
+      create: (b: AlertTargetCreate) => request<AlertTarget>("POST", "/alert-targets", b),
+      update: (id: number, b: AlertTargetUpdate) =>
+        request<AlertTarget>("PATCH", `/alert-targets/${id}`, b),
+      remove: (id: number) => request<void>("DELETE", `/alert-targets/${id}`),
+      test: (id: number) => request<AlertTargetTest>("POST", `/alert-targets/${id}/test`),
     },
   },
   health: {

@@ -88,6 +88,7 @@ Errors are JSON with a `detail` field: `{"detail": "..."}`.
 - `GET /api/checks/{check_id}` - read one check.
 - `PATCH /api/checks/{check_id}` - update a check.
 - `DELETE /api/checks/{check_id}` - delete a check.
+- Alerts are opt-in per check: `alert_enabled` (default false), `alert_threshold` (consecutive failures, 1 to 20, default 3), `alert_recovery` (default true), `alert_cooldown_s` (0 to 86400, default 900), `alert_quiet_start` and `alert_quiet_end` (`HH:MM`, both or neither) and `alert_target_ids` (null means every enabled target). 422 for an unknown target id.
 - `POST /api/checks/{check_id}/run` - run a check now and return the result.
 - `GET /api/checks/{check_id}/results` - list recent results.
 - `GET /api/services` - every check across all canvases, one row each: node, canvas, zone, last result, uptime (`h24`, `d7`, `d30` as `{pct, samples, coverage_s}`, unknown results excluded) and 24 hourly history buckets. Filters `canvas_id`, `state`, `kind`, `q` (substring of node name, IP or target); down rows first.
@@ -120,6 +121,19 @@ Each item has `id`, `node_id`, `kind` (`cert`, `pool`, `psu`, `sensor`, `disk`, 
 - `POST /api/nodes/{node_id}/health/observations` - plugin hook: `{source, items: [{kind, name, data, observed_at?}]}` upserts by node, kind, name and source and returns `{created, updated}`. `source` must not be `manual` and at most 500 items are accepted; 422 otherwise.
 
 HTTPS checks also record the server certificate (expiry, issuer, subject) at most once every 6 hours as a `cert` item with source `check`, named `host:port`, on the check's device.
+
+### alerts
+
+Alerts need a signed-in user or API token; a share key gets 403. A check with `alert_enabled` false never creates alerts or messages. Messages wait in an outbox, are held through the check's quiet hours, and are retried with backoff.
+
+- `GET /api/alert-targets` - list targets: `id`, `name`, `kind` (`log` or `webhook`), `enabled`, `config`, `secret_set`, `created_at`. The secret and webhook URL are never returned.
+- `POST /api/alert-targets` - create from `{name, kind, enabled?, config?, secret?: {url}}`; returns 201. A webhook needs an http or https `secret.url`, else 422; 409 for a duplicate name.
+- `PATCH /api/alert-targets/{target_id}` - update; an omitted `secret` keeps the stored one.
+- `DELETE /api/alert-targets/{target_id}` - 204.
+- `POST /api/alert-targets/{target_id}/test` - send a test message now; returns `{status: sent|failed, detail}`.
+- `GET /api/alerts` - alerts, roots first. Filters `state=open|resolved|all` (default `open`) and `limit` (default 100). Folded alerts carry their root in `root_alert_id`.
+- `GET /api/alerts/summary` - `{services_with_alerts, services_total, open, targets_enabled, master_enabled}`.
+- `GET /api/alerts/{alert_id}` - one alert with its `children` and `messages`.
 
 ### discovery
 

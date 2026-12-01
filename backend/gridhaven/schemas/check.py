@@ -1,3 +1,4 @@
+import re
 from datetime import UTC, datetime
 from typing import ClassVar
 
@@ -30,6 +31,15 @@ def validate_rules(
         raise ValueError("expect_status and keyword are only allowed for http checks")
 
 
+_HHMM = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")
+
+
+def _hhmm(value: str | None) -> str | None:
+    if value is not None and not _HHMM.match(value):
+        raise ValueError("quiet hours must be HH:MM")
+    return value
+
+
 class CheckCreate(_Base):
     kind: CheckKind
     target: str = Field(min_length=1, max_length=255)
@@ -39,9 +49,23 @@ class CheckCreate(_Base):
     interval_s: int = Field(default=60, ge=10, le=86400)
     timeout_s: int = Field(default=5, ge=1, le=60)
     enabled: bool = True
+    alert_enabled: bool = False
+    alert_threshold: int = Field(default=3, ge=1, le=20)
+    alert_recovery: bool = True
+    alert_cooldown_s: int = Field(default=900, ge=0, le=86400)
+    alert_quiet_start: str | None = None
+    alert_quiet_end: str | None = None
+    alert_target_ids: list[int] | None = None
+
+    @field_validator("alert_quiet_start", "alert_quiet_end")
+    @classmethod
+    def _quiet_format(cls, value: str | None) -> str | None:
+        return _hhmm(value)
 
     @model_validator(mode="after")
     def _rules(self) -> "CheckCreate":
+        if (self.alert_quiet_start is None) != (self.alert_quiet_end is None):
+            raise ValueError("alert_quiet_start and alert_quiet_end must be set together")
         validate_rules(
             self.kind,
             self.target,
@@ -55,7 +79,16 @@ class CheckCreate(_Base):
 
 
 class CheckUpdate(_Update):
-    NULLABLE: ClassVar[frozenset[str]] = frozenset({"port", "expect_status", "keyword"})
+    NULLABLE: ClassVar[frozenset[str]] = frozenset(
+        {
+            "port",
+            "expect_status",
+            "keyword",
+            "alert_quiet_start",
+            "alert_quiet_end",
+            "alert_target_ids",
+        }
+    )
 
     kind: CheckKind | None = None
     target: str | None = Field(default=None, min_length=1, max_length=255)
@@ -65,6 +98,18 @@ class CheckUpdate(_Update):
     interval_s: int | None = Field(default=None, ge=10, le=86400)
     timeout_s: int | None = Field(default=None, ge=1, le=60)
     enabled: bool | None = None
+    alert_enabled: bool | None = None
+    alert_threshold: int | None = Field(default=None, ge=1, le=20)
+    alert_recovery: bool | None = None
+    alert_cooldown_s: int | None = Field(default=None, ge=0, le=86400)
+    alert_quiet_start: str | None = None
+    alert_quiet_end: str | None = None
+    alert_target_ids: list[int] | None = None
+
+    @field_validator("alert_quiet_start", "alert_quiet_end")
+    @classmethod
+    def _quiet_format(cls, value: str | None) -> str | None:
+        return _hhmm(value)
 
 
 class CheckRead(_Read):
@@ -78,6 +123,14 @@ class CheckRead(_Read):
     interval_s: int
     timeout_s: int
     enabled: bool
+    alert_enabled: bool
+    alert_threshold: int
+    alert_recovery: bool
+    alert_cooldown_s: int
+    alert_quiet_start: str | None
+    alert_quiet_end: str | None
+    alert_target_ids: list[int] | None
+    fail_count: int
     last_state: CheckState
     last_change_at: datetime | None
     created_at: datetime

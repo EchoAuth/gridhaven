@@ -25,6 +25,10 @@ class Settings(BaseSettings):
     snmp_enabled: bool = True
     scan_max_hosts: int = 1024
     scan_prefer_nmap: bool = True
+    alerts_enabled: bool = True
+    alert_fold_grace_s: int = 30
+    alert_max_attempts: int = 6
+    timezone: str = "UTC"
     session_days: int = 14
     cookie_secure: bool = False
 

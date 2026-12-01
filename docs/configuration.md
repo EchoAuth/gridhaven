@@ -21,6 +21,10 @@ Gridhaven reads its settings from environment variables. Defaults suit a trial r
 | `GRIDHAVEN_CHECK_RETENTION_DAYS` | `14` | Days of check results to keep. |
 | `GRIDHAVEN_OBSERVATION_TTL_HOURS` | `24` | Hours before LLDP, CDP, MAC, ARP and SNMP port observations expire. Manual entries never do. |
 | `GRIDHAVEN_SNMP_ENABLED` | `true` | Poll devices that have SNMP configured, read-only. Runs inside the scheduler, so it also needs `GRIDHAVEN_CHECKS_ENABLED`. Set `false` to stop background polling; the manual test and poll calls still work. |
+| `GRIDHAVEN_ALERTS_ENABLED` | `true` | Master switch for sending alert messages. Alerts are still recorded when off; pending messages wait. Runs inside the scheduler, so it also needs `GRIDHAVEN_CHECKS_ENABLED`. |
+| `GRIDHAVEN_ALERT_FOLD_GRACE_S` | `30` | Seconds a new alert waits before its first message, so dependent services can fold under a root cause. |
+| `GRIDHAVEN_ALERT_MAX_ATTEMPTS` | `6` | Send attempts per message before it is marked failed. Retries back off from 30 seconds, doubling each time. |
+| `GRIDHAVEN_TIMEZONE` | `UTC` | IANA timezone that per-check quiet hours are read in, for example `Europe/Berlin`. |
 | `GRIDHAVEN_CHECK_TICK_S` | `1.0` | Seconds between scheduler passes over due checks. |
 | `GRIDHAVEN_SCAN_MAX_HOSTS` | `1024` | Largest number of addresses a single network scan may cover. |
 | `GRIDHAVEN_SCAN_PREFER_NMAP` | `true` | Use nmap for scans when it is installed. |

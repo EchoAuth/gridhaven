@@ -205,6 +205,14 @@ export interface Check {
   interval_s: number;
   timeout_s: number;
   enabled: boolean;
+  alert_enabled: boolean;
+  alert_threshold: number;
+  alert_recovery: boolean;
+  alert_cooldown_s: number;
+  alert_quiet_start: string | null;
+  alert_quiet_end: string | null;
+  alert_target_ids: number[] | null;
+  fail_count: number;
   last_state: CheckState;
   last_change_at: string | null;
   created_at: string;
@@ -220,6 +228,13 @@ export interface CheckCreate {
   interval_s?: number;
   timeout_s?: number;
   enabled?: boolean;
+  alert_enabled?: boolean;
+  alert_threshold?: number;
+  alert_recovery?: boolean;
+  alert_cooldown_s?: number;
+  alert_quiet_start?: string | null;
+  alert_quiet_end?: string | null;
+  alert_target_ids?: number[] | null;
 }
 export type CheckUpdate = Partial<CheckCreate>;
 
@@ -824,6 +839,7 @@ export interface ServiceRow {
   target: string;
   port: number | null;
   enabled: boolean;
+  alert_enabled: boolean;
   interval_s: number;
   state: CheckState;
   last_change_at: string | null;
@@ -908,4 +924,84 @@ export interface HealthIngestBody {
 export interface HealthIngestResult {
   created: number;
   updated: number;
+}
+
+export type AlertTargetKind = "log" | "webhook";
+export type AlertState = "open" | "resolved";
+export type AlertMessageKind = "down" | "recovery" | "test";
+export type AlertMessageStatus = "pending" | "sent" | "failed" | "cancelled";
+
+export interface AlertTarget {
+  id: number;
+  name: string;
+  kind: AlertTargetKind;
+  enabled: boolean;
+  config: Record<string, unknown>;
+  secret_set: boolean;
+  created_at: string;
+}
+
+export interface AlertTargetCreate {
+  name: string;
+  kind: AlertTargetKind;
+  enabled?: boolean;
+  config?: Record<string, unknown>;
+  secret?: { url: string };
+}
+
+export interface AlertTargetUpdate {
+  name?: string;
+  enabled?: boolean;
+  config?: Record<string, unknown>;
+  /** Omit to keep the stored secret. */
+  secret?: { url: string };
+}
+
+export interface AlertTargetTest {
+  status: "sent" | "failed";
+  detail: string;
+}
+
+export interface AlertRow {
+  id: number;
+  check_id: number;
+  node_id: number;
+  node_label: string;
+  check_label: string;
+  state: AlertState;
+  opened_at: string;
+  resolved_at: string | null;
+  duration_s: number;
+  root_alert_id: number | null;
+  folded_count: number;
+  alert_count: number;
+  message_status: AlertMessageStatus | null;
+}
+
+export interface AlertMessage {
+  id: number;
+  target_name: string;
+  kind: AlertMessageKind;
+  status: AlertMessageStatus;
+  attempts: number;
+  last_error: string;
+  sent_at: string | null;
+}
+
+export interface AlertDetail extends AlertRow {
+  children: AlertRow[];
+  messages: AlertMessage[];
+}
+
+export interface AlertSummary {
+  services_with_alerts: number;
+  services_total: number;
+  open: number;
+  targets_enabled: number;
+  master_enabled: boolean;
+}
+
+export interface AlertParams {
+  state?: AlertState | "all";
+  limit?: number;
 }

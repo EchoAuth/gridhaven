@@ -233,6 +233,7 @@ def test_openapi_lists_tags_and_paths(client: TestClient) -> None:
     spec = client.get("/api/openapi.json").json()
     tags = {t["name"]: t["description"] for t in spec["tags"]}
     assert set(tags) == {
+        "alerts",
         "auth",
         "canvases",
         "zones",

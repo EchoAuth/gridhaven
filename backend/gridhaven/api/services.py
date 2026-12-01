@@ -154,6 +154,7 @@ def list_services(
                 target=check.target,
                 port=check.port,
                 enabled=check.enabled,
+                alert_enabled=check.alert_enabled,
                 interval_s=check.interval_s,
                 state=check.last_state,
                 last_change_at=check.last_change_at,
