@@ -8,7 +8,7 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
-import type { ReactFlowProps } from "@xyflow/react";
+import { NodeChangeset, type ReactFlowProps } from "@xyflow/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ActionsSlotContext } from "../app/TopbarActions";
@@ -615,7 +615,7 @@ describe("CanvasView auto layout", () => {
     expect(pos("n-6").y - pos("n-5").y).toBeGreaterThanOrEqual(72 + 80);
     const fetchMock = vi.mocked(fetch);
     expect(fetchMock.mock.calls.some(([, init]) => (init as RequestInit | undefined)?.method === "PUT")).toBe(false);
-    expect(screen.getByText("Layout applied.", { exact: false }).textContent).toContain("Undo");
+    expect(screen.queryByText("Layout applied.", { exact: false })).toBeNull();
   });
 
   it("passes nodesConnectable false in the read-only share view and true when editable", async () => {
@@ -652,34 +652,87 @@ describe("CanvasView auto layout", () => {
     expect(await screen.findByText("Unsaved changes")).toBeTruthy();
   });
 
-  it("restores previous positions with Undo and Ctrl+Z", async () => {
+  it("undoes the first-load layout with Undo and Ctrl+Z, and redoes it", async () => {
     setup(unsaved);
     await screen.findByText("Unsaved changes");
     const arranged = { ...pos("n-6") };
     expect(arranged).not.toEqual({ x: 0, y: 0 });
+    expect(screen.queryByText("Layout applied.", { exact: false })).toBeNull();
     fireEvent.keyDown(document.body, { key: "z", ctrlKey: true });
     await waitFor(() => expect(pos("n-6")).toEqual({ x: 0, y: 0 }));
-    expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
     expect(screen.queryByText("Unsaved changes")).toBeNull();
+    fireEvent.keyDown(document.body, { key: "z", ctrlKey: true, shiftKey: true });
+    await waitFor(() => expect(pos("n-6")).toEqual(arranged));
+    expect(screen.getByText("Unsaved changes")).toBeTruthy();
+    fireEvent.keyDown(document.body, { key: "z", ctrlKey: true });
+    await waitFor(() => expect(pos("n-6")).toEqual({ x: 0, y: 0 }));
+    fireEvent.keyDown(document.body, { key: "y", ctrlKey: true });
+    await waitFor(() => expect(pos("n-6")).toEqual(arranged));
   });
 
-  it("forgets the undo after 8 seconds", async () => {
-    setup(unsaved);
+  it("starts with both history buttons disabled on a saved canvas", async () => {
+    setup({ ...unsaved, layout_saved: true });
+    await screen.findByText("core-sw");
+    expect((screen.getByRole("button", { name: "Undo" }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole("button", { name: "Redo" }) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.keyDown(document.body, { key: "z", ctrlKey: true });
+    expect(pos("n-5")).toEqual({ x: 0, y: 0 });
+  });
+
+  it("undoes and redoes auto layout with the buttons", async () => {
+    setup({ ...unsaved, layout_saved: true });
+    await screen.findByText("core-sw");
+    fireEvent.click(screen.getByRole("button", { name: "Auto layout" }));
     await screen.findByText("Unsaved changes");
-    vi.useFakeTimers();
-    try {
-      fireEvent.click(screen.getByRole("button", { name: "Auto layout" }));
-      await act(async () => {
-        await vi.advanceTimersByTimeAsync(10);
-      });
-      expect(screen.getByRole("button", { name: "Undo" })).toBeTruthy();
-      await act(async () => {
-        await vi.advanceTimersByTimeAsync(8100);
-      });
-    } finally {
-      vi.useRealTimers();
-    }
+    const arranged = { ...pos("n-6") };
+    const undo = screen.getByRole("button", { name: "Undo" }) as HTMLButtonElement;
+    const redo = screen.getByRole("button", { name: "Redo" }) as HTMLButtonElement;
+    expect(undo.disabled).toBe(false);
+    expect(redo.disabled).toBe(true);
+    fireEvent.click(undo);
+    await waitFor(() => expect(pos("n-6")).toEqual({ x: 0, y: 0 }));
+    expect(undo.disabled).toBe(true);
+    expect(redo.disabled).toBe(false);
+    fireEvent.click(redo);
+    await waitFor(() => expect(pos("n-6")).toEqual(arranged));
+    expect(screen.getByText("Unsaved changes")).toBeTruthy();
+  });
+
+  it("does not undo from inside a field", async () => {
+    setup({ ...unsaved, layout_saved: true });
+    await screen.findByText("core-sw");
+    fireEvent.click(screen.getByRole("button", { name: "Auto layout" }));
+    await screen.findByText("Unsaved changes");
+    const arranged = { ...pos("n-6") };
+    fireEvent.keyDown(screen.getByRole("combobox", { name: "Search devices" }), { key: "z", ctrlKey: true });
+    expect(pos("n-6")).toEqual(arranged);
+    expect(screen.getByText("Unsaved changes")).toBeTruthy();
+  });
+
+  it("undoes and redoes a zone collapse", async () => {
+    const zone = {
+      id: 1, canvas_id: 1, name: "DMZ", kind: "zone" as const, vlan_id: null, color: "",
+      x: 0, y: 0, width: 400, height: 300, collapsed: false, ...stamp,
+    };
+    setup({ ...unsaved, layout_saved: true, zones: [zone] });
+    await screen.findByText("core-sw");
+    const collapsedZone = () => (flowProps!.nodes!.find((n) => n.id === "z-1")!.data as { collapsed: boolean }).collapsed;
+    act(() => flowProps!.onNodesChange!(new NodeChangeset([{ type: "select", id: "z-1", selected: true }]) as never));
+    fireEvent.keyDown(document.body, { key: "z" });
+    await waitFor(() => expect(collapsedZone()).toBe(true));
+    expect(screen.getByText("Unsaved changes")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+    await waitFor(() => expect(collapsedZone()).toBe(false));
+    expect(screen.queryByText("Unsaved changes")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Redo" }));
+    await waitFor(() => expect(collapsedZone()).toBe(true));
+  });
+
+  it("hides the history buttons in the read-only view", async () => {
+    setup({ ...unsaved, layout_saved: true }, true);
+    await screen.findByText("core-sw");
     expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Redo" })).toBeNull();
   });
 
   it("shows an error with Retry and leaves positions unchanged on failure", async () => {

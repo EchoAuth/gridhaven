@@ -65,6 +65,9 @@ import {
 } from "../canvas/snapGuides";
 import { routeLink, type Rect } from "../canvas/routing";
 import { reparentOnDrop, zoneAtCentre } from "../canvas/zoneDrop";
+import { applySnapshot, sameLayout, snapshot, type LayoutSnapshot } from "../canvas/history";
+import { useLayoutHistory } from "../canvas/useLayoutHistory";
+import { RedoIcon, UndoIcon } from "../icons/nav";
 import LiveIndicator from "../live/LiveIndicator";
 import { toFaceplateStatus } from "../live/statusMap";
 import { useLiveStatus } from "../live/useLiveStatus";
@@ -87,7 +90,6 @@ type PanelState =
 
 const CLOSED: PanelState = { mode: "closed" };
 const DISCARD = "Discard unsaved changes?";
-const UNDO_WINDOW_MS = 8000;
 const isField = (el: EventTarget | null) =>
   el instanceof HTMLElement && /^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName);
 
@@ -235,6 +237,17 @@ function Editor({
     viewRef.current?.focus();
   }, []);
 
+  const nodesRef = useRef(nodes);
+  useEffect(() => {
+    nodesRef.current = nodes;
+  }, [nodes]);
+  const history = useLayoutHistory({ nodesRef, collapsedRef, dirtyRef });
+  const { record, pop: popHistory } = history;
+  // The state before the current drag gesture, compared once the gesture has landed.
+  const dragRef = useRef<{ before: LayoutSnapshot; pushed: boolean } | null>(null);
+  const resizingRef = useRef(false);
+  const [settleTick, setSettleTick] = useState(0);
+
   const [guides, setGuides] = useState<Guide[]>([]);
   const snapOn = useSnapEnabled();
   const toggleSnap = useCallback(() => setSnapEnabled(!snapEnabled()), []);
@@ -289,6 +302,17 @@ function Editor({
       const all = [...rawChanges];
       const snapped = snapChanges(all);
       onNodesChange(snapped ? new NodeChangeset<FlowNode>(snapped) : rawChanges);
+      if (!readOnly) {
+        for (const c of all) {
+          if (c.type !== "dimensions" || c.resizing === undefined) continue;
+          if (c.resizing && !resizingRef.current) {
+            resizingRef.current = true;
+            record();
+          } else if (!c.resizing) {
+            resizingRef.current = false;
+          }
+        }
+      }
       for (const c of all) {
         if (
           !readOnly &&
@@ -301,13 +325,8 @@ function Editor({
         }
       }
     },
-    [onNodesChange, readOnly, snapChanges],
+    [onNodesChange, readOnly, snapChanges, record],
   );
-
-  const nodesRef = useRef(nodes);
-  useEffect(() => {
-    nodesRef.current = nodes;
-  }, [nodes]);
 
   useEffect(() => {
     edgesRef.current = edges;
@@ -369,18 +388,38 @@ function Editor({
     [markDropTarget, withDragged],
   );
 
+  const startGesture = useCallback(() => {
+    if (readOnly) return;
+    dragRef.current = record();
+  }, [readOnly, record]);
+
+  const endGesture = useCallback(() => {
+    if (dragRef.current) setSettleTick((n) => n + 1);
+  }, []);
+
+  // A drag that ended where it started leaves no entry.
+  useEffect(() => {
+    const d = dragRef.current;
+    if (!d || settleTick === 0) return;
+    dragRef.current = null;
+    if (d.pushed && sameLayout(d.before, snapshot(nodes, collapsed, dirty))) popHistory();
+  }, [settleTick, nodes, collapsed, dirty, popHistory]);
+
   const onNodeDragStop = useCallback<OnNodeDrag>(
     (_e, node) => {
       markDropTarget(undefined);
       setGuides([]);
-      if (node.type !== "device") return;
-      const next = reparentOnDrop(withDragged(node), node.id);
-      if (!next) return;
-      setNodes(next);
-      setDirty(true);
-      setSaved(false);
+      if (node.type === "device") {
+        const next = reparentOnDrop(withDragged(node), node.id);
+        if (next) {
+          setNodes(next);
+          setDirty(true);
+          setSaved(false);
+        }
+      }
+      endGesture();
     },
-    [markDropTarget, withDragged, setNodes],
+    [markDropTarget, withDragged, setNodes, endGesture],
   );
 
   // ---- Auto layout ----
@@ -394,11 +433,9 @@ function Editor({
   const initialized = nodesInitialized || devicesMeasured;
   const [arranging, setArranging] = useState(false);
   const [layoutError, setLayoutError] = useState(false);
-  const [undoNotice, setUndoNotice] = useState(0);
   const [fitTick, setFitTick] = useState(0);
   const autoRan = useRef(false);
   const arrangingRef = useRef(false);
-  const undoRef = useRef<{ nodes: FlowNode[]; dirty: boolean } | null>(null);
 
   const runAutoLayout = useCallback(async () => {
     if (arrangingRef.current) return;
@@ -446,13 +483,12 @@ function Editor({
         ),
         sizes,
       );
-      undoRef.current = { nodes: current, dirty: dirtyRef.current };
+      if (!readOnly) record();
       setNodes(applyLayoutToFlow(current, result));
       if (!readOnly) {
         setDirty(true);
         setSaved(false);
       }
-      setUndoNotice((n) => n + 1);
       setFitTick((n) => n + 1);
     } catch {
       setLayoutError(true);
@@ -460,17 +496,26 @@ function Editor({
       arrangingRef.current = false;
       setArranging(false);
     }
-  }, [getInternalNode, setNodes, readOnly]);
+  }, [getInternalNode, setNodes, readOnly, record]);
 
-  const undoLayout = useCallback(() => {
-    const prev = undoRef.current;
-    if (!prev) return;
-    undoRef.current = null;
-    setNodes(prev.nodes);
-    if (!readOnly) setDirty(prev.dirty);
-    setUndoNotice(0);
-    setFitTick((n) => n + 1);
-  }, [setNodes, readOnly]);
+  const restore = useCallback(
+    (snap: LayoutSnapshot | null) => {
+      if (!snap) return false;
+      // The ref is read by the next record; keep it in step before React re-renders.
+      nodesRef.current = applySnapshot(nodesRef.current, snap);
+      collapsedRef.current = new Set(snap.collapsed);
+      dirtyRef.current = snap.dirty;
+      setNodes(nodesRef.current);
+      setCollapsed(collapsedRef.current);
+      setDirty(snap.dirty);
+      if (snap.dirty) setSaved(false);
+      return true;
+    },
+    [setNodes],
+  );
+  const { undo: historyUndo, redo: historyRedo } = history;
+  const undo = useCallback(() => restore(historyUndo()), [restore, historyUndo]);
+  const redo = useCallback(() => restore(historyRedo()), [restore, historyRedo]);
 
   useEffect(() => {
     if (!needsLayout || !initialized || autoRan.current) return;
@@ -491,27 +536,6 @@ function Editor({
     };
   }, [fitTick, fitView]);
 
-  useEffect(() => {
-    if (undoNotice === 0) return;
-    const t = window.setTimeout(() => {
-      undoRef.current = null;
-      setUndoNotice(0);
-    }, UNDO_WINDOW_MS);
-    return () => window.clearTimeout(t);
-  }, [undoNotice]);
-
-  useEffect(() => {
-    if (undoNotice === 0) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.key.toLowerCase() !== "z") return;
-      if (e.defaultPrevented || isField(e.target)) return;
-      e.preventDefault();
-      undoLayout();
-    };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [undoNotice, undoLayout]);
-
   const save = useCallback(async () => {
     if (!dirty || saving) return;
     setSaving(true);
@@ -520,12 +544,13 @@ function Editor({
       await saveLayout(detail.id, nodesRef.current, viewportRef.current, collapsedRef.current);
       setDirty(false);
       setSaved(true);
+      history.markAllDirty();
     } catch (e) {
       setSaveError(messageOf(e));
     } finally {
       setSaving(false);
     }
-  }, [dirty, saving, detail.id]);
+  }, [dirty, saving, detail.id, history]);
 
   useEffect(() => {
     if (panel.mode === "closed") return;
@@ -597,6 +622,7 @@ function Editor({
 
   const toggleZone = useCallback(
     (id: string) => {
+      if (!readOnly) record();
       setCollapsed((prev) => {
         const next = new Set(prev);
         if (!next.delete(id)) next.add(id);
@@ -607,18 +633,19 @@ function Editor({
         setSaved(false);
       }
     },
-    [readOnly],
+    [readOnly, record],
   );
 
   const toggleAllZones = useCallback(() => {
     const zoneIds = nodesRef.current.filter((n) => n.type === "zone").map((n) => n.id);
     if (zoneIds.length === 0) return;
+    if (!readOnly) record();
     setCollapsed((prev) => (zoneIds.every((id) => prev.has(id)) ? new Set() : new Set(zoneIds)));
     if (!readOnly) {
       setDirty(true);
       setSaved(false);
     }
-  }, [readOnly]);
+  }, [readOnly, record]);
 
   const toggleSelectedZone = useCallback(() => {
     const z = nodesRef.current.find((n) => n.type === "zone" && n.selected);
@@ -785,6 +812,21 @@ function Editor({
     return () => document.removeEventListener("keydown", onKey);
   }, [readOnly, toggleSnap]);
 
+  useEffect(() => {
+    if (readOnly) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey) || e.altKey || e.defaultPrevented) return;
+      if (isTypingTarget(e.target)) return;
+      const k = e.key.toLowerCase();
+      let ran = false;
+      if (k === "z") ran = e.shiftKey ? redo() : undo();
+      else if (k === "y" && e.ctrlKey && !e.shiftKey) ran = redo();
+      if (ran) e.preventDefault();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [readOnly, undo, redo]);
+
   const exportImage = useCallback(
     async (kind: "png" | "svg") => {
       const root = viewRef.current;
@@ -822,12 +864,13 @@ function Editor({
         const parsed = parseLayoutFile(await file.text());
         if (dirty && !window.confirm("Discard unsaved layout changes and import?")) return;
         await api.canvases.importLayout(detail.id, parsed);
+        history.clear();
         onReloaded(await api.canvases.get(detail.id));
       } catch (e) {
         setSaveError(messageOf(e));
       }
     },
-    [dirty, detail.id, onReloaded],
+    [dirty, detail.id, onReloaded, history],
   );
 
   const openImport = useCallback(() => exportRef.current?.openImport(), []);
@@ -846,6 +889,12 @@ function Editor({
       ...(dirty && !readOnly
         ? [{ id: "canvas:save", label: "Save layout", group: "Canvas" as const, hint: "Ctrl S", run: () => void save() }]
         : []),
+      ...(readOnly
+        ? []
+        : [
+            { id: "canvas:undo", label: "Canvas: Undo", group: "Canvas" as const, hint: "Ctrl+Z", run: () => void undo() },
+            { id: "canvas:redo", label: "Canvas: Redo", group: "Canvas" as const, hint: "Ctrl+Shift+Z", run: () => void redo() },
+          ]),
       ...(readOnly || isEmpty
         ? []
         : [{ id: "canvas:auto-layout", label: "Auto layout", group: "Canvas" as const, hint: "L", run: () => void runAutoLayout() }]),
@@ -875,7 +924,7 @@ function Editor({
         run: () => goToDevice(d.id),
       })),
     ],
-    [readOnly, addDevice, runAutoLayout, dirty, save, focusSearch, fitView, devices, goToDevice, isEmpty, exportImage, exportLayoutJson, openImport, toggleLabels, toggleSnap, nodes, toggleAllZones],
+    [readOnly, addDevice, runAutoLayout, dirty, save, focusSearch, fitView, devices, goToDevice, isEmpty, exportImage, exportLayoutJson, openImport, toggleLabels, toggleSnap, nodes, toggleAllZones, undo, redo],
   );
 
   useEffect(() => {
@@ -967,6 +1016,30 @@ function Editor({
               >
                 Add<span className="canvas-bar__more"> device</span>
               </button>
+              <span className="canvas-bar__history" role="group" aria-label="History">
+                <button
+                  type="button"
+                  className="btn btn--secondary canvas-bar__icon"
+                  aria-label="Undo"
+                  aria-keyshortcuts="Control+Z"
+                  title="Undo (Ctrl+Z)"
+                  disabled={!history.canUndo}
+                  onClick={() => void undo()}
+                >
+                  <UndoIcon />
+                </button>
+                <button
+                  type="button"
+                  className="btn btn--secondary canvas-bar__icon"
+                  aria-label="Redo"
+                  aria-keyshortcuts="Control+Shift+Z"
+                  title="Redo (Ctrl+Shift+Z)"
+                  disabled={!history.canRedo}
+                  onClick={() => void redo()}
+                >
+                  <RedoIcon />
+                </button>
+              </span>
               <button
                 type="button"
                 className="btn btn--secondary"
@@ -1029,6 +1102,9 @@ function Editor({
         onPaneClick={() => {
           if (panel.mode !== "closed") closePanel();
         }}
+        onNodeDragStart={startGesture}
+        onSelectionDragStart={startGesture}
+        onSelectionDragStop={endGesture}
         onNodeDrag={onNodeDrag}
         onNodeDragStop={onNodeDragStop}
         nodeTypes={nodeTypes}
@@ -1052,24 +1128,14 @@ function Editor({
         <MiniMap pannable zoomable nodeClassName={miniMapClass} nodeColor={miniMapColor} position="bottom-right" style={{ width: 160, height: 112 }} />
       </ReactFlow>
 
-      {(undoNotice > 0 || layoutError) && (
+      {layoutError && (
         <div className="canvas-notice">
-          {undoNotice > 0 && (
-            <span role="status">
-              Layout applied.{" "}
-              <button type="button" className="canvas-notice__btn" onClick={undoLayout}>
-                Undo
-              </button>
-            </span>
-          )}
-          {layoutError && (
-            <span role="alert" className="canvas-notice__error">
-              Auto layout failed{" "}
-              <button type="button" className="canvas-notice__btn" onClick={() => void runAutoLayout()}>
-                Retry
-              </button>
-            </span>
-          )}
+          <span role="alert" className="canvas-notice__error">
+            Auto layout failed{" "}
+            <button type="button" className="canvas-notice__btn" onClick={() => void runAutoLayout()}>
+              Retry
+            </button>
+          </span>
         </div>
       )}
 

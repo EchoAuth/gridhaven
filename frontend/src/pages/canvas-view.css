@@ -40,6 +40,17 @@
   color: var(--muted);
 }
 
+.canvas-bar__history {
+  display: inline-flex;
+  gap: var(--s-1);
+}
+
+.canvas-bar .canvas-bar__icon {
+  width: 32px;
+  padding: 0;
+  flex: 0 0 auto;
+}
+
 .canvas-bar__error {
   font-size: var(--t-label);
   color: var(--down);
@@ -188,6 +199,9 @@
     min-width: 0;
     padding-inline: var(--s-2);
   }
+  .canvas-bar .canvas-bar__icon {
+    padding: 0;
+  }
   .canvas-bar__name {
     display: none;
   }
@@ -206,10 +220,16 @@
 
 @media (max-width: 479px) {
   .canvas-bar {
+    flex-wrap: wrap;
     gap: var(--s-1);
   }
   .canvas-bar .btn {
     padding-inline: var(--s-1);
+  }
+  .canvas-bar .canvas-bar__icon {
+    width: 40px;
+    height: 40px;
+    padding: 0;
   }
 }
 
@@ -308,8 +328,8 @@
 /* The toolbar carries Auto layout too: keep it on one row beside the sidebar. */
 @media (min-width: 640px) {
   .canvas-bar {
-    flex-wrap: nowrap;
-    gap: var(--s-2);
+    flex-wrap: wrap;
+    gap: var(--s-1) var(--s-2);
   }
   .canvas-bar .btn {
     white-space: nowrap;

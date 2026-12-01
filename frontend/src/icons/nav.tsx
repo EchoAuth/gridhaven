@@ -96,3 +96,17 @@ export const CheckIcon = (p: SVGProps<SVGSVGElement>) => (
     <path d="M4.5 10.5l3.5 3.5 7.5-8" />
   </Icon>
 );
+
+export const UndoIcon = (p: SVGProps<SVGSVGElement>) => (
+  <Icon width={16} height={16} {...p}>
+    <path d="M7.5 4.5 3.5 8.5l4 4" />
+    <path d="M3.5 8.5h8a4 4 0 0 1 0 8H8" />
+  </Icon>
+);
+
+export const RedoIcon = (p: SVGProps<SVGSVGElement>) => (
+  <Icon width={16} height={16} {...p}>
+    <path d="M12.5 4.5l4 4-4 4" />
+    <path d="M16.5 8.5h-8a4 4 0 0 0 0 8H12" />
+  </Icon>
+);
