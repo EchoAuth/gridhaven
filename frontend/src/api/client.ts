@@ -38,6 +38,9 @@ import type {
   DeviceModel,
   DeviceModelBody,
   DeviceModelSummary,
+  Bond,
+  BondCreate,
+  BondUpdate,
   Cable,
   CableCreate,
   CableTrace,
@@ -284,6 +287,11 @@ export const api = {
     request<Cable>("POST", `/canvases/${canvasId}/cables`, b),
   updateCable: (id: number, b: CableUpdate) => request<Cable>("PATCH", `/cables/${id}`, b),
   deleteCable: (id: number) => request<void>("DELETE", `/cables/${id}`),
+  listBonds: (canvasId: number) => request<Bond[]>("GET", `/canvases/${canvasId}/bonds`),
+  createBond: (canvasId: number, b: BondCreate) =>
+    request<Bond>("POST", `/canvases/${canvasId}/bonds`, b),
+  updateBond: (id: number, b: BondUpdate) => request<Bond>("PATCH", `/bonds/${id}`, b),
+  deleteBond: (id: number) => request<void>("DELETE", `/bonds/${id}`),
   traceCable: (nodeId: number, group: string, number: number) =>
     request<CableTrace>(
       "GET",

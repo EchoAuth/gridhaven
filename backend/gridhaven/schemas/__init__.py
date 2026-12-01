@@ -1,3 +1,4 @@
+from gridhaven.schemas.bond import BondCreate, BondRead, BondUpdate
 from gridhaven.schemas.cable import (
     CableCreate,
     CableEnd,
@@ -38,6 +39,9 @@ from gridhaven.schemas.event import CanvasSummary, NodeEventRead
 from gridhaven.schemas.port import NodePorts, Observation, PortConnection, PortRow, PortUpdate
 
 __all__ = [
+    "BondCreate",
+    "BondRead",
+    "BondUpdate",
     "CableCreate",
     "CableEnd",
     "CableEndRead",

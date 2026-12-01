@@ -1,4 +1,5 @@
 from gridhaven.models.auth import ApiToken, User
+from gridhaven.models.bond import Bond
 from gridhaven.models.cable import Cable
 from gridhaven.models.canvas import Canvas, Link, LinkKind, Node, NodeType, Zone, ZoneKind
 from gridhaven.models.check import Check, CheckKind, CheckResult, CheckState
@@ -11,6 +12,7 @@ from gridhaven.models.setting import Setting
 
 __all__ = [
     "ApiToken",
+    "Bond",
     "Cable",
     "Canvas",
     "Check",

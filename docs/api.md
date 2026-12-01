@@ -221,6 +221,17 @@ A cable joins two ports (`{node_id, port_key, side}`, `side` is `front` or `rear
 
 Deleting a node removes its observations; deleting a connected node clears `connected_node_id` on the rows that pointed at it.
 
+### Bonds
+
+A bond groups cables that run directly between the same two devices (a LAG). It owns exactly one Map link, labelled `<name> (<n>x)`, which replaces its members' own links. Member cables report `bond_id` and a null `link_id`; the bond link reports `bond_id` and `member_count`.
+
+- `GET /api/canvases/{canvas_id}/bonds` - list bonds ordered by id; each has `id`, `canvas_id`, `a_node_id`, `b_node_id` (`a_node_id < b_node_id`), `name`, `mode` (`lacp`, `static` or `active-backup`), `link_id`, `cable_ids`, `created_at`, `updated_at`.
+- `POST /api/canvases/{canvas_id}/bonds` - create a bond from `{name, mode, cable_ids}`; returns 201. 422 for fewer than 2 distinct cables, a cable missing or on another canvas, a patch-panel end, or cables that do not all join the same two devices; 409 `cable already in a bond`.
+- `PATCH /api/bonds/{bond_id}` - update `name`, `mode` or `cable_ids` (same rules). A removed member gets its own auto-labelled link back.
+- `DELETE /api/bonds/{bond_id}` - delete the bond and its link, restoring one link per member; 204.
+
+Deleting a member cable removes it from its bond; with fewer than 2 members left the bond is dissolved. `DELETE /api/links/{id}` on a bond link returns 409 `link belongs to a bond`. Share keys can read bonds but not change them.
+
 ## Live events (SSE)
 
 `GET /api/events` keeps the connection open and sends frames in the form

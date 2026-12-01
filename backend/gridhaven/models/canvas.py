@@ -116,3 +116,17 @@ class Link(TimestampMixin, Base):
     speed_mbps: Mapped[int | None] = mapped_column(default=None)
 
     canvas: Mapped[Canvas] = relationship(back_populates="links")
+    bond: Mapped["Bond | None"] = relationship(  # noqa: F821
+        primaryjoin="Bond.link_id == Link.id",
+        foreign_keys="Bond.link_id",
+        viewonly=True,
+        uselist=False,
+    )
+
+    @property
+    def bond_id(self) -> int | None:
+        return self.bond.id if self.bond is not None else None
+
+    @property
+    def member_count(self) -> int:
+        return len(self.bond.cables) if self.bond is not None else 0

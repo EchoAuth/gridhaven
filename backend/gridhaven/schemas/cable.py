@@ -34,6 +34,7 @@ class CableRead(BaseModel):
     a: CableEndRead
     b: CableEndRead
     link_id: int | None
+    bond_id: int | None = None
     label: str
     color: str
     created_at: datetime

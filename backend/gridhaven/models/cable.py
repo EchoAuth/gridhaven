@@ -24,6 +24,9 @@ class Cable(TimestampMixin, Base):
     link_id: Mapped[int | None] = mapped_column(
         ForeignKey("links.id", ondelete="SET NULL"), default=None
     )
+    bond_id: Mapped[int | None] = mapped_column(
+        ForeignKey("bonds.id", ondelete="SET NULL"), default=None
+    )
     label: Mapped[str] = mapped_column(String(120), default="")
     color: Mapped[str] = mapped_column(String(16), default="")
 

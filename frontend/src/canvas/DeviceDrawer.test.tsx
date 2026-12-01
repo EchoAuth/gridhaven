@@ -301,6 +301,7 @@ describe("DeviceDrawer", () => {
       a: { node_id: 1, node_label: "pve-01", port_key: "lan:1", side: "front" },
       b: { node_id: 2, node_label: "nas-01", port_key: "lan:2", side: "front" },
       link_id: 40,
+      bond_id: null,
       label: "",
       color: "",
       created_at: "",

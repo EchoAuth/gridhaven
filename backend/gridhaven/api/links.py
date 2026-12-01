@@ -1,9 +1,9 @@
-from fastapi import APIRouter, Response
+from fastapi import APIRouter, HTTPException, Response
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from gridhaven.api.deps import SessionDep, get_or_404, unprocessable
-from gridhaven.models import Canvas, Link, Node
+from gridhaven.models import Bond, Canvas, Link, Node
 from gridhaven.schemas import LinkCreate, LinkRead, LinkUpdate
 
 router = APIRouter(tags=["links"])
@@ -57,6 +57,9 @@ def update_link(link_id: int, body: LinkUpdate, session: SessionDep) -> Link:
 
 @router.delete("/links/{link_id}", status_code=204)
 def delete_link(link_id: int, session: SessionDep) -> Response:
-    session.delete(get_or_404(session, Link, link_id))
+    link = get_or_404(session, Link, link_id)
+    if session.scalar(select(Bond.id).where(Bond.link_id == link_id)) is not None:
+        raise HTTPException(status_code=409, detail="link belongs to a bond")
+    session.delete(link)
     session.commit()
     return Response(status_code=204)

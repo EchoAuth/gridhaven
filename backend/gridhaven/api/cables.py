@@ -1,11 +1,11 @@
 from fastapi import APIRouter, HTTPException, Response
-from sqlalchemy import or_, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from gridhaven.api.deps import SessionDep, UserDep, get_or_404, unprocessable
 from gridhaven.api.ports import _model_for
 from gridhaven.catalog.loader import expand_ports
-from gridhaven.models import Cable, Canvas, Link, LinkKind, Node
+from gridhaven.models import Bond, Cable, Canvas, Link, LinkKind, Node
 from gridhaven.ports import port_key
 from gridhaven.schemas import (
     CableCreate,
@@ -32,6 +32,45 @@ def _auto_label(a: Node, a_key: str, b: Node, b_key: str) -> str:
     return f"{a.label} {a_key} - {b.label} {b_key}"[:120]
 
 
+def restore_link(session: Session, cable: Cable) -> None:
+    """Give a cable back its own auto-labelled Map link."""
+    a = session.get(Node, cable.a_node_id)
+    b = session.get(Node, cable.b_node_id)
+    if a is None or b is None:
+        return
+    link = Link(
+        canvas_id=cable.canvas_id,
+        source_id=a.id,
+        target_id=b.id,
+        kind=LinkKind.ethernet,
+        label=_auto_label(a, cable.a_port_key, b, cable.b_port_key),
+    )
+    session.add(link)
+    session.flush()
+    cable.link_id = link.id
+
+
+def relabel_bond(session: Session, bond: Bond) -> None:
+    link = session.get(Link, bond.link_id) if bond.link_id is not None else None
+    if link is None:
+        return
+    count = session.scalar(select(func.count()).select_from(Cable).where(Cable.bond_id == bond.id))
+    link.label = f"{bond.name} ({count}x)"[:120]
+
+
+def dissolve_bond(session: Session, bond: Bond) -> None:
+    """Delete a bond and its link; every member gets its own link back."""
+    for cable in session.scalars(select(Cable).where(Cable.bond_id == bond.id).order_by(Cable.id)):
+        cable.bond_id = None
+        restore_link(session, cable)
+    link = session.get(Link, bond.link_id) if bond.link_id is not None else None
+    session.delete(bond)
+    session.flush()
+    if link is not None:
+        session.delete(link)
+    session.flush()
+
+
 def _read(session: Session, cable: Cable) -> CableRead:
     a = session.get(Node, cable.a_node_id)
     b = session.get(Node, cable.b_node_id)
@@ -51,6 +90,7 @@ def _read(session: Session, cable: Cable) -> CableRead:
             node_label=b.label if b else "",
         ),
         link_id=cable.link_id,
+        bond_id=cable.bond_id,
         label=cable.label,
         color=cable.color,
         created_at=cable.created_at,
@@ -260,10 +300,20 @@ def delete_cable(cable_id: int, session: SessionDep, _user: UserDep) -> Response
     cable = get_or_404(session, Cable, cable_id)
     _drop_path_links(session, cable)
     link = session.get(Link, cable.link_id) if cable.link_id is not None else None
+    bond = session.get(Bond, cable.bond_id) if cable.bond_id is not None else None
+    cable.bond_id = None
     session.delete(cable)
     session.flush()
     if link is not None:
         session.delete(link)
+    if bond is not None:
+        left = session.scalar(
+            select(func.count()).select_from(Cable).where(Cable.bond_id == bond.id)
+        )
+        if (left or 0) < 2:
+            dissolve_bond(session, bond)
+        else:
+            relabel_bond(session, bond)
     session.commit()
     return Response(status_code=204)
 

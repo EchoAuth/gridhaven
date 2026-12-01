@@ -16,6 +16,7 @@ const mk = (id: number, over: Partial<Cable> = {}): Cable => ({
   a: { node_id: 1, node_label: "sw-core", port_key: "lan:3", side: "front" },
   b: { node_id: 2, node_label: "nas-1", port_key: "eth:1", side: "front" },
   link_id: null,
+  bond_id: null,
   label: "uplink",
   color: "",
   created_at: "",

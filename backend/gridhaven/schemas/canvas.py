@@ -248,6 +248,8 @@ class LinkRead(_Read):
     label: str
     vlan_id: int | None
     speed_mbps: int | None
+    bond_id: int | None = None
+    member_count: int = 0
     created_at: datetime
     updated_at: datetime
 

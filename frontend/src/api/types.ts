@@ -79,6 +79,8 @@ export interface Link {
   label: string;
   vlan_id: number | null;
   speed_mbps: number | null;
+  bond_id?: number | null;
+  member_count?: number;
   created_at: string;
   updated_at: string;
 }
@@ -642,8 +644,36 @@ export interface Cable {
   a: CableEndRead;
   b: CableEndRead;
   link_id: number | null;
+  bond_id: number | null;
   label: string;
   color: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export type BondMode = "lacp" | "static" | "active-backup";
+
+export interface BondCreate {
+  name: string;
+  mode?: BondMode;
+  cable_ids: number[];
+}
+
+export interface BondUpdate {
+  name?: string;
+  mode?: BondMode;
+  cable_ids?: number[];
+}
+
+export interface Bond {
+  id: number;
+  canvas_id: number;
+  a_node_id: number;
+  b_node_id: number;
+  name: string;
+  mode: BondMode;
+  link_id: number | null;
+  cable_ids: number[];
   created_at: string;
   updated_at: string;
 }
