@@ -44,8 +44,7 @@ import type {
 import EditorPanel from "../canvas/EditorPanel";
 import LinkForm from "../canvas/LinkForm";
 import NodeForm from "../canvas/NodeForm";
-import NodeDocsButton from "../docs/NodeDocsButton";
-import ChecksSection from "../checks/ChecksSection";
+import DeviceDrawer from "../canvas/DeviceDrawer";
 import { backgroundProps, useResolvedPattern } from "../canvas/canvasPattern";
 import { autoLayout } from "../canvas/autoLayout";
 import { lodForZoom, type Lod } from "../canvas/lod";
@@ -95,6 +94,7 @@ type PanelState =
   | { mode: "closed" }
   | { mode: "create-node" }
   | { mode: "node"; id: number }
+| { mode: "edit-node"; id: number }
   | { mode: "link"; id: number };
 
 const CLOSED: PanelState = { mode: "closed" };
@@ -231,7 +231,7 @@ function Editor({
     const p = panelRef.current;
     if (p.mode === "node" && p.id === ev.node_id) setChecksTick((n) => n + 1);
   }, []);
-  const { statuses, connection, refreshStatus } = useLiveStatus(detail.id, ownsNode, onCheckState);
+  const { statuses, lastSeen, connection, refreshStatus } = useLiveStatus(detail.id, ownsNode, onCheckState);
   const panelDirtyRef = useRef(false);
   const onPanelDirty = useCallback((d: boolean) => {
     panelDirtyRef.current = d;
@@ -718,6 +718,28 @@ function Editor({
       );
     },
     [setEdges],
+  );
+
+  const onLinkCreated = useCallback(
+    (l: ApiLink) => setEdges((es) => assignParallel([...es, linkToEdge(l)])),
+    [setEdges],
+  );
+
+  const drawerLinks = useMemo<ApiLink[]>(
+    () =>
+      edges.map((e) => ({
+        id: Number(e.id.slice(2)),
+        canvas_id: detail.id,
+        source_id: Number(e.source.slice(2)),
+        target_id: Number(e.target.slice(2)),
+        kind: e.data?.kind ?? "ethernet",
+        label: e.data?.label ?? "",
+        vlan_id: e.data?.vlanId ?? null,
+        speed_mbps: e.data?.speedMbps ?? null,
+        created_at: "",
+        updated_at: "",
+      })),
+    [edges, detail.id],
   );
 
   const dropLink = useCallback(
@@ -1302,31 +1324,32 @@ function Editor({
       )}
 
       {panel.mode === "node" && (
-        <EditorPanel title="Device" onClose={closePanel}>
-          {records.get(panel.id) && readOnly ? (
-            <>
-              <DetailList
-                rows={(() => {
-                  const n = records.get(panel.id)!;
-                  return [
-                    ["Name", n.label],
-                    ["Type", n.type],
-                    ["Hostname", n.hostname],
-                    ["IP address", n.ip],
-                    ["MAC address", n.mac],
-                    ["Notes", n.notes],
-                  ];
-                })()}
-              />
-              <NodeDocsButton
-                key={`docs-${panel.id}`}
-                nodeId={panel.id}
-                nodeName={records.get(panel.id)?.label ?? ""}
-              />
-              <ChecksSection key={`checks-${panel.id}`} nodeId={panel.id} refreshToken={checksTick} />
-            </>
-          ) : records.get(panel.id) ? (
-            <>
+        <EditorPanel title="Device" onClose={closePanel} variant="sheet">
+          {records.get(panel.id) ? (
+            <DeviceDrawer
+              key={panel.id}
+              node={records.get(panel.id)!}
+              canvasId={detail.id}
+              nodes={Array.from(records.values())}
+              links={drawerLinks}
+              statuses={statuses}
+              lastSeen={lastSeen}
+              readOnly={readOnly}
+              checksTick={checksTick}
+              onChecksChanged={refreshStatus}
+              onEdit={() => requestPanel({ mode: "edit-node", id: panel.id })}
+              onSelectPeer={goToDevice}
+              onLinkCreated={onLinkCreated}
+            />
+          ) : (
+            <Gone what="device" onClose={closePanel} />
+          )}
+        </EditorPanel>
+      )}
+
+      {!readOnly && panel.mode === "edit-node" && (
+        <EditorPanel title="Edit device" onClose={closePanel}>
+          {records.get(panel.id) ? (
             <NodeForm
               key={panel.id}
               canvasId={detail.id}
@@ -1337,7 +1360,11 @@ function Editor({
                     e.source === `n-${panel.id}` || e.target === `n-${panel.id}`,
                 ).length
               }
-              onSaved={onNodeSaved}
+              onSaved={(n) => {
+                onNodeSaved(n);
+                panelDirtyRef.current = false;
+                setPanel({ mode: "node", id: n.id });
+              }}
               onDeleted={() => {
                 dropNode(panel.id);
                 forceClose();
@@ -1346,22 +1373,9 @@ function Editor({
                 dropNode(panel.id);
                 panelDirtyRef.current = false;
               }}
-              onCancel={closePanel}
+              onCancel={() => requestPanel({ mode: "node", id: panel.id })}
               onDirtyChange={onPanelDirty}
             />
-            <NodeDocsButton
-              key={`docs-${panel.id}`}
-              nodeId={panel.id}
-              nodeName={records.get(panel.id)?.label ?? ""}
-            />
-            <ChecksSection
-              key={`checks-${panel.id}`}
-              nodeId={panel.id}
-              defaultTarget={records.get(panel.id)?.ip || records.get(panel.id)?.hostname || ""}
-              refreshToken={checksTick}
-              onChanged={refreshStatus}
-            />
-            </>
           ) : (
             <Gone what="device" onClose={closePanel} />
           )}

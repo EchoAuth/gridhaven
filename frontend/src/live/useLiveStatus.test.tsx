@@ -19,7 +19,7 @@ class FakeEventSource {
   }
 }
 
-const rows = [{ node_id: 5, state: "down", checks: 1 }];
+const rows = [{ node_id: 5, state: "down", checks: 1, last_seen: "2026-01-01T10:00:00Z", last_change_at: null }];
 const respond = (body: unknown) =>
   vi.fn().mockResolvedValue({ ok: true, status: 200, statusText: "", json: () => Promise.resolve(body) });
 
@@ -66,6 +66,22 @@ describe("useLiveStatus", () => {
 
     unmount();
     expect(es.close).toHaveBeenCalled();
+  });
+
+  it("keeps lastSeen from the fetch and moves it on an up event", async () => {
+    vi.stubGlobal("fetch", respond(rows));
+    const { result } = renderHook(() => useLiveStatus(1));
+    await act(async () => {});
+    expect(result.current.lastSeen.get(5)).toBe("2026-01-01T10:00:00Z");
+    const es = FakeEventSource.last!;
+    act(() => {
+      es.emit({ type: "check_state", check_id: 1, node_id: 5, state: "down", previous: "up", at: "2026-01-01T12:00:00Z" });
+    });
+    expect(result.current.lastSeen.get(5)).toBe("2026-01-01T10:00:00Z");
+    act(() => {
+      es.emit({ type: "check_state", check_id: 1, node_id: 5, state: "up", previous: "down", at: "2026-01-01T11:00:00Z" });
+    });
+    expect(result.current.lastSeen.get(5)).toBe("2026-01-01T11:00:00Z");
   });
 
   it("reports reconnecting when the status fetch fails", async () => {

@@ -149,3 +149,44 @@ describe("NodeForm edit", () => {
     expect(onDirty).toHaveBeenLastCalledWith(false);
   });
 });
+
+describe("NodeForm optional meta fields", () => {
+  it("merges Model, OS, Serial and Management URL into meta without dropping keys", async () => {
+    const node = { ...existing, meta: { proxmox: { key: "node/pve" }, model: "old" } };
+    vi.mocked(api.nodes.update).mockResolvedValue(node);
+    render(<NodeForm canvasId={1} node={node} onCancel={() => {}} />);
+    expect((screen.getByLabelText("Model") as HTMLInputElement).value).toBe("old");
+    type("Model", "MS-01");
+    type("OS", "Proxmox 8");
+    type("Serial", "SN123");
+    type("Management URL", "https://10.0.1.1:8006");
+    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    await waitFor(() => expect(api.nodes.update).toHaveBeenCalled());
+    expect(api.nodes.update).toHaveBeenCalledWith(5, {
+      meta: {
+        proxmox: { key: "node/pve" },
+        model: "MS-01",
+        os: "Proxmox 8",
+        serial: "SN123",
+        mgmt_url: "https://10.0.1.1:8006",
+      },
+    });
+  });
+
+  it("removes a cleared key but keeps the rest", async () => {
+    const node = { ...existing, meta: { keep: 1, model: "old" } };
+    vi.mocked(api.nodes.update).mockResolvedValue(node);
+    render(<NodeForm canvasId={1} node={node} onCancel={() => {}} />);
+    type("Model", "");
+    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    await waitFor(() => expect(api.nodes.update).toHaveBeenCalledWith(5, { meta: { keep: 1 } }));
+  });
+
+  it("rejects a management URL that is not http(s)", () => {
+    render(<NodeForm canvasId={1} node={existing} onCancel={() => {}} />);
+    type("Management URL", "javascript:alert(1)");
+    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    expect(screen.getByText("Use a full http:// or https:// address")).toBeTruthy();
+    expect(api.nodes.update).toHaveBeenCalledTimes(0);
+  });
+});

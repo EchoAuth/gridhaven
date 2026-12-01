@@ -1,6 +1,16 @@
 import { ApiError } from "../api/client";
 
-export type NodeField = "type" | "label" | "hostname" | "ip" | "mac" | "notes";
+export type NodeField =
+  | "type"
+  | "label"
+  | "hostname"
+  | "ip"
+  | "mac"
+  | "notes"
+  | "model"
+  | "os"
+  | "serial"
+  | "mgmt_url";
 export type LinkField = "kind" | "label" | "vlan_id" | "speed_mbps";
 export type Errors<F extends string> = Partial<Record<F, string>>;
 
@@ -11,6 +21,11 @@ export interface NodeDraft {
   ip: string;
   mac: string;
   notes: string;
+  /** Stored in node.meta, not on the node itself. */
+  model?: string;
+  os?: string;
+  serial?: string;
+  mgmt_url?: string;
 }
 
 export interface LinkDraft {
@@ -69,6 +84,19 @@ export function validateNode(draft: NodeDraft): Errors<NodeField> {
   if (ip && !isIp(ip)) e.ip = "Enter an IPv4 or IPv6 address, like 10.0.0.12";
   const mac = draft.mac.trim();
   if (mac && !MAC_RE.test(mac)) e.mac = "Use the form AA:BB:CC:DD:EE:FF";
+  const mgmt = (draft.mgmt_url ?? "").trim();
+  if (mgmt) {
+    let ok: boolean;
+    try {
+      const proto = new URL(mgmt).protocol;
+      ok = proto === "http:" || proto === "https:";
+    } catch {
+      ok = false;
+    }
+    if (!ok) e.mgmt_url = "Use a full http:// or https:// address";
+  }
+  for (const k of ["model", "os", "serial"] as const)
+    if ((draft[k] ?? "").trim().length > 120) e[k] = "Keep this to 120 characters or fewer";
   return e;
 }
 

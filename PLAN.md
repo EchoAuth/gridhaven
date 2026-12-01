@@ -56,7 +56,8 @@ Each milestone is one coding session and leaves `main` green (lint + tests + bui
 - [x] 29c. Multi-select align/distribute (split from 29): shift-click and box select, floating toolbar with align left/centre/right/top/middle/bottom and distribute horizontally/vertically, undoable, never creates overlaps
 - [x] 29d. Level-of-detail zoom (split from 29): below 0.6 zoom cards show icon and status only, above 1.2 show hostname and service ports, fixed card footprint across levels, check-layout still passes at each level
 - [x] 30. Export and README refresh: PNG/SVG export honours active theme, README screenshots of every theme from the real UI
-- [ ] 31a. Map detail drawer (also the node detail drawer from 29) and header strip (device facts, actions, connections list, recent changes feed)
+- [~] 31a1. Map detail drawer (split from 31a; also the node detail drawer from 29): read-first device drawer with header (name, model, IP, status, "seen Ns ago"), actions (edit, open device page, add cable, management link), details grid, connections list, checks; `last_seen` on canvas status
+- [ ] 31a2. Map header strip and recent changes (split from 31a): `node_events` table + `/api/canvases/{id}/changes` (new device, went down/up, IP changed), header strip with scanned-ago, up/down counts, link count, Scan now, and a collapsible "Recent changes" feed
 - [ ] 31b. Device model catalog: schema, built-in hint files for 15+ common models, front-panel renderer, layout editor
 - [ ] 31c. Port model and per-port table: state, speed, PoE, VLAN, connected-to with source labels
 - [ ] 31d. Port discovery sources: LLDP/CDP, MAC and ARP tables, optional read-only SNMP polling, manual cabling and port-to-port drag, patch-panel path tracing, bonds/LAGs, sync to Map links

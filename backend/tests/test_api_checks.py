@@ -129,8 +129,8 @@ def test_canvas_status_and_cascade(client: TestClient, session) -> None:
     c = add(client, n2)
     add(client, n3, enabled=False)
     assert client.get(f"/api/canvases/{cid}/status").json() == [
-        {"node_id": n1, "state": "unknown", "checks": 2},
-        {"node_id": n2, "state": "unknown", "checks": 1},
+        {"node_id": n1, "state": "unknown", "checks": 2, "last_seen": None, "last_change_at": None},
+        {"node_id": n2, "state": "unknown", "checks": 1, "last_seen": None, "last_change_at": None},
     ]
     engine = get_engine()
     with SessionLocal(bind=engine) as s:
@@ -149,3 +149,26 @@ def test_canvas_status_and_cascade(client: TestClient, session) -> None:
     with SessionLocal(bind=engine) as s:
         assert s.scalar(select(func.count()).select_from(Check).where(Check.node_id == n1)) == 0
     assert client.get(f"/api/checks/{a['id']}").status_code == 404
+
+
+def test_canvas_status_last_seen(client: TestClient) -> None:
+    from datetime import UTC, datetime
+
+    from gridhaven.db import SessionLocal, get_engine
+    from gridhaven.models import CheckResult
+
+    cid, n1 = setup_node(client)
+    n2 = client.post(f"/api/canvases/{cid}/nodes", json={"type": "vm", "label": "b"}).json()["id"]
+    a, b, c = add(client, n1), add(client, n1), add(client, n2)
+    t1 = datetime(2026, 1, 1, 10, 0, tzinfo=UTC)
+    t2 = datetime(2026, 1, 1, 11, 0, tzinfo=UTC)
+    t3 = datetime(2026, 1, 1, 12, 0, tzinfo=UTC)
+    with SessionLocal(bind=get_engine()) as s:
+        s.add(CheckResult(check_id=a["id"], at=t1, state=CheckState.up))
+        s.add(CheckResult(check_id=b["id"], at=t2, state=CheckState.up))
+        s.add(CheckResult(check_id=b["id"], at=t3, state=CheckState.down))
+        s.add(CheckResult(check_id=c["id"], at=t3, state=CheckState.down))
+        s.commit()
+    got = {r["node_id"]: r for r in client.get(f"/api/canvases/{cid}/status").json()}
+    assert got[n1]["last_seen"] == "2026-01-01T11:00:00Z"
+    assert got[n2]["last_seen"] is None

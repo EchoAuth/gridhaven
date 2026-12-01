@@ -109,3 +109,12 @@ class NodeStatus(_Read):
     node_id: int
     state: CheckState
     checks: int
+    last_seen: datetime | None = None
+    last_change_at: datetime | None = None
+
+    @field_validator("last_seen", "last_change_at")
+    @classmethod
+    def _utc_optional(cls, value: datetime | None) -> datetime | None:
+        if value is not None and value.tzinfo is None:
+            return value.replace(tzinfo=UTC)
+        return value

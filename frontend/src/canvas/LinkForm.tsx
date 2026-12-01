@@ -14,7 +14,7 @@ import {
 
 export const LINK_KINDS: LinkKind[] = ["ethernet", "wifi", "vlan", "virtual"];
 
-const KIND_LABELS: Record<LinkKind, string> = {
+export const KIND_LABELS: Record<LinkKind, string> = {
   ethernet: "Ethernet",
   wifi: "Wi-Fi",
   vlan: "VLAN",

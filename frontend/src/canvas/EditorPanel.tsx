@@ -6,11 +6,13 @@ interface EditorPanelProps {
   title: string;
   onClose: () => void;
   children: ReactNode;
+  /** "sheet": a bottom sheet instead of a full-screen panel below 640px. */
+  variant?: "sheet";
 }
 
-export default function EditorPanel({ title, onClose, children }: EditorPanelProps) {
+export default function EditorPanel({ title, onClose, children, variant }: EditorPanelProps) {
   return (
-    <aside className="editor-panel" aria-label="Inspector">
+    <aside className={variant === "sheet" ? "editor-panel editor-panel--sheet" : "editor-panel"} aria-label="Inspector">
       <header className="editor-panel__head">
         <h2 className="editor-panel__title">{title}</h2>
         <button

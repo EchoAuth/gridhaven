@@ -35,8 +35,38 @@ export const TYPE_LABELS: Record<NodeType, string> = {
   service: "Service",
 };
 
-const FIELDS: readonly NodeField[] = ["type", "label", "hostname", "ip", "mac", "notes"];
+const FIELDS: readonly NodeField[] = [
+  "type",
+  "label",
+  "hostname",
+  "ip",
+  "mac",
+  "notes",
+  "model",
+  "os",
+  "serial",
+  "mgmt_url",
+];
 const KEYS = ["type", "label", "hostname", "ip", "mac", "notes"] as const;
+/** Optional fields kept in node.meta under the same key. */
+const META_KEYS = ["model", "os", "serial", "mgmt_url"] as const;
+type Meta = Record<string, unknown>;
+
+const metaText = (meta: Meta | undefined, k: string): string => {
+  const v = meta?.[k];
+  return typeof v === "string" ? v : "";
+};
+
+/** Existing meta with the four optional keys set or removed; every other key survives. */
+const mergeMeta = (base: Meta | undefined, d: NodeDraft): Meta => {
+  const next: Meta = { ...(base ?? {}) };
+  for (const k of META_KEYS) {
+    const v = (d[k] ?? "").trim();
+    if (v) next[k] = v;
+    else delete next[k];
+  }
+  return next;
+};
 
 const EMPTY: NodeDraft = {
   type: "server",
@@ -45,6 +75,10 @@ const EMPTY: NodeDraft = {
   ip: "",
   mac: "",
   notes: "",
+  model: "",
+  os: "",
+  serial: "",
+  mgmt_url: "",
 };
 
 const fromNode = (n: Node): NodeDraft => ({
@@ -54,6 +88,10 @@ const fromNode = (n: Node): NodeDraft => ({
   ip: n.ip,
   mac: n.mac,
   notes: n.notes,
+  model: metaText(n.meta, "model"),
+  os: metaText(n.meta, "os"),
+  serial: metaText(n.meta, "serial"),
+  mgmt_url: metaText(n.meta, "mgmt_url"),
 });
 
 const trimmed = (d: NodeDraft): NodeDraft => ({
@@ -63,6 +101,10 @@ const trimmed = (d: NodeDraft): NodeDraft => ({
   ip: d.ip.trim(),
   mac: d.mac.trim(),
   notes: d.notes.trim(),
+  model: (d.model ?? "").trim(),
+  os: (d.os ?? "").trim(),
+  serial: (d.serial ?? "").trim(),
+  mgmt_url: (d.mgmt_url ?? "").trim(),
 });
 
 interface NodeFormProps {
@@ -107,7 +149,7 @@ export default function NodeForm({
   const dirty = useMemo(() => {
     const a = trimmed(draft);
     const b = trimmed(baseline);
-    return KEYS.some((k) => a[k] !== b[k]);
+    return KEYS.some((k) => a[k] !== b[k]) || META_KEYS.some((k) => a[k] !== b[k]);
   }, [draft, baseline]);
 
   useEffect(() => {
@@ -147,14 +189,16 @@ export default function NodeForm({
     try {
       if (node) {
         const base = trimmed(baseline);
-        const body: Record<string, string> = {};
+        const body: Record<string, unknown> = {};
         for (const k of KEYS) if (values[k] !== base[k]) body[k] = values[k];
+        if (META_KEYS.some((k) => values[k] !== base[k])) body.meta = mergeMeta(node.meta, values);
         const saved = await api.nodes.update(node.id, body as NodeUpdate);
         setBaseline(fromNode(saved));
         setDraft(fromNode(saved));
         onSaved?.(saved);
       } else {
         const pos = getPosition?.() ?? { x: 0, y: 0 };
+        const meta = mergeMeta(undefined, values);
         const created = await api.nodes.create(canvasId, {
           type: values.type as NodeType,
           label: values.label,
@@ -164,6 +208,7 @@ export default function NodeForm({
           notes: values.notes,
           x: Math.round(pos.x),
           y: Math.round(pos.y),
+          ...(Object.keys(meta).length > 0 ? { meta } : {}),
         });
         onCreated?.(created);
       }
@@ -265,6 +310,48 @@ export default function NodeForm({
             />
           )}
         </Field>
+        <Field id="node-model" label="Model" error={errors.model}>
+          {(p) => (
+            <input
+              {...p}
+              className="input"
+              value={draft.model ?? ""}
+              onChange={(e) => set("model")(e.target.value)}
+            />
+          )}
+        </Field>
+        <Field id="node-os" label="OS" error={errors.os}>
+          {(p) => (
+            <input
+              {...p}
+              className="input"
+              value={draft.os ?? ""}
+              onChange={(e) => set("os")(e.target.value)}
+            />
+          )}
+        </Field>
+        <Field id="node-serial" label="Serial" error={errors.serial}>
+          {(p) => (
+            <input
+              {...p}
+              className="input input--mono"
+              value={draft.serial ?? ""}
+              onChange={(e) => set("serial")(e.target.value)}
+            />
+          )}
+        </Field>
+        <Field id="node-mgmt-url" label="Management URL" error={errors.mgmt_url}>
+          {(p) => (
+            <input
+              {...p}
+              className="input input--mono"
+              inputMode="url"
+              value={draft.mgmt_url ?? ""}
+              placeholder="https://10.0.0.12:8006"
+              onChange={(e) => set("mgmt_url")(e.target.value)}
+            />
+          )}
+        </Field>
         <Field id="node-notes" label="Notes" error={errors.notes}>
           {(p) => (
             <textarea
@@ -305,6 +392,14 @@ export default function NodeForm({
               }}
             >
               Discard
+            </button>
+            <button
+              type="button"
+              className="btn btn--secondary"
+              disabled={busy !== null}
+              onClick={onCancel}
+            >
+              Cancel
             </button>
             <button
               type="button"

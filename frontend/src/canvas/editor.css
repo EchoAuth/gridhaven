@@ -203,3 +203,12 @@
   overflow-wrap: anywhere;
   white-space: pre-wrap;
 }
+
+@media (max-width: 639px) {
+  .editor-panel--sheet {
+    top: auto;
+    max-height: 80%;
+    border-top: 1px solid var(--line);
+    border-left: 0;
+  }
+}

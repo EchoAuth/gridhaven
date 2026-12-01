@@ -153,6 +153,8 @@ export interface NodeStatus {
   node_id: number;
   state: CheckState;
   checks: number;
+  last_seen: string | null;
+  last_change_at: string | null;
 }
 
 export interface CheckStateEvent {

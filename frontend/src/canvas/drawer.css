@@ -1,0 +1,250 @@
+.drawer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-4);
+  min-width: 0;
+}
+
+.drawer__head {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s-3);
+}
+
+.drawer__icon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border: 1.5px solid var(--type, var(--line));
+  border-radius: var(--r-md);
+  color: var(--type, var(--ink));
+}
+.drawer__icon--router { --type: var(--type-router); }
+.drawer__icon--switch { --type: var(--type-switch); }
+.drawer__icon--server { --type: var(--type-server); }
+.drawer__icon--vm { --type: var(--type-vm); }
+.drawer__icon--container { --type: var(--type-container); }
+.drawer__icon--service { --type: var(--type-service); }
+.drawer__icon--nas { --type: var(--type-nas); }
+.drawer__icon--iot { --type: var(--type-iot); }
+.drawer__icon--ap { --type: var(--type-ap); }
+
+.drawer__id {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-1);
+  min-width: 0;
+}
+
+.drawer__name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--s-1) var(--s-2);
+  margin: 0;
+  font-size: var(--t-h2);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.drawer__model {
+  font-size: var(--t-small);
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.drawer__ip,
+.drawer__status {
+  margin: 0;
+  font-size: var(--t-small);
+}
+
+.drawer__ip,
+.drawer__mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.drawer__status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-2);
+}
+
+.drawer__word {
+  font-weight: 500;
+}
+
+.drawer__seen {
+  color: var(--muted);
+}
+
+/* Colour plus shape: filled for up, solid ring for down, hollow for unknown. */
+.drawer-dot {
+  box-sizing: border-box;
+  display: inline-block;
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--unknown);
+}
+.drawer-dot--up { background: var(--ok); }
+.drawer-dot--down {
+  background: var(--down);
+  outline: 1.5px solid var(--down);
+  outline-offset: 1.5px;
+}
+.drawer-dot--unknown {
+  background: transparent;
+  border: 1.5px solid var(--unknown);
+}
+
+.drawer__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--s-2);
+}
+
+.drawer__actions .node-docs {
+  padding: 0;
+  border-top: 0;
+}
+
+.drawer__actions .node-docs .btn {
+  width: auto;
+}
+
+.drawer__cable {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+  padding: var(--s-3);
+  background: var(--g-alt);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+}
+
+.drawer__cable-actions {
+  display: flex;
+  gap: var(--s-2);
+  margin-top: var(--s-1);
+}
+
+.drawer__section {
+  min-width: 0;
+}
+
+.drawer__h {
+  display: flex;
+  align-items: baseline;
+  gap: var(--s-2);
+  margin: 0 0 var(--s-2);
+  font-size: var(--t-label);
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.drawer__count {
+  font-weight: 400;
+}
+
+.drawer__grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--s-3) var(--s-4);
+  margin: 0;
+}
+
+@media (min-width: 480px) {
+  .drawer__grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.drawer__cell {
+  min-width: 0;
+}
+
+.drawer__cell dt {
+  font-size: var(--t-label);
+  color: var(--muted);
+}
+
+.drawer__cell dd {
+  margin: 0;
+  font-size: var(--t-small);
+  overflow-wrap: anywhere;
+}
+
+.drawer__empty {
+  margin: 0;
+  font-size: var(--t-small);
+  color: var(--muted);
+}
+
+.drawer__conns {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--line);
+}
+
+.drawer__conns li {
+  border-bottom: 1px solid var(--line);
+}
+
+.drawer__conn {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  width: 100%;
+  min-height: 44px;
+  padding: var(--s-2) var(--s-1);
+  font: inherit;
+  color: var(--ink);
+  text-align: left;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+
+.drawer__conn:hover {
+  background: var(--g-sunk);
+}
+
+.drawer__conn-icon {
+  display: inline-flex;
+  flex: none;
+  color: var(--muted);
+}
+
+.drawer__conn-main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.drawer__conn-name {
+  font-size: var(--t-small);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.drawer__conn-meta {
+  font-size: var(--t-label);
+  color: var(--muted);
+}
+
+.drawer__conn-state {
+  display: inline-flex;
+  flex: none;
+}

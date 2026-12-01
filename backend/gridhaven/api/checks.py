@@ -3,7 +3,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Query, Response
 from pydantic import ValidationError
-from sqlalchemy import select
+from sqlalchemy import func, select
 
 from gridhaven.api.deps import SessionDep, get_or_404, unprocessable
 from gridhaven.checks.scheduler import run_check
@@ -97,6 +97,27 @@ def canvas_status(canvas_id: int, session: SessionDep) -> list[NodeStatus]:
     states: dict[int, list[CheckState]] = {}
     for node_id, state in rows:
         states.setdefault(node_id, []).append(state)
+    last_seen = dict(
+        session.execute(
+            select(Check.node_id, func.max(CheckResult.at))
+            .join(Node, Node.id == Check.node_id)
+            .join(CheckResult, CheckResult.check_id == Check.id)
+            .where(
+                Node.canvas_id == canvas_id,
+                Check.enabled.is_(True),
+                CheckResult.state == CheckState.up,
+            )
+            .group_by(Check.node_id)
+        ).all()
+    )
+    changed = dict(
+        session.execute(
+            select(Check.node_id, func.max(Check.last_change_at))
+            .join(Node, Node.id == Check.node_id)
+            .where(Node.canvas_id == canvas_id, Check.enabled.is_(True))
+            .group_by(Check.node_id)
+        ).all()
+    )
     out = []
     for node_id, items in states.items():
         if CheckState.down in items:
@@ -105,5 +126,13 @@ def canvas_status(canvas_id: int, session: SessionDep) -> list[NodeStatus]:
             state = CheckState.unknown
         else:
             state = CheckState.up
-        out.append(NodeStatus(node_id=node_id, state=state, checks=len(items)))
+        out.append(
+            NodeStatus(
+                node_id=node_id,
+                state=state,
+                checks=len(items),
+                last_seen=last_seen.get(node_id),
+                last_change_at=changed.get(node_id),
+            )
+        )
     return out

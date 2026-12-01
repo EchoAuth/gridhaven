@@ -190,7 +190,7 @@ describe("CanvasView", () => {
       vi.fn().mockImplementation((url: string) =>
         Promise.resolve(
           url === "/api/canvases/1/status"
-            ? ok([{ node_id: 5, state: "down", checks: 1 }])
+            ? ok([{ node_id: 5, state: "down", checks: 1, last_seen: null, last_change_at: null }])
             : ok(detail),
         ),
       ),
@@ -325,9 +325,51 @@ describe("CanvasView editor panel", () => {
       flowProps?.onNodeClick?.({} as never, flowProps.nodes!.find((n) => n.id === "n-5")!);
     });
     const panel = screen.getByRole("complementary", { name: "Inspector" });
-    expect((within(panel).getByLabelText("Label") as HTMLInputElement).value).toBe("opnsense");
+    expect(within(panel).getByRole("heading", { name: "opnsense" })).toBeTruthy();
+    expect(within(panel).getAllByText("10.0.1.1").length).toBeGreaterThan(0);
+    expect(within(panel).getAllByText("Unknown").length).toBeGreaterThan(0);
+    expect(within(panel).queryByLabelText("Label")).toBeNull();
+    fireEvent.click(within(panel).getByRole("button", { name: "Edit" }));
+    const form = screen.getByRole("complementary", { name: "Inspector" });
+    expect((within(form).getByLabelText("Label") as HTMLInputElement).value).toBe("opnsense");
+    fireEvent.click(within(form).getByRole("button", { name: "Cancel" }));
+    const back = screen.getByRole("complementary", { name: "Inspector" });
+    expect(within(back).getByRole("heading", { name: "opnsense" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Close panel" }));
     expect(screen.queryByRole("complementary", { name: "Inspector" })).toBeNull();
+  });
+
+  it("switches the drawer to the peer when a connection row is clicked", async () => {
+    setup(twoNodes);
+    await screen.findByText("switch");
+    vi.stubGlobal("matchMedia", (q: string) => ({ matches: true, media: q, addEventListener() {}, removeEventListener() {} }));
+    await act(async () => {
+      flowProps?.onNodeClick?.({} as never, flowProps.nodes!.find((n) => n.id === "n-5")!);
+    });
+    const panel = screen.getByRole("complementary", { name: "Inspector" });
+    expect(within(panel).getByRole("heading", { name: "opnsense" })).toBeTruthy();
+    await act(async () => {
+      fireEvent.click(within(panel).getByRole("button", { name: /switch/ }));
+    });
+    expect(within(panel).getByRole("heading", { name: "switch" })).toBeTruthy();
+  });
+
+  it("shows a read-only drawer without Edit or Add cable", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockImplementation((url: string) =>
+        Promise.resolve(url === "/api/canvases" ? ok([]) : ok(twoNodes)),
+      ),
+    );
+    renderAt("/canvas/1", true);
+    await screen.findByText("switch");
+    await act(async () => {
+      flowProps?.onNodeClick?.({} as never, flowProps.nodes!.find((n) => n.id === "n-5")!);
+    });
+    const panel = screen.getByRole("complementary", { name: "Inspector" });
+    expect(within(panel).getByRole("heading", { name: "opnsense" })).toBeTruthy();
+    expect(within(panel).queryByRole("button", { name: "Edit" })).toBeNull();
+    expect(within(panel).queryByRole("button", { name: "Add cable" })).toBeNull();
   });
 
   it("closes on Escape", async () => {
@@ -336,6 +378,7 @@ describe("CanvasView editor panel", () => {
     await act(async () => {
       flowProps?.onNodeClick?.({} as never, flowProps.nodes!.find((n) => n.id === "n-5")!);
     });
+    fireEvent.click(screen.getByRole("button", { name: "Edit" }));
     fireEvent.keyDown(screen.getByLabelText("Label"), { key: "Escape" });
     expect(screen.queryByRole("complementary", { name: "Inspector" })).toBeNull();
   });
@@ -346,6 +389,7 @@ describe("CanvasView editor panel", () => {
     await act(async () => {
       flowProps?.onNodeClick?.({} as never, flowProps.nodes!.find((n) => n.id === "n-5")!);
     });
+    fireEvent.click(screen.getByRole("button", { name: "Edit" }));
     fireEvent.change(screen.getByLabelText("Label"), { target: { value: "edge" } });
     fireEvent.keyDown(screen.getByLabelText("Label"), { key: "Escape" });
     expect(screen.getByRole("complementary", { name: "Inspector" })).toBeTruthy();
@@ -359,6 +403,7 @@ describe("CanvasView editor panel", () => {
     await act(async () => {
       flowProps?.onNodeClick?.({} as never, flowProps.nodes!.find((n) => n.id === "n-5")!);
     });
+    fireEvent.click(screen.getByRole("button", { name: "Edit" }));
     fireEvent.change(screen.getByLabelText("Label"), { target: { value: "edge" } });
     await act(async () => {
       flowProps?.onNodeClick?.({} as never, flowProps.nodes!.find((n) => n.id === "n-6")!);
@@ -404,6 +449,7 @@ describe("CanvasView editor panel", () => {
     await act(async () => {
       flowProps?.onNodeClick?.({} as never, flowProps.nodes!.find((n) => n.id === "n-6")!);
     });
+    fireEvent.click(screen.getByRole("button", { name: "Edit" }));
     fireEvent.click(screen.getByRole("button", { name: "Delete device" }));
     await waitFor(() => expect(flowProps?.nodes?.map((n) => n.id)).toEqual(["n-5"]));
     expect(flowProps?.edges).toHaveLength(0);
@@ -418,6 +464,7 @@ describe("CanvasView editor panel", () => {
     await act(async () => {
       flowProps?.onNodeClick?.({} as never, flowProps.nodes!.find((n) => n.id === "n-5")!);
     });
+    fireEvent.click(screen.getByRole("button", { name: "Edit" }));
     fireEvent.change(screen.getByLabelText("Label"), { target: { value: "edge" } });
     fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
     expect(await screen.findByText("This device no longer exists")).toBeTruthy();
@@ -494,7 +541,7 @@ describe("CanvasView keyboard and search", () => {
     expect(opt.textContent).toContain("opnsense");
     fireEvent.keyDown(input, { key: "Enter" });
     expect(await screen.findByText("Device")).toBeTruthy();
-    expect(await screen.findByDisplayValue("opnsense")).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "opnsense" })).toBeTruthy();
   });
 
   it("says when nothing matches and disables the field on an empty canvas", async () => {

@@ -17,6 +17,7 @@ export function useLiveStatus(
   onCheckState?: (ev: CheckStateEvent) => void,
 ) {
   const [statuses, setStatuses] = useState<Map<number, CheckState>>(() => new Map());
+  const [lastSeen, setLastSeen] = useState<Map<number, string | null>>(() => new Map());
   const [connection, setConnection] = useState<Connection>("connecting");
   const ownsRef = useRef(ownsNode);
   const onEventRef = useRef(onCheckState);
@@ -42,6 +43,7 @@ export function useLiveStatus(
           const next = new Map(rows.map((r) => [r.node_id, r.state]));
           knownRef.current = next;
           setStatuses(next);
+          setLastSeen(new Map(rows.map((r) => [r.node_id, r.last_seen ?? null])));
           if (open) setConnection("live");
         })
         .catch(() => {
@@ -71,6 +73,13 @@ export function useLiveStatus(
         return;
       }
       onEventRef.current?.(ev);
+      if (ev.state === "up") {
+        setLastSeen((prev) => {
+          const cur = prev.get(ev.node_id);
+          if (cur && Date.parse(cur) >= Date.parse(ev.at)) return prev;
+          return new Map(prev).set(ev.node_id, ev.at);
+        });
+      }
       if (!knownRef.current.has(ev.node_id) && ownsRef.current && !ownsRef.current(ev.node_id)) return;
       window.clearTimeout(timer);
       timer = window.setTimeout(refresh, DEBOUNCE_MS);
@@ -85,5 +94,5 @@ export function useLiveStatus(
 
   const refreshStatus = useCallback(() => refreshRef.current(), []);
 
-  return { statuses, connection, refreshStatus };
+  return { statuses, lastSeen, connection, refreshStatus };
 }
