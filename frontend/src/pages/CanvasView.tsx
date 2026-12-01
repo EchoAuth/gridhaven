@@ -45,7 +45,8 @@ import { buildLayout } from "../canvas/layout";
 import { edgeTypes, nodeTypes } from "../canvas/registry";
 import { applyLayoutToFlow, assignParallel, linkToEdge, nodeToFlow, toFlow } from "../canvas/toFlow";
 import { LabelsContext } from "../canvas/LabelsContext";
-import { placeLabels } from "../canvas/edgeLabels";
+import { formatSpeed } from "../canvas/LinkEdge";
+import { labelSize, placeLabels } from "../canvas/edgeLabels";
 import { ObstaclesContext } from "../canvas/ObstaclesContext";
 import { routeLink, type Rect } from "../canvas/routing";
 import { reparentOnDrop, zoneAtCentre } from "../canvas/zoneDrop";
@@ -533,15 +534,19 @@ function Editor({
       rects.set(n.id, { x: p.x, y: p.y, w, h });
     }
     return rects;
-  }, [nodes, getInternalNode]);
+  // nodesInitialized: measurements arrive after the nodes themselves.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [nodes, getInternalNode, nodesInitialized]);
 
-  const displayEdges = useMemo(() => {
-    if (!showLabels) return edges;
+  const nodesReady = useNodesInitialized();
+  const { displayEdges, unplaced } = useMemo(() => {
+    if (!nodesReady) return { displayEdges: edges, unplaced: 0 };
     const rects = obstacles;
     const boxes = [];
     for (const e of edges) {
-      const text = `${e.data?.label ?? ""}${e.data?.speedMbps ? "1000M" : ""}`;
-      if (!text) continue;
+      const label = e.data?.label ?? "";
+      const speed = e.data?.speedMbps ? formatSpeed(e.data.speedMbps) : "";
+      if (!label && !speed) continue;
       const a = rects.get(e.source);
       const b = rects.get(e.target);
       if (!a || !b) continue;
@@ -552,16 +557,19 @@ function Editor({
         { x: b.x + b.w / 2 + dx, y: b.y },
         others,
       );
-      const mx = mid.x;
-      const my = mid.y;
-      boxes.push({ id: e.id, x: mx, y: my, w: 16 + 7 * text.length, h: 20 });
+      boxes.push({ id: e.id, x: mid.x, y: mid.y, ...labelSize(label, speed) });
     }
     const placed = placeLabels(boxes, [...rects.values()]);
-    return edges.map((e) => {
-      const pos = placed.get(e.id);
-      return pos === undefined || !e.data ? e : { ...e, data: { ...e.data, labelPos: pos } };
-    });
-  }, [showLabels, obstacles, edges]);
+    let missed = 0;
+    for (const pos of placed.values()) if (pos === null) missed++;
+    return {
+      displayEdges: edges.map((e) => {
+        const pos = placed.get(e.id);
+        return pos === undefined || !e.data ? e : { ...e, data: { ...e.data, labelPos: pos } };
+      }),
+      unplaced: missed,
+    };
+  }, [nodesReady, obstacles, edges]);
 
   const devices = useMemo(
     () =>
@@ -749,6 +757,7 @@ function Editor({
             className="btn btn--secondary canvas-bar__toggle"
             aria-pressed={showLabels}
             aria-keyshortcuts="T"
+            title="Labels (T)"
             disabled={isEmpty}
             onClick={toggleLabels}
           >
@@ -806,6 +815,7 @@ function Editor({
       <ReactFlow
         nodes={displayNodes}
         edges={displayEdges}
+        data-label-unplaced={unplaced}
         onNodesChange={handleNodesChange}
         onEdgesChange={onEdgesChange}
         onConnect={onConnect}

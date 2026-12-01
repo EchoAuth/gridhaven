@@ -52,3 +52,9 @@ export function placeLabels(
   }
   return out;
 }
+
+/** Rendered pill size: padding, 12 px glyph, then label and speed text at 7 px a character. */
+export function labelSize(label: string, speed: string): { w: number; h: number } {
+  const w = 8 + 12 + (label ? 4 + 7 * label.length : 0) + (speed ? 4 + 7 * speed.length : 0) + 8;
+  return { w: Math.min(160, w), h: 20 };
+}

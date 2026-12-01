@@ -221,9 +221,40 @@ try {
   }
 
   if (flag("--labels")) {
+    const pillCount = () => page.evaluate(() => document.querySelectorAll(".flow-pill").length);
+    await page.evaluate(() => localStorage.removeItem("gridhaven.canvas.labels"));
+    await page.reload({ waitUntil: "networkidle" });
+    await page.waitForFunction(
+      (n) => document.querySelectorAll(".react-flow__node-device").length === n,
+      detail.nodes.length,
+      { timeout: 15_000 },
+    );
+    await page.waitForTimeout(300);
+    const atRest = await pillCount();
+    if (atRest !== 0) add("label at rest", String(atRest), "expected 0");
+
+    // Hover the midpoint of the first edge that carries a label or speed.
+    const labelled = new Set(detail.links.filter((l) => l.label || l.speed_mbps).map((l) => `l-${l.id}`));
+    const mid = await page.evaluate((ids) => {
+      const g = [...document.querySelectorAll(".react-flow__edge")].find((e) => ids.includes(e.getAttribute("data-id")));
+      if (!g) return null;
+      const p = g.querySelector(".react-flow__edge-path");
+      const m = p.getScreenCTM();
+      const q = p.getPointAtLength(p.getTotalLength() / 2);
+      return { x: m.a * q.x + m.c * q.y + m.e, y: m.b * q.x + m.d * q.y + m.f };
+    }, [...labelled]);
+    if (mid) {
+      await page.mouse.move(mid.x, mid.y);
+      await page.waitForTimeout(300);
+      const hovered = await pillCount();
+      if (hovered !== 1) add("label on hover", String(hovered), "expected 1");
+      await page.mouse.move(2, 2);
+      await page.waitForTimeout(300);
+    } else add("label on hover", "no labelled edge", "expected one");
+
     await page.keyboard.press("t");
     await page.waitForTimeout(300);
-    const { pills, nodes } = await page.evaluate(() => {
+    const { pills, nodes, unplaced } = await page.evaluate(() => {
       const r = (el) => {
         const b = el.getBoundingClientRect();
         return { x: b.left, y: b.top, w: b.width, h: b.height, t: el.textContent.trim() };
@@ -231,14 +262,28 @@ try {
       return {
         pills: [...document.querySelectorAll(".flow-pill")].map(r),
         nodes: [...document.querySelectorAll(".react-flow__node-device")].map(r),
+        unplaced: Number(document.querySelector(".react-flow")?.getAttribute("data-label-unplaced") ?? "0"),
       };
     });
+    const expected = labelled.size - unplaced;
+    if (pills.length < 1 || pills.length !== expected) add("label count", String(pills.length), `expected ${expected}`);
     for (let i = 0; i < pills.length; i++) {
       for (const n of nodes) if (hit(pills[i], n)) add("label on node", pills[i].t, n.t);
       for (let j = i + 1; j < pills.length; j++)
         if (hit(pills[i], pills[j])) add("labels overlap", pills[i].t, pills[j].t);
     }
     console.log(`${pills.length} labels checked`);
+
+    await page.reload({ waitUntil: "networkidle" });
+    await page.waitForTimeout(500);
+    const persisted = await pillCount();
+    if (persisted < 1) add("label persist", String(persisted), "expected pills after reload");
+    await page.addStyleTag({ content: ".react-flow__attribution { display: none !important; }" });
+    await page.screenshot({ path: join(outDir, "canvas-labels.png") });
+    console.log("wrote docs/screenshots/canvas-labels.png");
+    await page.keyboard.press("t");
+    await page.reload({ waitUntil: "networkidle" });
+    await page.waitForTimeout(500);
   }
 
   await page.addStyleTag({ content: ".react-flow__attribution { display: none !important; }" });

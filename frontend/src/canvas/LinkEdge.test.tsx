@@ -1,4 +1,4 @@
-import { cleanup, render } from "@testing-library/react";
+import { cleanup, fireEvent, render } from "@testing-library/react";
 import { Position, ReactFlowProvider } from "@xyflow/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -8,16 +8,17 @@ vi.mock("@xyflow/react", async (orig) => ({
   EdgeLabelRenderer: ({ children }: { children: React.ReactNode }) => <>{children}</>,
 }));
 import type { LinkKind } from "../api/types";
-import LinkEdge from "./LinkEdge";
+import { labelSize } from "./edgeLabels";
+import LinkEdge, { formatSpeed } from "./LinkEdge";
 import { LabelsContext } from "./LabelsContext";
 import { ObstaclesContext } from "./ObstaclesContext";
 import type { LinkEdgeData } from "./flowTypes";
 
 afterEach(cleanup);
 
-function edge(over: Partial<LinkEdgeData>, opts: { showLabels?: boolean; selected?: boolean; obstacles?: Map<string, { x: number; y: number; w: number; h: number }> } = {}) {
+function edge(over: Partial<LinkEdgeData>, opts: { showLabels?: boolean; labelPos?: { x: number; y: number } | null; selected?: boolean; obstacles?: Map<string, { x: number; y: number; w: number; h: number }> } = {}) {
   const data: LinkEdgeData = {
-    kind: "ethernet", label: "", vlanId: null, speedMbps: null, parallelIndex: 0, parallelCount: 1, ...over,
+    kind: "ethernet", label: "", vlanId: null, speedMbps: null, parallelIndex: 0, parallelCount: 1, ...(opts.labelPos !== undefined ? { labelPos: opts.labelPos } : {}), ...over,
   };
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const props: any = {
@@ -53,7 +54,7 @@ describe("LinkEdge", () => {
     expect(path.style.strokeDasharray || null).toBe(dash);
   });
   it.each([[1000, "1G"], [10000, "10G"], [100, "100M"]])("speed %i renders %s", (speedMbps, text) => {
-    const { container } = edge({ speedMbps }, { showLabels: true });
+    const { container } = edge({ speedMbps }, { showLabels: true, labelPos: { x: 0, y: 0 } });
     expect(container.querySelector(".flow-pill__speed")?.textContent).toBe(text);
   });
   it("renders no pill without label or speed", () => {
@@ -63,9 +64,34 @@ describe("LinkEdge", () => {
   it("hides the label by default and shows it with showLabels or selection", () => {
     expect(edge({ label: "uplink" }).container.querySelector(".flow-pill")).toBeNull();
     cleanup();
-    expect(edge({ label: "uplink" }, { showLabels: true }).container.querySelector(".flow-pill")).toBeTruthy();
+    expect(edge({ label: "uplink" }, { showLabels: true, labelPos: { x: 0, y: 0 } }).container.querySelector(".flow-pill")).toBeTruthy();
     cleanup();
     expect(edge({ label: "uplink" }, { selected: true }).container.querySelector(".flow-pill")).toBeTruthy();
+  });
+  it.each([[72, "72M"], [1000, "1G"], [2500, "2.5G"], [10000, "10G"]])("formatSpeed %i is %s", (v, t) => {
+    expect(formatSpeed(v)).toBe(t);
+  });
+  it("sizes the pill from labelSize", () => {
+    const { container } = edge({ label: "uplink", speedMbps: 2500 }, { showLabels: true, labelPos: { x: 1, y: 2 } });
+    const pill = container.querySelector(".flow-pill") as HTMLElement;
+    expect(pill.style.width).toBe(`${labelSize("uplink", "2.5G").w}px`);
+    expect(pill.style.height).toBe("20px");
+  });
+  it("uses labelPos when present and the midpoint when null", () => {
+    const at = (labelPos: { x: number; y: number } | null) => {
+      const { container } = edge({ label: "a", labelPos }, { selected: true });
+      const t = (container.querySelector(".flow-pill") as HTMLElement).style.transform;
+      cleanup();
+      return t;
+    };
+    expect(at({ x: 7, y: 9 })).toContain("translate(7px, 9px)");
+    expect(at(null)).not.toContain("translate(7px, 9px)");
+  });
+  it("shows the pill on hover", () => {
+    const { container } = edge({ label: "a" });
+    expect(container.querySelector(".flow-pill")).toBeNull();
+    fireEvent.mouseEnter(container.querySelector("g") as Element);
+    expect(container.querySelector(".flow-pill")).toBeTruthy();
   });
   it("has no marker and strokes with the kind token", () => {
     const { container } = edge({ kind: "wifi" });

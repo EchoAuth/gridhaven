@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { placeLabels } from "./edgeLabels";
+import { labelSize, placeLabels } from "./edgeLabels";
 
 const L = (id: string, x = 100, y = 100) => ({ id, x, y, w: 60, h: 20 });
 
@@ -25,5 +25,16 @@ describe("placeLabels", () => {
     const a = placeLabels([L("b"), L("a")], []);
     const b = placeLabels([L("a"), L("b")], []);
     expect([...a.entries()].sort()).toEqual([...b.entries()].sort());
+  });
+});
+
+describe("labelSize", () => {
+  it("adds padding, glyph and text", () => {
+    expect(labelSize("", "")).toEqual({ w: 28, h: 20 });
+    expect(labelSize("", "1G")).toEqual({ w: 28 + 4 + 14, h: 20 });
+    expect(labelSize("uplink", "10G")).toEqual({ w: 28 + 4 + 42 + 4 + 21, h: 20 });
+  });
+  it("caps at 160", () => {
+    expect(labelSize("x".repeat(40), "10G").w).toBe(160);
   });
 });

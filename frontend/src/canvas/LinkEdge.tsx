@@ -3,6 +3,7 @@ import { BaseEdge, EdgeLabelRenderer, type EdgeProps } from "@xyflow/react";
 import type { LinkKind } from "../api/types";
 import { linkGlyphs } from "../icons/links";
 import type { LinkFlowEdge } from "./flowTypes";
+import { labelSize } from "./edgeLabels";
 import { LabelsContext } from "./LabelsContext";
 import { ObstaclesContext } from "./ObstaclesContext";
 import { routeLink } from "./routing";
@@ -15,9 +16,10 @@ const DASH: Record<LinkKind, string | undefined> = {
   virtual: "1 4",
 };
 
+const TRUNC = { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" } as const;
+
 export function formatSpeed(mbps: number): string {
-  if (mbps === 1000) return "1G";
-  if (mbps === 10000) return "10G";
+  if (mbps >= 1000 && mbps % 500 === 0) return `${mbps / 1000}G`;
   return `${mbps}M`;
 }
 
@@ -35,13 +37,14 @@ export default function LinkEdge(props: EdgeProps<LinkFlowEdge>) {
   const midY = route.mid.y;
   const placed = data?.labelPos;
   const active = selected || hovered;
-  const labelX = placed && (showLabels || !active) ? placed.x : midX;
-  const labelY = placed && (showLabels || !active) ? placed.y : midY;
+  const labelX = placed ? placed.x : midX;
+  const labelY = placed ? placed.y : midY;
   const stroke = selected ? "var(--selection)" : `var(--link-${kind})`;
   const speed = data?.speedMbps ? formatSpeed(data.speedMbps) : "";
   const label = data?.label ?? "";
   const Glyph = linkGlyphs[kind];
-  const visible = active || (showLabels && placed !== null);
+  const visible = active || (showLabels && !!placed);
+  const size = labelSize(label, speed);
 
   return (
     <>
@@ -63,13 +66,19 @@ export default function LinkEdge(props: EdgeProps<LinkFlowEdge>) {
         <EdgeLabelRenderer>
           <div
             className={selected ? "flow-pill flow-pill--selected" : "flow-pill"}
-            style={{ transform: `translate(-50%, -50%) translate(${labelX}px, ${labelY}px)` }}
+            style={{
+              transform: `translate(-50%, -50%) translate(${labelX}px, ${labelY}px)`,
+              width: size.w,
+              height: size.h,
+              boxSizing: "border-box",
+            }}
+            title={[label, speed].filter(Boolean).join(" ")}
             data-kind={kind}
             onMouseEnter={() => setHovered(true)}
             onMouseLeave={() => setHovered(false)}
           >
             <Glyph width={12} height={12} />
-            {label && <span className="flow-pill__label">{label}</span>}
+            {label && <span className="flow-pill__label" style={TRUNC}>{label}</span>}
             {speed && <span className="flow-pill__speed num">{speed}</span>}
           </div>
         </EdgeLabelRenderer>
