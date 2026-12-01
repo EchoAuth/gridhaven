@@ -44,11 +44,11 @@ afterEach(() => {
 });
 
 describe("AppShell", () => {
-  it("has seven nav links with the active one marked", async () => {
+  it("has eight nav links with the active one marked", async () => {
     await mount("/docs");
     const nav = screen.getByRole("navigation", { name: "Primary" });
     const links = nav.querySelectorAll("a");
-    expect(links.length).toBe(7);
+    expect(links.length).toBe(8);
     const active = nav.querySelector('[aria-current="page"]');
     expect(active?.textContent).toBe("Docs");
     expect(await screen.findByText("v1.2.3")).toBeTruthy();
@@ -175,5 +175,16 @@ describe("AppShell", () => {
     fireEvent.click(await screen.findByRole("option", { name: /Services: only down/ }));
     expect(router.state.location.pathname).toBe("/services");
     expect(router.state.location.search).toBe("?down=1");
+  });
+
+  it("shows Health in the sidebar and offers Health commands", async () => {
+    const { router } = await mount("/docs");
+    expect(screen.getAllByRole("link", { name: "Health" }).length).toBeGreaterThan(0);
+    fireEvent.keyDown(document.body, { key: "k", ctrlKey: true });
+    fireEvent.click(await screen.findByRole("option", { name: /Go to Health/ }));
+    expect(router.state.location.pathname).toBe("/health");
+    fireEvent.keyDown(document.body, { key: "k", ctrlKey: true });
+    fireEvent.click(await screen.findByRole("option", { name: /Health: problems only/ }));
+    expect(router.state.location.search).toBe("?problems=1");
   });
 });

@@ -200,3 +200,9 @@ export const PlayIcon = (p: SVGProps<SVGSVGElement>) => (
     <path d="M7 4.5v11l8.5-5.5z" />
   </Icon>
 );
+
+export const HealthIcon = (p: SVGProps<SVGSVGElement>) => (
+  <Icon {...p}>
+    <path d="M2.5 10.5h3.5l2-5 3 9 2-4h4.5" />
+  </Icon>
+);

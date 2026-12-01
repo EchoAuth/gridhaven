@@ -20,6 +20,7 @@ import {
   ImportIcon,
   MenuIcon,
   ServicesIcon,
+  HealthIcon,
   SettingsIcon,
 } from "../icons/nav";
 import {
@@ -40,6 +41,7 @@ import "./shell.css";
 const NAV = [
   { to: "/canvas", label: "Canvas", Icon: CanvasIcon },
   { to: "/services", label: "Services", Icon: ServicesIcon },
+  { to: "/health", label: "Health", Icon: HealthIcon },
   { to: "/discovery", label: "Discovery", Icon: DiscoveryIcon },
   { to: "/import", label: "Import", Icon: ImportIcon },
   { to: "/docs", label: "Docs", Icon: DocsIcon },
@@ -195,6 +197,18 @@ function Shell() {
               label: "Services: only down",
               group: "Navigate" as const,
               run: () => navigate("/services?down=1"),
+            },
+            {
+              id: "health:go",
+              label: "Go to Health",
+              group: "Navigate" as const,
+              run: () => navigate("/health"),
+            },
+            {
+              id: "health:problems",
+              label: "Health: problems only",
+              group: "Navigate" as const,
+              run: () => navigate("/health?problems=1"),
             },
             {
               id: "discovery:go",
