@@ -36,7 +36,17 @@ from gridhaven.schemas.check import (
     NodeStatus,
 )
 from gridhaven.schemas.event import CanvasSummary, NodeEventRead
-from gridhaven.schemas.port import NodePorts, Observation, PortConnection, PortRow, PortUpdate
+from gridhaven.schemas.port import (
+    IngestResult,
+    NodePorts,
+    Observation,
+    ObservationBatch,
+    ObservationIn,
+    PortConnection,
+    PortRow,
+    PortUpdate,
+    UnresolvedNeighbour,
+)
 
 __all__ = [
     "BondCreate",
@@ -49,7 +59,11 @@ __all__ = [
     "CableTrace",
     "CableUpdate",
     "TraceHop",
+    "IngestResult",
     "NodePorts",
+    "ObservationBatch",
+    "ObservationIn",
+    "UnresolvedNeighbour",
     "Observation",
     "PortConnection",
     "PortRow",

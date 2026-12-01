@@ -67,7 +67,7 @@ Each milestone is one coding session and leaves `main` green (lint + tests + bui
 - [x] 31d2. Cabling UI (split from 31d): drag from port to port on front panels in the drawer (incl. a second device picker), "Add cable" action, cable list with delete, path trace view in the port row
 - [x] 31d3a. Bonds backend (split from 31d3): `bonds` table + `cables.bond_id`, `/api/canvases/{id}/bonds` CRUD, members' links folded into one bond link, `bond_id`/`member_count` on links and cables, dissolve below 2 members, typed client, pytest
 - [x] 31d3b. Bonds UI (split from 31d3): Map edge shows one link with member-count badge, drawer lists bonds with members, create bond from selected cables in the cable list, rename/delete, empty/loading/error states
-- [ ] 31d4. Observation ingest (split from 31d): `POST /api/nodes/{id}/ports/observations` bulk upsert for lldp/cdp/mac/arp, neighbour resolution by MAC/IP/hostname/chassis to nodes, stale observation expiry, pytest
+- [~] 31d4. Observation ingest (split from 31d): `POST /api/nodes/{id}/ports/observations` bulk upsert for lldp/cdp/mac/arp, neighbour resolution by MAC/IP/hostname/chassis to nodes, stale observation expiry, pytest
 - [ ] 31d5. SNMP polling backend (split from 31d): optional read-only v2c/v3 per device, credentials encrypted at rest (key from app secret, never echoed), IF-MIB/LLDP-MIB/BRIDGE-MIB/POWER-ETHERNET-MIB to observations, scheduler, mocked pytest
 - [ ] 31d6. Sources UI (split from 31d): SNMP settings per device in the drawer (test, poll now, last poll), source chips for lldp/cdp/mac/arp/snmp/cable, unresolved neighbours list with "add as device"
 - [ ] 32a. Services page: all checks table, uptime windows, history strip, filters

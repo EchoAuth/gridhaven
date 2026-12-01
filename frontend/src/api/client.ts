@@ -45,7 +45,10 @@ import type {
   CableCreate,
   CableTrace,
   CableUpdate,
+  IngestResult,
   NodePorts,
+  ObservationBatch,
+  UnresolvedNeighbour,
   PortRow,
   PortUpdate,
   Node,
@@ -282,6 +285,10 @@ export const api = {
     request<PortRow>("PUT", `/nodes/${nodeId}/ports/${encodeURIComponent(group)}/${number}`, b),
   deletePort: (nodeId: number, group: string, number: number) =>
     request<void>("DELETE", `/nodes/${nodeId}/ports/${encodeURIComponent(group)}/${number}`),
+  ingestObservations: (nodeId: number, b: ObservationBatch) =>
+    request<IngestResult>("POST", `/nodes/${nodeId}/ports/observations`, b),
+  unresolvedNeighbours: (canvasId: number) =>
+    request<UnresolvedNeighbour[]>("GET", `/canvases/${canvasId}/neighbours/unresolved`),
   listCables: (canvasId: number) => request<Cable[]>("GET", `/canvases/${canvasId}/cables`),
   createCable: (canvasId: number, b: CableCreate) =>
     request<Cable>("POST", `/canvases/${canvasId}/cables`, b),

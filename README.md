@@ -95,6 +95,7 @@ Settings are environment variables. The main ones:
 | `GRIDHAVEN_SEED_DEMO` | `false` | Fill an empty database with a demo canvas. `.env.example` sets `true`. |
 | `GRIDHAVEN_CHECKS_ENABLED` | `true` | Run the background check scheduler. |
 | `GRIDHAVEN_CHECK_RETENTION_DAYS` | `14` | Days of check results to keep. |
+| `GRIDHAVEN_OBSERVATION_TTL_HOURS` | `24` | Hours before LLDP, CDP, MAC, ARP and SNMP port observations expire. Manual entries never do. |
 | `GRIDHAVEN_SESSION_DAYS` | `14` | Days a login session stays valid. |
 | `GRIDHAVEN_COOKIE_SECURE` | `false` | Send the session cookie over HTTPS only. Set `true` behind HTTPS or a tunnel. |
 | `CF_TUNNEL_TOKEN` | empty | Cloudflare tunnel token. |

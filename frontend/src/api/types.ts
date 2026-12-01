@@ -570,6 +570,55 @@ export interface PortObservation {
   connected_node_id: number | null;
   connected_port_key: string | null;
   mac: string;
+  remote_chassis_id: string;
+  remote_port_id: string;
+  remote_name: string;
+  remote_ip: string;
+  remote_macs: string[];
+  observed_at: string;
+}
+
+export type ObservedSource = "lldp" | "cdp" | "mac" | "arp";
+
+export interface ObservationItem {
+  port: string;
+  state?: PortState;
+  speed_mbps?: number;
+  poe_watts?: number;
+  vlan_id?: number;
+  description?: string;
+  chassis_id?: string;
+  port_id?: string;
+  name?: string;
+  ip?: string;
+  macs?: string[];
+}
+
+export interface ObservationBatch {
+  source: ObservedSource;
+  replace?: boolean;
+  observed_at?: string;
+  items: ObservationItem[];
+}
+
+export interface IngestResult {
+  accepted: number;
+  resolved: number;
+  unresolved: number;
+  removed: number;
+  rejected: Array<{ index: number; error: string }>;
+}
+
+export interface UnresolvedNeighbour {
+  node_id: number;
+  node_label: string;
+  port_key: string;
+  source: PortSource;
+  chassis_id: string;
+  port_id: string;
+  name: string;
+  ip: string;
+  macs: string[];
   observed_at: string;
 }
 

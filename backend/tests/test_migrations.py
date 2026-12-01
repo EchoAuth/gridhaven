@@ -159,3 +159,24 @@ def test_bonds_migration_round_trip(tmp_path: Path) -> None:
     command.upgrade(cfg, "head")
     assert "bonds" in inspect(engine).get_table_names()
     engine.dispose()
+
+
+def test_port_observation_columns(tmp_path: Path) -> None:
+    url = f"sqlite:///{tmp_path / 'o.db'}"
+    cfg = alembic_config(url)
+    command.upgrade(cfg, "head")
+    engine = create_engine(url)
+    cols = {c["name"] for c in inspect(engine).get_columns("node_ports")}
+    assert {
+        "remote_chassis_id",
+        "remote_port_id",
+        "remote_name",
+        "remote_ip",
+        "remote_macs",
+    } <= cols
+    engine.dispose()
+    command.downgrade(cfg, "0010")
+    engine = create_engine(url)
+    cols = {c["name"] for c in inspect(engine).get_columns("node_ports")}
+    assert not cols & {"remote_chassis_id", "remote_macs"}
+    engine.dispose()

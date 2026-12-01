@@ -21,6 +21,7 @@ class Settings(BaseSettings):
     checks_enabled: bool = True
     check_retention_days: int = 14
     check_tick_s: float = 1.0
+    observation_ttl_hours: int = 24
     scan_max_hosts: int = 1024
     scan_prefer_nmap: bool = True
     session_days: int = 14

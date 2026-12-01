@@ -9,7 +9,17 @@ from sqlalchemy.orm import Session
 
 from gridhaven.api.deps import SessionDep, get_or_404, unprocessable
 from gridhaven.config import get_settings
-from gridhaven.models import Canvas, Check, CheckState, Link, Node, NodeEvent, ScanJob
+from gridhaven.models import (
+    Canvas,
+    Check,
+    CheckState,
+    Link,
+    Node,
+    NodeEvent,
+    NodePort,
+    PortSource,
+    ScanJob,
+)
 from gridhaven.schemas import (
     CanvasCreate,
     CanvasDetail,
@@ -19,6 +29,7 @@ from gridhaven.schemas import (
     Layout,
     LayoutFile,
     NodeEventRead,
+    UnresolvedNeighbour,
 )
 
 router = APIRouter(prefix="/canvases", tags=["canvases"])
@@ -197,6 +208,37 @@ def list_changes(
             .limit(limit)
         )
     )
+
+
+@router.get("/{canvas_id}/neighbours/unresolved", response_model=list[UnresolvedNeighbour])
+def unresolved_neighbours(canvas_id: int, session: SessionDep) -> list[UnresolvedNeighbour]:
+    get_or_404(session, Canvas, canvas_id)
+    rows = session.execute(
+        select(NodePort, Node.label)
+        .join(Node, Node.id == NodePort.node_id)
+        .where(
+            Node.canvas_id == canvas_id,
+            NodePort.source != PortSource.manual,
+            NodePort.connected_node_id.is_(None),
+        )
+        .order_by(NodePort.observed_at.desc(), NodePort.id.desc())
+    ).all()
+    return [
+        UnresolvedNeighbour(
+            node_id=r.node_id,
+            node_label=label,
+            port_key=f"{r.group_id}:{r.number}",
+            source=r.source,
+            chassis_id=r.remote_chassis_id,
+            port_id=r.remote_port_id,
+            name=r.remote_name,
+            ip=r.remote_ip,
+            macs=r.remote_macs or [],
+            observed_at=r.observed_at,
+        )
+        for r, label in rows
+        if r.remote_chassis_id or r.remote_name or r.remote_ip or r.remote_macs
+    ]
 
 
 @router.get("/{canvas_id}/summary", response_model=CanvasSummary)

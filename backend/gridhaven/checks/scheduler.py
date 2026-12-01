@@ -12,13 +12,20 @@ from gridhaven.checks import events
 from gridhaven.checks.probes import ProbeResult, run_probe
 from gridhaven.config import Settings
 from gridhaven.db import SessionLocal, get_engine, utcnow
-from gridhaven.models import Check, CheckResult, CheckState, NodeEvent
+from gridhaven.models import Check, CheckResult, CheckState, NodeEvent, NodePort, PortSource
 
 log = logging.getLogger(__name__)
 
 CONCURRENCY = 32
 PURGE_EVERY_S = 3600
 EVENT_DAYS = 30
+OBSERVED_SOURCES = (
+    PortSource.lldp,
+    PortSource.cdp,
+    PortSource.mac,
+    PortSource.arp,
+    PortSource.snmp,
+)
 
 SessionFactory = Callable[[], AbstractContextManager[Session]]
 
@@ -108,10 +115,16 @@ async def run_due(session_factory: SessionFactory, now: datetime) -> int:
     return len(due)
 
 
-def purge_old(session: Session, now: datetime, days: int) -> int:
+def purge_old(session: Session, now: datetime, days: int, observation_ttl_hours: int = 24) -> int:
     cutoff = now - timedelta(days=days)
     res = session.execute(delete(CheckResult).where(CheckResult.at < cutoff))
     session.execute(delete(NodeEvent).where(NodeEvent.at < now - timedelta(days=EVENT_DAYS)))
+    session.execute(
+        delete(NodePort).where(
+            NodePort.source.in_(OBSERVED_SOURCES),
+            NodePort.observed_at < now - timedelta(hours=observation_ttl_hours),
+        )
+    )
     session.commit()
     return res.rowcount or 0
 
@@ -129,7 +142,12 @@ async def scheduler_loop(settings: Settings) -> None:
             await run_due(factory, now)
             if last_purge is None or (now - last_purge).total_seconds() >= PURGE_EVERY_S:
                 with factory() as session:
-                    purge_old(session, now, settings.check_retention_days)
+                    purge_old(
+                        session,
+                        now,
+                        settings.check_retention_days,
+                        settings.observation_ttl_hours,
+                    )
                 last_purge = now
         except asyncio.CancelledError:
             raise

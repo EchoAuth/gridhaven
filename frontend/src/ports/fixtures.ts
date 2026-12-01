@@ -9,6 +9,11 @@ export const obs = (over: Partial<PortObservation> = {}): PortObservation => ({
   connected_node_id: null,
   connected_port_key: null,
   mac: "",
+  remote_chassis_id: "",
+  remote_port_id: "",
+  remote_name: "",
+  remote_ip: "",
+  remote_macs: [],
   observed_at: new Date(Date.now() - 120_000).toISOString(),
   ...over,
 });

@@ -19,6 +19,7 @@ Gridhaven reads its settings from environment variables. Defaults suit a trial r
 | `GRIDHAVEN_SEED_DEMO` | `false` | Fill an empty database with a demo canvas at startup. `.env.example` sets it to `true`. |
 | `GRIDHAVEN_CHECKS_ENABLED` | `true` | Run the background health check scheduler. |
 | `GRIDHAVEN_CHECK_RETENTION_DAYS` | `14` | Days of check results to keep. |
+| `GRIDHAVEN_OBSERVATION_TTL_HOURS` | `24` | Hours before LLDP, CDP, MAC, ARP and SNMP port observations expire. Manual entries never do. |
 | `GRIDHAVEN_CHECK_TICK_S` | `1.0` | Seconds between scheduler passes over due checks. |
 | `GRIDHAVEN_SCAN_MAX_HOSTS` | `1024` | Largest number of addresses a single network scan may cover. |
 | `GRIDHAVEN_SCAN_PREFER_NMAP` | `true` | Use nmap for scans when it is installed. |

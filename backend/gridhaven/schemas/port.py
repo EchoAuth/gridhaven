@@ -18,7 +18,24 @@ class Observation(BaseModel):
     connected_node_id: int | None
     connected_port_key: str | None
     mac: str
+    remote_chassis_id: str
+    remote_port_id: str
+    remote_name: str
+    remote_ip: str
+    remote_macs: list[str]
     observed_at: datetime
+
+    @field_validator(
+        "remote_chassis_id", "remote_port_id", "remote_name", "remote_ip", mode="before"
+    )
+    @classmethod
+    def _blank(cls, value: str | None) -> str:
+        return value or ""
+
+    @field_validator("remote_macs", mode="before")
+    @classmethod
+    def _no_macs(cls, value: list[str] | None) -> list[str]:
+        return list(value or [])
 
     @field_validator("observed_at")
     @classmethod
@@ -76,3 +93,55 @@ class PortUpdate(BaseModel):
         if len(set(value)) != len(value):
             raise ValueError("tagged VLANs must be unique")
         return value
+
+
+class ObservationIn(BaseModel):
+    port: str = Field(min_length=1, max_length=64)
+    state: PortState = PortState.unknown
+    speed_mbps: int | None = Field(default=None, gt=0)
+    poe_watts: float | None = Field(default=None, ge=0, le=100)
+    vlan_id: int | None = Field(default=None, ge=1, le=4094)
+    description: str | None = Field(default=None, max_length=120)
+    chassis_id: str | None = Field(default=None, max_length=64)
+    port_id: str | None = Field(default=None, max_length=64)
+    name: str | None = Field(default=None, max_length=255)
+    ip: str | None = Field(default=None, max_length=64)
+    macs: list[str] | None = Field(default=None, max_length=256)
+
+
+class ObservationBatch(BaseModel):
+    source: Literal["lldp", "cdp", "mac", "arp"]
+    replace: bool = False
+    observed_at: datetime | None = None
+    items: list[ObservationIn] = Field(min_length=1, max_length=1024)
+
+
+class Rejected(BaseModel):
+    index: int
+    error: str
+
+
+class IngestResult(BaseModel):
+    accepted: int
+    resolved: int
+    unresolved: int
+    removed: int
+    rejected: list[Rejected]
+
+
+class UnresolvedNeighbour(BaseModel):
+    node_id: int
+    node_label: str
+    port_key: str
+    source: PortSource
+    chassis_id: str
+    port_id: str
+    name: str
+    ip: str
+    macs: list[str]
+    observed_at: datetime
+
+    @field_validator("observed_at")
+    @classmethod
+    def _utc(cls, value: datetime) -> datetime:
+        return value.replace(tzinfo=UTC) if value.tzinfo is None else value

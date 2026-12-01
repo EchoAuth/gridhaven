@@ -249,6 +249,17 @@ describe("system, tokens and share", () => {
       method: "DELETE",
     });
   });
+
+  it("ingests observations and lists unresolved neighbours", async () => {
+    const batch = { source: "lldp" as const, replace: true, items: [{ port: "Gi1/0/3", name: "core" }] };
+    const post = await call(200, () => api.ingestObservations(4, batch));
+    expect(post).toMatchObject({ url: "/api/nodes/4/ports/observations", method: "POST" });
+    expect(JSON.parse(post.body as string)).toEqual(batch);
+    expect(await call(200, () => api.unresolvedNeighbours(2))).toMatchObject({
+      url: "/api/canvases/2/neighbours/unresolved",
+      method: "GET",
+    });
+  });
 });
 
 describe("device models", () => {

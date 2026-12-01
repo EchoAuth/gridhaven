@@ -9,8 +9,16 @@ from gridhaven.api.models_catalog import _from_row
 from gridhaven.catalog.loader import expand_ports, load_builtin
 from gridhaven.catalog.schema import ModelDefinition
 from gridhaven.models import Cable, DeviceModel, Node, NodePort, PortSource, PortState
+from gridhaven.neighbours import normalize_mac, resolve
 from gridhaven.ports import merge_ports, port_key
-from gridhaven.schemas import NodePorts, PortRow, PortUpdate
+from gridhaven.schemas import (
+    IngestResult,
+    NodePorts,
+    ObservationBatch,
+    PortRow,
+    PortUpdate,
+)
+from gridhaven.schemas.port import Rejected
 
 router = APIRouter(prefix="/nodes/{node_id}/ports", tags=["ports"])
 
@@ -54,6 +62,11 @@ def _cable_rows(session: Session, node: Node) -> list[NodePort]:
                     tagged_vlans=[],
                     description="",
                     mac="",
+                    remote_chassis_id="",
+                    remote_port_id="",
+                    remote_name="",
+                    remote_ip="",
+                    remote_macs=[],
                     connected_node_id=other[0],
                     connected_port_key=other[1],
                     observed_at=now,
@@ -106,6 +119,84 @@ def _check_peer(session: Session, node: Node, data: dict) -> None:
         )
         if key not in valid:
             raise unprocessable(f"connected_port_key {key!r} is not a port of the connected node")
+
+
+@router.post("/observations", response_model=IngestResult)
+def ingest_observations(
+    node_id: int, body: ObservationBatch, session: SessionDep, _user: UserDep
+) -> IngestResult:
+    node = get_or_404(session, Node, node_id)
+    if node.model_slug is None:
+        raise HTTPException(status_code=409, detail="Node has no device model")
+    model = _model_for(session, node.model_slug)
+    if model is None:
+        raise HTTPException(status_code=409, detail="Node's device model no longer exists")
+    ports = expand_ports(model)
+    by_key = {port_key(p.group, p.number): p for p in ports}
+    by_label = {p.label.lower(): p for p in ports}
+    source = PortSource(body.source)
+    observed_at = body.observed_at or datetime.now(UTC)
+
+    seen: set[tuple[str, int]] = set()
+    rejected: list[Rejected] = []
+    resolved = 0
+    for index, item in enumerate(body.items):
+        port = by_key.get(item.port) or by_label.get(item.port.strip().lower())
+        if port is None:
+            rejected.append(Rejected(index=index, error=f"port {item.port!r} is not in the model"))
+            continue
+        seen.add((port.group, port.number))
+        row = session.scalar(
+            select(NodePort).where(
+                NodePort.node_id == node.id,
+                NodePort.group_id == port.group,
+                NodePort.number == port.number,
+                NodePort.source == source,
+            )
+        )
+        if row is None:
+            row = NodePort(node_id=node.id, group_id=port.group, number=port.number, source=source)
+            session.add(row)
+        macs = [m for m in (normalize_mac(m) for m in item.macs or []) if m]
+        peer_id, peer_key = resolve(session, node, item)
+        row.state = item.state
+        row.speed_mbps = item.speed_mbps
+        row.poe_watts = item.poe_watts
+        row.vlan_id = item.vlan_id
+        row.tagged_vlans = []
+        row.description = item.description or ""
+        row.remote_chassis_id = item.chassis_id or ""
+        row.remote_port_id = item.port_id or ""
+        row.remote_name = item.name or ""
+        row.remote_ip = item.ip or ""
+        row.remote_macs = macs
+        row.mac = macs[0] if macs else ""
+        row.connected_node_id = peer_id
+        row.connected_port_key = peer_key
+        row.observed_at = observed_at
+        if peer_id is not None:
+            resolved += 1
+
+    removed = 0
+    if body.replace:
+        stale = [
+            r
+            for r in session.scalars(
+                select(NodePort).where(NodePort.node_id == node.id, NodePort.source == source)
+            )
+            if (r.group_id, r.number) not in seen
+        ]
+        for r in stale:
+            session.delete(r)
+        removed = len(stale)
+    session.commit()
+    return IngestResult(
+        accepted=len(body.items) - len(rejected),
+        resolved=resolved,
+        unresolved=len(body.items) - len(rejected) - resolved,
+        removed=removed,
+        rejected=rejected,
+    )
 
 
 @router.put("/{group}/{number}", response_model=PortRow)
