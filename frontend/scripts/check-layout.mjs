@@ -4,6 +4,7 @@
 //        --labels presses t and checks label pills against nodes and each other;
 //        --style curved|orthogonal sets the link style first (default curved); orthogonal adds a right-angle rule;
 //        --collapse collapses the first zone with children, checks links re-anchor, saves and reloads (shot canvas-zone-collapsed.png);
+//        --lod zooms to the far, mid and detail levels and checks the rules, a fixed card footprint, and what each level shows (shots canvas-lod-far.png, canvas-lod-detail.png);
 //        --no-fail writes the screenshot and prints offenders but exits 0 (for a "before" shot).
 import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
@@ -451,6 +452,108 @@ try {
     const az = after.zones.find((z) => z.id === zone.id);
     if (az.collapsed || Math.abs(az.width - sz.width) > 1 || Math.abs(az.height - sz.height) > 1)
       add("expand did not restore", zone.name, `${az.width}x${az.height} collapsed=${az.collapsed}`);
+  }
+
+  if (flag("--lod")) {
+    const lodNow = () => page.evaluate(() => document.querySelector(".canvas-view")?.getAttribute("data-lod"));
+    const order = ["far", "mid", "detail"];
+    const zoomTo = async (target) => {
+      for (let i = 0; i < 20; i++) {
+        const cur = await lodNow();
+        if (cur === target) {
+          await page.mouse.move(0, 0);
+          await page.waitForTimeout(500);
+          return true;
+        }
+        const dir = order.indexOf(target) > order.indexOf(cur) ? "zoomin" : "zoomout";
+        await page.locator(`.react-flow__controls-${dir}`).click();
+        await page.waitForTimeout(350);
+      }
+      return false;
+    };
+    const sizes = {};
+    for (const target of ["mid", "far", "detail"]) {
+      if (!(await zoomTo(target))) {
+        add("lod zoom", target, "not reached in 20 clicks");
+        continue;
+      }
+      const r = await read();
+      const d = Object.entries(r.devices);
+      const z = Object.entries(r.zones);
+      for (let i = 0; i < d.length; i++)
+        for (let j = i + 1; j < d.length; j++) if (hit(d[i][1], d[j][1])) add(`${target}: devices overlap`, d[i][0], d[j][0]);
+      for (const [id, rc] of d) for (const [zid, zr] of z) if (zid !== zoneOf.get(id) && hit(rc, zr)) add(`${target}: device on another zone`, id, zid);
+      const pts = await page.evaluate(() =>
+        [...document.querySelectorAll(".react-flow__edge")].map((g) => {
+          const p = g.querySelector(".react-flow__edge-path");
+          const len = p.getTotalLength();
+          const m = p.getScreenCTM();
+          const out = [];
+          for (let at = 0; at <= len + 4; at += 4) {
+            const q = p.getPointAtLength(Math.min(at, len));
+            out.push({ x: m.a * q.x + m.c * q.y + m.e, y: m.b * q.x + m.d * q.y + m.f });
+          }
+          return { id: g.getAttribute("data-id"), pts: out };
+        }),
+      );
+      for (const e of pts) {
+        const l = linksById.get(e.id);
+        const own = l ? [`n-${l.source_id}`, `n-${l.target_id}`] : [];
+        for (const [nid, rc] of d) {
+          if (own.includes(nid)) continue;
+          const inner = { x: rc.x + TOL, y: rc.y + TOL, w: rc.w - 2 * TOL, h: rc.h - 2 * TOL };
+          if (e.pts.some((q) => q.x > inner.x && q.x < inner.x + inner.w && q.y > inner.y && q.y < inner.y + inner.h))
+            add(`${target}: edge-through-node`, e.id, nid);
+        }
+      }
+      const handles = await page.evaluate(
+        () => [...document.querySelectorAll(".flow-handle")].filter((h) => Number(getComputedStyle(h).opacity) > 0).length,
+      );
+      if (handles > 0) offenders.push({ rule: `${target}: visible handle`, a: String(handles), b: "at rest" });
+
+      const facts = await page.evaluate(() => {
+        const shown = (el) => {
+          const cs = getComputedStyle(el);
+          const b = el.getBoundingClientRect();
+          return cs.visibility === "visible" && Number(cs.opacity) > 0 && b.width > 0;
+        };
+        return {
+          sizes: Object.fromEntries(
+            [...document.querySelectorAll(".react-flow__node-device")].map((n) => [n.getAttribute("data-id"), [n.offsetWidth, n.offsetHeight]]),
+          ),
+          labelsHidden: [...document.querySelectorAll(".faceplate__label")].every((el) => getComputedStyle(el).visibility === "hidden"),
+          dots: [...document.querySelectorAll(".faceplate__status")].map(shown),
+          hosts: [...document.querySelectorAll(".faceplate__host")].filter(shown).length,
+          hostsWhole: [...document.querySelectorAll(".faceplate__host")].filter((el) => shown(el) && el.scrollWidth <= el.clientWidth).length,
+          ports: [...document.querySelectorAll(".faceplate__port")].filter(shown).length,
+        };
+      });
+      sizes[target] = facts.sizes;
+      if (target === "far") {
+        if (!facts.labelsHidden) add("far: label", "faceplate__label", "visibility not hidden");
+        if (facts.dots.length === 0 || !facts.dots.every(Boolean)) add("far: status dot", "faceplate__status", "not visible");
+      }
+      if (target === "detail") {
+        if (facts.hosts < 1) add("detail: hostname", "faceplate__host", "none visible");
+        else if (facts.hostsWhole < 1) add("detail: hostname", "faceplate__host", "clipped on every card");
+        if (facts.ports < 1) add("detail: port", "faceplate__port", "none visible");
+      }
+      if (target !== "detail" && (facts.hosts > 0 || facts.ports > 0)) add(`${target}: detail text`, "host or port", "visible below detail");
+      if (target !== "mid") {
+        await page.addStyleTag({ content: ".react-flow__attribution { display: none !important; }" });
+        await page.screenshot({ path: join(outDir, `canvas-lod-${target}.png`) });
+        console.log(`wrote docs/screenshots/canvas-lod-${target}.png`);
+      }
+    }
+    // Footprint: the same box at every level.
+    for (const id of Object.keys(sizes.mid ?? {})) {
+      for (const t of ["far", "detail"]) {
+        const a = sizes.mid[id];
+        const b = sizes[t]?.[id];
+        if (!b || Math.abs(a[0] - b[0]) > TOL || Math.abs(a[1] - b[1]) > TOL)
+          add("footprint", label.get(id) ?? id, `mid ${a.join("x")} vs ${t} ${b ? b.join("x") : "missing"}`);
+      }
+    }
   }
 
   // Light theme result, for a visual check of the type hues on Paper.

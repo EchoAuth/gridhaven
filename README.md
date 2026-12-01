@@ -16,6 +16,7 @@ MIT licence.
 ## Features
 
 - Canvas of devices with faceplates, typed links and VLAN or zone groups; layouts are saved per canvas and export as an image.
+- Zoom changes how much a card shows, and never its size: below 0.6 only the icon and status, from 0.6 to 1.2 the usual card, above 1.2 also the hostname and service ports. Image exports always use the usual card.
 - Live checks (ping, TCP, HTTP) with status on every node; results are kept for a configurable number of days.
 - Discovery: scan a subnet and add the hosts it finds to a canvas.
 - Imports from files and from a Proxmox server.

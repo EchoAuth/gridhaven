@@ -8,8 +8,9 @@ describe("Faceplate", () => {
   it("shows label and ip", () => {
     const { container } = render(<Faceplate type="server" label="pve-01" ip="10.0.10.11" hostname="pve" />);
     expect(screen.getByText("pve-01")).toBeTruthy();
-    expect(screen.getByText("10.0.10.11").className).toContain("num");
-    expect(screen.queryByText("pve")).toBeNull();
+    expect(screen.getByText("10.0.10.11").parentElement?.className).toContain("num");
+    // The hostname is always in the DOM; CSS shows it at detail zoom only.
+    expect(screen.getByText("pve").className).toBe("faceplate__host");
     expect(container.firstElementChild?.getAttribute("data-type")).toBe("server");
   });
   it("falls back to hostname then type", () => {
@@ -89,6 +90,19 @@ describe("Faceplate pill", () => {
     expect(chips).toHaveLength(4);
     expect(chips[3].textContent).toBe("+2");
     expect(chips[0].textContent).toBe("SSH 20");
+  });
+  it("keeps the name and port in their own spans", () => {
+    const { container } = render(<Faceplate type="nas" label="a" services={[{ name: "SSH", port: 22 }]} />);
+    expect(container.querySelector(".faceplate__chip-name")?.textContent).toBe("SSH");
+    expect(container.querySelector(".faceplate__port")?.textContent).toBe("22");
+  });
+  it("renders the host span only when both ip and hostname exist", () => {
+    const { container, rerender } = render(<Faceplate type="vm" label="a" ip="10.0.0.1" />);
+    expect(container.querySelector(".faceplate__host")).toBeNull();
+    rerender(<Faceplate type="vm" label="a" hostname="a.lan" />);
+    expect(container.querySelector(".faceplate__host")).toBeNull();
+    rerender(<Faceplate type="vm" label="a" ip="10.0.0.1" hostname="a.lan" />);
+    expect(container.querySelector(".faceplate__host")?.textContent).toBe("a.lan");
   });
   it("renders no chip row without services", () => {
     const { container, rerender } = render(<Faceplate type="nas" label="a" />);

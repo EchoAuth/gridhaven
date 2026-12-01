@@ -13,6 +13,7 @@ import {
   useNodesInitialized,
   useNodesState,
   useReactFlow,
+  useViewportStore,
   type Connection,
   type IsValidConnection,
   type Node as RFNode,
@@ -44,6 +45,7 @@ import NodeDocsButton from "../docs/NodeDocsButton";
 import ChecksSection from "../checks/ChecksSection";
 import { backgroundProps, useResolvedPattern } from "../canvas/canvasPattern";
 import { autoLayout } from "../canvas/autoLayout";
+import { lodForZoom, type Lod } from "../canvas/lod";
 import { buildLayout } from "../canvas/layout";
 import { CHIP_H, CHIP_W, collapseView, worstStatus } from "../canvas/collapse";
 import { edgeTypes, nodeTypes } from "../canvas/registry";
@@ -165,6 +167,12 @@ function Editor({
   onReloaded: (d: CanvasDetail) => void;
 }) {
   const readOnly = useReadOnly();
+  // Level of detail from zoom; the selector returns the level, so this re-renders only when it changes.
+  const lodRef = useRef<Lod>("mid");
+  const lod = useViewportStore((s) => {
+    lodRef.current = lodForZoom(s.transform[2], lodRef.current);
+    return lodRef.current;
+  });
   const [initial] = useState(() => toFlow(detail));
   const [nodes, setNodes, onNodesChange] = useNodesState<FlowNode>(
     initial.nodes,
@@ -1061,6 +1069,7 @@ function Editor({
     <div
       className={connecting ? "canvas-view canvas-view--connecting" : "canvas-view"}
       ref={viewRef}
+      data-lod={lod}
       tabIndex={-1}
     >
       <TopbarActions>

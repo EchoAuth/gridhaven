@@ -82,12 +82,17 @@ export async function exportCanvasImage(
   let url: string;
   // Link flow animation is off in the output: strokes are solid and static.
   el.classList.add("is-exporting");
+  // Output is always the mid level, whatever the zoom on screen.
+  const lod = el.getAttribute("data-lod");
+  el.setAttribute("data-lod", "mid");
   try {
     url = kind === "png" ? await toPng(target, options) : await toSvg(target, options);
   } catch {
     throw new Error("Could not render the canvas image");
   } finally {
     el.classList.remove("is-exporting");
+    if (lod === null) el.removeAttribute("data-lod");
+    else el.setAttribute("data-lod", lod);
   }
   download(url, fileName);
 }

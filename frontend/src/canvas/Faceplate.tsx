@@ -37,6 +37,7 @@ export default function Faceplate({ type, label, ip, hostname, status, selected,
   const halo = status === "down" ? " faceplate--halo-down" : status === "warn" ? " faceplate--halo-degraded" : "";
   const tagText = status === "down" ? "DOWN" : status === "warn" ? "DEGRADED" : null;
   const cls = `faceplate faceplate--type-${type}${selected ? " faceplate--selected" : ""}${halo}`;
+  const showHost = Boolean(ip && hostname);
   const subClass = ip ? "faceplate__sub num" : hostname ? "faceplate__sub" : "faceplate__sub faceplate__sub--type";
   return (
     <div className={cls} data-type={type}>
@@ -55,14 +56,17 @@ export default function Faceplate({ type, label, ip, hostname, status, selected,
               </span>
             )}
           </span>
-          <span className={subClass}>{sub}</span>
+          <span className={subClass}>
+            {showHost ? <span className="faceplate__ip">{sub}</span> : sub}
+            {showHost && <span className="faceplate__host">{hostname}</span>}
+          </span>
         </span>
       </div>
       {chips.length > 0 && (
         <span className="faceplate__chips">
           {chips.slice(0, MAX_CHIPS).map((c) => (
             <span key={`${c.name}:${c.port}`} className="faceplate__chip">
-              {c.name} <span className="faceplate__port">{c.port}</span>
+              <span className="faceplate__chip-name">{c.name}</span> <span className="faceplate__port">{c.port}</span>
             </span>
           ))}
           {extra > 0 && <span className="faceplate__chip faceplate__chip--more">+{extra}</span>}

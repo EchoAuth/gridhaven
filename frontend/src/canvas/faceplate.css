@@ -147,6 +147,95 @@
   color: var(--ink);
 }
 
+/* Level of detail. The card box is fixed at every level: parts are hidden with visibility or a zero
+   width inside their own line, never display: none on a line, so the size never changes. Mid is the default. */
+.faceplate__host,
+.faceplate__port {
+  display: inline-block;
+  width: 0;
+  overflow: hidden;
+  vertical-align: bottom;
+  visibility: hidden;
+  opacity: 0;
+}
+.faceplate__host {
+  font-family: var(--font-ui);
+}
+.faceplate__host::before {
+  content: " \00b7 ";
+  white-space: pre;
+}
+
+[data-lod="detail"] .faceplate__host,
+[data-lod="detail"] .faceplate__port {
+  display: inline;
+  width: auto;
+  visibility: visible;
+  opacity: 1;
+}
+[data-lod="detail"] .faceplate__port {
+  margin-left: 0;
+}
+/* The text column (about 104px) fits an IP or a hostname, not both, so detail swaps the IP for the
+   hostname rather than clipping either; the IP is still in the inspector. */
+[data-lod="detail"] .faceplate__ip {
+  display: none;
+}
+[data-lod="detail"] .faceplate__host {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+[data-lod="detail"] .faceplate__host::before {
+  content: none;
+}
+
+[data-lod="far"] .faceplate__label,
+[data-lod="far"] .faceplate__sub,
+[data-lod="far"] .faceplate__tag,
+[data-lod="far"] .faceplate__chips {
+  visibility: hidden;
+  opacity: 0;
+}
+[data-lod="far"] .faceplate__tile {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+}
+[data-lod="far"] .faceplate__tile svg {
+  width: 32px;
+  height: 32px;
+}
+[data-lod="far"] .faceplate__status {
+  top: var(--s-2);
+  right: var(--s-3);
+  width: 12px;
+  height: 12px;
+}
+/* Far drops the DOWN and DEGRADED tag, so the dot carries a ring: solid for down, dashed for degraded. */
+[data-lod="far"] .faceplate__status--down {
+  outline: 2px solid var(--down);
+  outline-offset: 2px;
+}
+[data-lod="far"] .faceplate__status--warn {
+  outline: 2px dashed var(--warn);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .faceplate__label,
+  .faceplate__sub,
+  .faceplate__tag,
+  .faceplate__chips,
+  .faceplate__host,
+  .faceplate__port {
+    transition: opacity 120ms ease-out;
+  }
+}
+
 .faceplate__status {
   position: absolute;
   top: var(--s-2);
