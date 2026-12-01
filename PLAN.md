@@ -82,7 +82,7 @@ Each milestone is one coding session and leaves `main` green (lint + tests + bui
 - [x] 33a1. Racks backend (split from 33a for scope): `racks` + `rack_units` tables, `/api/racks` CRUD, mount/unmount devices at U positions with overlap and bounds validation (height from device model, default 1U), per-rack power budget and summed draw, typed client, pytest
 - [x] 33a2. Racks UI (split from 33a): `/racks` list + rack elevation (front U grid, device faceplates at U positions, empty slots), mount/move/unmount, power bar per rack, sidebar + palette entries, empty/loading/error states
 - [x] 33a3. Floor plans backend (split from 33a): `floor_plans` + `floor_pins` tables, image upload (PNG/JPEG/SVG sanitised, size cap, stored under data dir), `/api/floor-plans` CRUD + pins (node or rack, x/y as 0..1 fractions), typed client, pytest
-- [~] 33a4. Floor plans UI (split from 33a): `/floor-plans` list + viewer with uploaded image, drag-to-pin devices/racks, pin status dots, click pin opens node drawer, sidebar + palette entries, empty/loading/error states
+- [x] 33a4. Floor plans UI (split from 33a): `/floor-plans` list + viewer with uploaded image, drag-to-pin devices/racks, pin status dots, click pin opens node drawer, sidebar + palette entries, empty/loading/error states
 - [ ] 33b. IP addresses (subnets, VLANs, conflicts, DHCP import), Domains and Exposure
 - [ ] 33c. Backups, Power, Updates, Configs, Logs, Media pages with manual entry and plugin hooks
 - [ ] 33d. Sidebar regroup, command palette entries for all pages, README and docs for ports, alerts and every new page, screenshots per theme
