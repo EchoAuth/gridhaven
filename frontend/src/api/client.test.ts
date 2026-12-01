@@ -388,3 +388,45 @@ describe("api.services.list", () => {
     expect(f.mock.calls[1][0]).toBe("/api/services");
   });
 });
+
+describe("api.health", () => {
+  it("lists with no query by default and builds filters", async () => {
+    const f = respond(200, []);
+    vi.stubGlobal("fetch", f);
+    await api.health.list();
+    await api.health.list({ canvas_id: 2, node_id: 5, kind: "cert", problems: true });
+    await api.health.list({ problems: false });
+    expect(f.mock.calls[0][0]).toBe("/api/health-items");
+    expect(f.mock.calls[1][0]).toBe("/api/health-items?canvas_id=2&node_id=5&kind=cert&problems=1");
+    expect(f.mock.calls[2][0]).toBe("/api/health-items");
+  });
+
+  it("requests the summary", async () => {
+    const f = respond(200, []);
+    vi.stubGlobal("fetch", f);
+    await api.health.summary();
+    await api.health.summary({ canvas_id: 1, problems: true });
+    expect(f.mock.calls[0][0]).toBe("/api/health-items/summary");
+    expect(f.mock.calls[1][0]).toBe("/api/health-items/summary?canvas_id=1&problems=1");
+  });
+
+  it("creates, updates, removes and ingests", async () => {
+    const f = respond(200, {});
+    vi.stubGlobal("fetch", f);
+    await api.health.create({ node_id: 3, kind: "psu", name: "PSU 1", data: { status: "ok" } });
+    await api.health.update(9, { name: "PSU 2" });
+    await api.health.remove(9);
+    await api.health.ingest(3, {
+      source: "agent",
+      items: [{ kind: "psu", name: "PSU 1", data: { status: "ok" } }],
+    });
+    const calls = f.mock.calls.map((c) => [c[0], c[1]?.method]);
+    expect(calls).toEqual([
+      ["/api/health-items", "POST"],
+      ["/api/health-items/9", "PATCH"],
+      ["/api/health-items/9", "DELETE"],
+      ["/api/nodes/3/health/observations", "POST"],
+    ]);
+    expect(JSON.parse(f.mock.calls[3][1]?.body as string).source).toBe("agent");
+  });
+});

@@ -840,3 +840,72 @@ export interface ServiceParams {
   kind?: CheckKind;
   q?: string;
 }
+
+export type HealthKind = "cert" | "pool" | "psu" | "sensor" | "disk" | "container";
+export type HealthState = "ok" | "warn" | "degraded" | "unknown";
+
+export interface HealthItem {
+  id: number;
+  node_id: number;
+  kind: HealthKind;
+  name: string;
+  source: string;
+  data: Record<string, unknown>;
+  state: HealthState;
+  detail: string;
+  observed_at: string | null;
+  warn_override: number | null;
+  crit_override: number | null;
+  updated_at: string;
+}
+
+export interface HealthDeviceGroup {
+  node_id: number;
+  node_name: string;
+  node_type: NodeType;
+  canvas_id: number;
+  canvas_name: string;
+  state: HealthState;
+  counts: Record<HealthState, number>;
+  items: HealthItem[];
+}
+
+export interface HealthParams {
+  canvas_id?: number;
+  node_id?: number;
+  kind?: HealthKind;
+  problems?: boolean;
+}
+
+export interface HealthItemCreate {
+  node_id: number;
+  kind: HealthKind;
+  name: string;
+  data: Record<string, unknown>;
+  warn_override?: number | null;
+  crit_override?: number | null;
+}
+
+export interface HealthItemUpdate {
+  name?: string;
+  data?: Record<string, unknown>;
+  warn_override?: number | null;
+  crit_override?: number | null;
+}
+
+export interface HealthObservation {
+  kind: HealthKind;
+  name: string;
+  data: Record<string, unknown>;
+  observed_at?: string;
+}
+
+export interface HealthIngestBody {
+  source: string;
+  items: HealthObservation[];
+}
+
+export interface HealthIngestResult {
+  created: number;
+  updated: number;
+}

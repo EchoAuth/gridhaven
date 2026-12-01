@@ -116,3 +116,22 @@ def test_seed_cables(session: Session) -> None:
     assert any(c.a_side == "rear" or c.b_side == "rear" for c in cables)
     seed_demo(session)
     assert len(session.scalars(select(Cable)).all()) == len(cables)
+
+
+def test_seed_demo_health_items(client) -> None:  # type: ignore[no-untyped-def]
+    from sqlalchemy.orm import Session as S
+
+    from gridhaven.db import SessionLocal, get_engine
+    from gridhaven.models import HealthItem
+
+    with SessionLocal(bind=get_engine()) as s:
+        assert isinstance(s, S)
+        assert seed_demo(s)
+    groups = client.get("/api/health-items/summary").json()
+    items = [i for g in groups for i in g["items"]]
+    assert len(groups) == 3 and len(items) == 10
+    assert {i["kind"] for i in items} == {"cert", "pool", "psu", "sensor", "disk", "container"}
+    assert {"ok", "warn", "degraded"} <= {i["state"] for i in items}
+    problems = client.get("/api/health-items/summary?problems=1").json()
+    assert {i["state"] for g in problems for i in g["items"]} == {"warn", "degraded"}
+    assert HealthItem  # model exported

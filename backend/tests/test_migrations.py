@@ -29,6 +29,7 @@ EXPECTED = {
     "cables",
     "bonds",
     "snmp_configs",
+    "health_items",
 }
 
 
@@ -194,4 +195,23 @@ def test_snmp_configs_table(tmp_path: Path) -> None:
     assert "snmp_configs" not in inspect(engine).get_table_names()
     command.upgrade(cfg, "head")
     assert "snmp_configs" in inspect(engine).get_table_names()
+    engine.dispose()
+
+
+def test_health_items_migration_round_trip(tmp_path: Path) -> None:
+    url = f"sqlite:///{tmp_path / 'h.db'}"
+    cfg = alembic_config(url)
+    command.upgrade(cfg, "0013")
+    engine = create_engine(url)
+    insp = inspect(engine)
+    cols = {c["name"] for c in insp.get_columns("health_items")}
+    assert {"node_id", "kind", "name", "source", "data", "state", "detail"} <= cols
+    assert {"observed_at", "warn_override", "crit_override"} <= cols
+    uniques = {tuple(u["column_names"]) for u in insp.get_unique_constraints("health_items")}
+    assert ("node_id", "kind", "name", "source") in uniques
+    assert ["node_id"] in [i["column_names"] for i in insp.get_indexes("health_items")]
+    command.downgrade(cfg, "0012")
+    assert "health_items" not in inspect(engine).get_table_names()
+    command.upgrade(cfg, "head")
+    assert "health_items" in inspect(engine).get_table_names()
     engine.dispose()

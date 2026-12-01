@@ -7,6 +7,7 @@ from gridhaven.models.device_model import DeviceModel
 from gridhaven.models.discovery import DiscoveredHost, ScanJob
 from gridhaven.models.docs import Page, PageRevision
 from gridhaven.models.event import EventKind, NodeEvent
+from gridhaven.models.health import HealthItem, HealthKind, HealthState
 from gridhaven.models.port import NodePort, PortSource, PortState
 from gridhaven.models.setting import Setting
 from gridhaven.models.snmp import SnmpConfig
@@ -23,6 +24,9 @@ __all__ = [
     "DeviceModel",
     "DiscoveredHost",
     "EventKind",
+    "HealthItem",
+    "HealthKind",
+    "HealthState",
     "Link",
     "LinkKind",
     "Node",

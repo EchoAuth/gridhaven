@@ -3,13 +3,19 @@ import re
 import shutil
 import time
 from dataclasses import dataclass
+from typing import Any
+from urllib.parse import urlsplit
 
 import httpx
 
+from gridhaven.checks.certs import fetch_cert_info
 from gridhaven.models import Check, CheckKind, CheckState
 
 MAX_BODY = 1024 * 1024
 MAX_DETAIL = 500
+CERT_EVERY_S = 6 * 3600
+_cert_last: dict[Any, float] = {}
+_clock = time.monotonic
 _TIME_RE = re.compile(r"time[=<]\s*([0-9.]+)")
 
 
@@ -18,6 +24,8 @@ class ProbeResult:
     state: CheckState
     latency_ms: float | None = None
     detail: str = ""
+    cert: dict[str, Any] | None = None  # set by https http checks: expires_at, issuer, subject
+    cert_name: str = ""
 
     def __post_init__(self) -> None:
         self.detail = self.detail[:MAX_DETAIL]
@@ -77,7 +85,34 @@ async def probe_tcp(check: Check) -> ProbeResult:
     return ProbeResult(CheckState.up, latency, "")
 
 
+async def _capture_cert(check: Check, result: ProbeResult) -> None:
+    """Attach the TLS certificate to an https result, at most once per 6 h per check."""
+    try:
+        parts = urlsplit(check.target)
+        if parts.scheme != "https" or not parts.hostname:
+            return
+        key = getattr(check, "id", None) or check.target
+        now = _clock()
+        last = _cert_last.get(key)
+        if last is not None and now - last < CERT_EVERY_S:
+            return
+        _cert_last[key] = now
+        port = parts.port or 443
+        info = await asyncio.to_thread(fetch_cert_info, parts.hostname, port, check.timeout_s)
+        if info:
+            result.cert = info
+            result.cert_name = f"{parts.hostname}:{port}"
+    except Exception:
+        return
+
+
 async def probe_http(check: Check) -> ProbeResult:
+    result = await _probe_http(check)
+    await _capture_cert(check, result)
+    return result
+
+
+async def _probe_http(check: Check) -> ProbeResult:
     start = time.perf_counter()
     try:
         async with httpx.AsyncClient(

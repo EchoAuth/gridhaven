@@ -12,6 +12,7 @@ from gridhaven.checks import events
 from gridhaven.checks.probes import ProbeResult, run_probe
 from gridhaven.config import Settings
 from gridhaven.db import SessionLocal, get_engine, utcnow
+from gridhaven.health import upsert_cert
 from gridhaven.models import Check, CheckResult, CheckState, NodeEvent, NodePort, PortSource
 from gridhaven.snmp.poller import poll_due
 
@@ -71,6 +72,12 @@ def _record(session: Session, check: Check, probe: ProbeResult, now: datetime) -
         )
     if kind is not None:
         events_log.notify(check.node.canvas_id)
+    if probe.cert:
+        try:
+            upsert_cert(session, check.node_id, probe.cert_name, probe.cert, now)
+        except Exception:
+            session.rollback()
+            log.exception("storing certificate info failed")
     return result
 
 

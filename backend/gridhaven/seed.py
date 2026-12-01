@@ -1,12 +1,18 @@
+from datetime import timedelta
+
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from gridhaven import events_log
+from gridhaven.db import utcnow
+from gridhaven.health import evaluate
 from gridhaven.models import (
     Cable,
     Canvas,
     Check,
     CheckKind,
+    HealthItem,
+    HealthKind,
     Link,
     LinkKind,
     Node,
@@ -291,6 +297,40 @@ def seed_demo(session: Session) -> bool:
     # switch -> panel front 1, panel rear 1 -> server; the trunk link is the path's Map link
     cable((sw, "lan:1", "front"), (panel, "ports:1", "front"), None)
     cable((panel, "ports:1", "rear"), (pve, "lan:1", "front"), made["trunk"])
+
+    now = utcnow()
+    scrub = (now - timedelta(days=9)).isoformat()
+    cert = {"expires_at": (now + timedelta(days=12, hours=6)).isoformat(), "issuer": "Lab CA"}
+    health: list[tuple[Node, HealthKind, str, dict]] = [  # type: ignore[type-arg]
+        (pve, HealthKind.cert, "pve.home.arpa", cert | {"subject": "pve.home.arpa"}),
+        (pve, HealthKind.psu, "PSU 1", {"status": "ok", "watts": 142}),
+        (pve, HealthKind.sensor, "CPU temp", {"type": "temp", "value": 58, "unit": "C"}),
+        (pve, HealthKind.sensor, "Fan 1", {"type": "fan", "value": 3400, "unit": "rpm"}),
+        (
+            nas,
+            HealthKind.pool,
+            "tank",
+            {"used_pct": 84, "status": "online", "last_scrub_at": scrub},
+        ),
+        (nas, HealthKind.disk, "/dev/sda", {"smart": "passed", "wear_pct": 12, "temp_c": 36}),
+        (nas, HealthKind.disk, "/dev/sdb", {"smart": "failed", "reallocated": 48}),
+        (nas, HealthKind.psu, "PSU 2", {"status": "absent"}),
+        (docker, HealthKind.container, "grafana", {"health": "healthy", "status": "Up 6 days"}),
+        (docker, HealthKind.container, "loki", {"health": "unhealthy", "status": "Up 2 hours"}),
+    ]
+    for owner, kind, name, data in health:
+        state, detail = evaluate(kind, data, None, None, now)
+        session.add(
+            HealthItem(
+                node_id=owner.id,
+                kind=kind,
+                name=name,
+                source="manual",
+                data=data,
+                state=state,
+                detail=detail,
+            )
+        )
 
     for n in (gw, sw, panel, ap, pve, nas, plug, docker, ha, pihole, grafana):
         events_log.record(session, n, "created", "via seed")

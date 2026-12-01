@@ -97,6 +97,30 @@ Errors are JSON with a `detail` field: `{"detail": "..."}`.
 - `GET /api/canvases/{canvas_id}/summary` - node counts by state, link count and the last finished scan.
 - `GET /api/canvases/{canvas_id}/changes` - newest device events (created, down, up, IP changed, deleted); `limit` 1-100, default 20.
 
+### Health
+
+Per-device hardware and software health: certificates, storage pools, PSUs, sensors, disks and containers. The state is `ok`, `warn`, `degraded` or `unknown` and is re-evaluated on every read, so a certificate counts down without any write. Not available to share keys. The liveness route `GET /api/health` is separate.
+
+Each item has `id`, `node_id`, `kind` (`cert`, `pool`, `psu`, `sensor`, `disk`, `container`), `name`, `source` (`manual`, `check` or a plugin name), `data`, `state`, `detail` (a short sentence such as `expires in 12 days`), `observed_at`, `warn_override`, `crit_override` and `updated_at`. `data` by kind:
+
+- `cert`: `{expires_at, issuer?, subject?}`. Degraded when expired or under 7 days left, warn under 30.
+- `pool`: `{used_pct, status: online|degraded|faulted, last_scrub_at?}`. Degraded when not online or 90% used, warn at 80% or a scrub older than 35 days.
+- `psu`: `{status: ok|failed|absent, watts?}`. Failed is degraded, absent is warn.
+- `sensor`: `{type: temp|fan, value, unit}`. Temperature warns at 70 and degrades at 85; a fan at 0 is degraded.
+- `disk`: `{smart: passed|failed|unknown, wear_pct?, reallocated?, temp_c?}`. Failed is degraded; wear 90 or any reallocated sector warns; wear 98 degrades.
+- `container`: `{health: healthy|unhealthy|starting|none, status?}`. Unhealthy is degraded, starting is warn.
+
+`warn_override` and `crit_override` replace the default thresholds (days for certificates, percent for pools and disk wear, degrees for temperature). Items from plugins that have not been observed for 24 hours read as `unknown` with detail `stale`.
+
+- `GET /api/health-items` - list items. Filters `canvas_id`, `node_id`, `kind`, `problems=1` (only warn and degraded).
+- `GET /api/health-items/summary` - items grouped per device: `node_id`, `node_name`, `node_type`, `canvas_id`, `canvas_name`, `state` (worst of its items), `counts` (`ok`, `warn`, `degraded`, `unknown`) and `items`. Worst device first, then by name. Filters `canvas_id`, `problems=1` (drops healthy items and empty devices).
+- `POST /api/health-items` - add a manual item from `{node_id, kind, name, data, warn_override?, crit_override?}`; returns 201. 404 for an unknown node, 409 for a duplicate, 422 for an invalid kind or `data` that does not match the kind.
+- `PATCH /api/health-items/{item_id}` - update `name`, `data` or the overrides; same errors.
+- `DELETE /api/health-items/{item_id}` - 204.
+- `POST /api/nodes/{node_id}/health/observations` - plugin hook: `{source, items: [{kind, name, data, observed_at?}]}` upserts by node, kind, name and source and returns `{created, updated}`. `source` must not be `manual` and at most 500 items are accepted; 422 otherwise.
+
+HTTPS checks also record the server certificate (expiry, issuer, subject) at most once every 6 hours as a `cert` item with source `check`, named `host:port`, on the check's device.
+
 ### discovery
 
 - `GET /api/discovery/scans` - list scans.

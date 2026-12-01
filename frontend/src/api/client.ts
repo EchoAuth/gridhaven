@@ -10,6 +10,13 @@ import type {
   CheckResult,
   CheckUpdate,
   ServiceParams,
+  HealthDeviceGroup,
+  HealthIngestBody,
+  HealthIngestResult,
+  HealthItem,
+  HealthItemCreate,
+  HealthItemUpdate,
+  HealthParams,
   ServiceRow,
   AcceptBody,
   ApiTokenCreated,
@@ -205,6 +212,15 @@ async function runImport(body: ImportRequest): Promise<ImportReport> {
   }
 }
 
+function healthQuery(params: HealthParams): string {
+  const qs = new URLSearchParams();
+  if (params.canvas_id !== undefined) qs.set("canvas_id", String(params.canvas_id));
+  if (params.node_id !== undefined) qs.set("node_id", String(params.node_id));
+  if (params.kind) qs.set("kind", params.kind);
+  if (params.problems) qs.set("problems", "1");
+  return qs.toString();
+}
+
 export const api = {
   auth: {
     status: () => request<AuthStatus>("GET", "/auth/status"),
@@ -342,6 +358,25 @@ export const api = {
       const s = qs.toString();
       return request<ServiceRow[]>("GET", s ? `/services?${s}` : "/services");
     },
+  },
+  health: {
+    list: (params: HealthParams = {}) => {
+      const qs = healthQuery(params);
+      return request<HealthItem[]>("GET", qs ? `/health-items?${qs}` : "/health-items");
+    },
+    summary: (params: Pick<HealthParams, "canvas_id" | "problems"> = {}) => {
+      const qs = healthQuery(params);
+      return request<HealthDeviceGroup[]>(
+        "GET",
+        qs ? `/health-items/summary?${qs}` : "/health-items/summary",
+      );
+    },
+    create: (b: HealthItemCreate) => request<HealthItem>("POST", "/health-items", b),
+    update: (id: number, b: HealthItemUpdate) =>
+      request<HealthItem>("PATCH", `/health-items/${id}`, b),
+    remove: (id: number) => request<void>("DELETE", `/health-items/${id}`),
+    ingest: (nodeId: number, b: HealthIngestBody) =>
+      request<HealthIngestResult>("POST", `/nodes/${nodeId}/health/observations`, b),
   },
   discovery: {
     scans: {

@@ -17,6 +17,7 @@ from gridhaven.api import (
     discovery,
     events,
     health,
+    health_items,
     imports,
     links,
     meta,
@@ -118,6 +119,7 @@ def create_app() -> FastAPI:
     protected.include_router(models_catalog.router)
     protected.include_router(checks.router)
     protected.include_router(services.router)
+    protected.include_router(health_items.router)
     protected.include_router(discovery.router)
     protected.include_router(imports.router)
     protected.include_router(pages.router)

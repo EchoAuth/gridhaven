@@ -36,6 +36,16 @@ from gridhaven.schemas.check import (
     NodeStatus,
 )
 from gridhaven.schemas.event import CanvasSummary, NodeEventRead
+from gridhaven.schemas.health import (
+    HealthCounts,
+    HealthDeviceGroup,
+    HealthIngestResult,
+    HealthItemCreate,
+    HealthItemOut,
+    HealthItemUpdate,
+    HealthObservationBatch,
+    HealthObservationIn,
+)
 from gridhaven.schemas.port import (
     IngestResult,
     NodePorts,
@@ -56,6 +66,14 @@ from gridhaven.schemas.services import (
 )
 
 __all__ = [
+    "HealthCounts",
+    "HealthDeviceGroup",
+    "HealthIngestResult",
+    "HealthItemCreate",
+    "HealthItemOut",
+    "HealthItemUpdate",
+    "HealthObservationBatch",
+    "HealthObservationIn",
     "HistoryBucket",
     "ServiceRow",
     "ServiceUptime",
