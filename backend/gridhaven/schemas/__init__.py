@@ -26,8 +26,14 @@ from gridhaven.schemas.check import (
     NodeStatus,
 )
 from gridhaven.schemas.event import CanvasSummary, NodeEventRead
+from gridhaven.schemas.port import NodePorts, Observation, PortConnection, PortRow, PortUpdate
 
 __all__ = [
+    "NodePorts",
+    "Observation",
+    "PortConnection",
+    "PortRow",
+    "PortUpdate",
     "CanvasSummary",
     "NodeEventRead",
     "CheckCreate",

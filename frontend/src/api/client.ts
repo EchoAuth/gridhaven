@@ -38,6 +38,9 @@ import type {
   DeviceModel,
   DeviceModelBody,
   DeviceModelSummary,
+  NodePorts,
+  PortRow,
+  PortUpdate,
   Node,
   NodeCreate,
   PageCreate,
@@ -267,6 +270,11 @@ export const api = {
     importYaml: (b: { yaml: string; overwrite?: boolean }) =>
       request<DeviceModel>("POST", "/models/import", { yaml: b.yaml, overwrite: b.overwrite ?? false }),
   },
+  listPorts: (nodeId: number) => request<NodePorts>("GET", `/nodes/${nodeId}/ports`),
+  putPort: (nodeId: number, group: string, number: number, b: PortUpdate) =>
+    request<PortRow>("PUT", `/nodes/${nodeId}/ports/${encodeURIComponent(group)}/${number}`, b),
+  deletePort: (nodeId: number, group: string, number: number) =>
+    request<void>("DELETE", `/nodes/${nodeId}/ports/${encodeURIComponent(group)}/${number}`),
   zones: children<Zone, ZoneCreate, ZoneUpdate>("zones"),
   nodes: children<Node, NodeCreate, NodeUpdate>("nodes"),
   links: children<Link, LinkCreate, LinkUpdate>("links"),

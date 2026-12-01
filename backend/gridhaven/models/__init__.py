@@ -5,6 +5,7 @@ from gridhaven.models.device_model import DeviceModel
 from gridhaven.models.discovery import DiscoveredHost, ScanJob
 from gridhaven.models.docs import Page, PageRevision
 from gridhaven.models.event import EventKind, NodeEvent
+from gridhaven.models.port import NodePort, PortSource, PortState
 from gridhaven.models.setting import Setting
 
 __all__ = [
@@ -21,9 +22,12 @@ __all__ = [
     "LinkKind",
     "Node",
     "NodeEvent",
+    "NodePort",
     "NodeType",
     "Page",
     "PageRevision",
+    "PortSource",
+    "PortState",
     "ScanJob",
     "Setting",
     "User",

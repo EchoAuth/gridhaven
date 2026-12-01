@@ -201,6 +201,16 @@ curl -X POST http://localhost:8080/api/imports \
   -d '{"canvas_id": 1, "format": "csv", "content": "type,label,ip\nserver,nas-01,192.168.1.20", "dry_run": true}'
 ```
 
+### Ports
+
+Per-port observations for a node, merged with the front panel of its catalog model. Every observation has a `source` (`manual`, `lldp`, `cdp`, `snmp`, `mac`, `arp`); only `manual` is writable today. Each field of the merged row takes the first non-null value in that priority order (`state`: the first one that is not `unknown`). Share keys can read these routes but not write.
+
+- `GET /api/nodes/{node_id}/ports` - `{node_id, model_slug, ports}` with one row per port in catalog order. A node without a model, or whose model slug is no longer in the catalog, returns `ports: []`; 404 for an unknown node. A row holds `key` (`group:number`, for example `lan:3`), `group`, `number`, `label`, `type`, `poe_capable`, `state` (`up`, `down`, `disabled`, `unknown`), `speed_mbps`, `poe_watts`, `vlan_id`, `tagged_vlans`, `description`, `connected` (`{node_id, label, port_key}` or null), `panel_state` and `sources`. `panel_state` is `known` when `connected` is set, `unidentified` when the port is up or a MAC was seen, otherwise `nolink`. `sources` lists every observation (`source`, `state`, `speed_mbps`, `poe_watts`, `vlan_id`, `connected_node_id`, `connected_port_key`, `mac`, `observed_at`), highest priority first.
+- `PUT /api/nodes/{node_id}/ports/{group}/{number}` - upsert the manual observation and return the merged row. All body fields are optional: `state`, `speed_mbps` (above 0), `poe_watts` (0 to 100, PoE ports only), `vlan_id` (1 to 4094), `tagged_vlans` (unique, each 1 to 4094), `description`, `connected_node_id`, `connected_port_key`. 404 for an unknown node or a port not in the model; 409 when the node has no model; 422 for `poe_watts` on a non-PoE port, a connected node that is the node itself or on another canvas, or a `connected_port_key` without a node or not a port of that node's model.
+- `DELETE /api/nodes/{node_id}/ports/{group}/{number}` - remove the manual observation; 204, or 404 when there is none.
+
+Deleting a node removes its observations; deleting a connected node clears `connected_node_id` on the rows that pointed at it.
+
 ## Live events (SSE)
 
 `GET /api/events` keeps the connection open and sends frames in the form

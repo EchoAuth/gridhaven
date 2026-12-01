@@ -25,6 +25,7 @@ EXPECTED = {
     "discovered_hosts",
     "node_events",
     "device_models",
+    "node_ports",
 }
 
 
@@ -110,4 +111,20 @@ def test_device_models_migration_round_trip(tmp_path: Path) -> None:
     command.downgrade(cfg, "0006")
     assert "device_models" not in inspect(engine).get_table_names()
     assert "model_slug" not in {c["name"] for c in inspect(engine).get_columns("nodes")}
+    engine.dispose()
+
+
+def test_node_ports_migration_round_trip(tmp_path: Path) -> None:
+    url = f"sqlite:///{tmp_path / 'm.db'}"
+    cfg = alembic_config(url)
+    command.upgrade(cfg, "0008")
+    engine = create_engine(url)
+    cols = {c["name"] for c in inspect(engine).get_columns("node_ports")}
+    assert {"node_id", "group_id", "number", "source", "poe_watts", "observed_at"} <= cols
+    uniques = {
+        tuple(u["column_names"]) for u in inspect(engine).get_unique_constraints("node_ports")
+    }
+    assert ("node_id", "group_id", "number", "source") in uniques
+    command.downgrade(cfg, "0007")
+    assert "node_ports" not in inspect(engine).get_table_names()
     engine.dispose()

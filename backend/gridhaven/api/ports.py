@@ -1,0 +1,129 @@
+from datetime import UTC, datetime
+
+from fastapi import APIRouter, HTTPException, Response
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from gridhaven.api.deps import SessionDep, UserDep, get_or_404, unprocessable
+from gridhaven.api.models_catalog import _from_row
+from gridhaven.catalog.loader import expand_ports, load_builtin
+from gridhaven.catalog.schema import ModelDefinition
+from gridhaven.models import DeviceModel, Node, NodePort, PortSource
+from gridhaven.ports import merge_ports, port_key
+from gridhaven.schemas import NodePorts, PortRow, PortUpdate
+
+router = APIRouter(prefix="/nodes/{node_id}/ports", tags=["ports"])
+
+
+def _model_for(session: Session, slug: str | None) -> ModelDefinition | None:
+    if slug is None:
+        return None
+    built = load_builtin().get(slug)
+    if built is not None:
+        return built
+    row = session.scalar(select(DeviceModel).where(DeviceModel.slug == slug))
+    return _from_row(row) if row is not None else None
+
+
+def _labels(session: Session, rows: list[NodePort]) -> dict[int, str]:
+    ids = {r.connected_node_id for r in rows if r.connected_node_id is not None}
+    if not ids:
+        return {}
+    return {n.id: n.label for n in session.scalars(select(Node).where(Node.id.in_(ids)))}
+
+
+def _view(session: Session, node: Node, model: ModelDefinition) -> list[PortRow]:
+    rows = list(session.scalars(select(NodePort).where(NodePort.node_id == node.id)))
+    return merge_ports(model, rows, _labels(session, rows))
+
+
+def _manual(session: Session, node_id: int, group: str, number: int) -> NodePort | None:
+    return session.scalar(
+        select(NodePort).where(
+            NodePort.node_id == node_id,
+            NodePort.group_id == group,
+            NodePort.number == number,
+            NodePort.source == PortSource.manual,
+        )
+    )
+
+
+@router.get("", response_model=NodePorts)
+def list_ports(node_id: int, session: SessionDep) -> NodePorts:
+    node = get_or_404(session, Node, node_id)
+    model = _model_for(session, node.model_slug)
+    ports = _view(session, node, model) if model is not None else []
+    return NodePorts(node_id=node.id, model_slug=node.model_slug, ports=ports)
+
+
+def _check_peer(session: Session, node: Node, data: dict) -> None:
+    peer_id = data.get("connected_node_id")
+    key = data.get("connected_port_key")
+    if peer_id is None:
+        if key is not None:
+            raise unprocessable("connected_port_key needs connected_node_id")
+        return
+    if peer_id == node.id:
+        raise unprocessable("a port cannot connect to its own node")
+    peer = session.get(Node, peer_id)
+    if peer is None or peer.canvas_id != node.canvas_id:
+        raise unprocessable(f"connected_node_id {peer_id} does not exist on this canvas")
+    if key is not None:
+        peer_model = _model_for(session, peer.model_slug)
+        valid = (
+            {port_key(p.group, p.number) for p in expand_ports(peer_model)} if peer_model else set()
+        )
+        if key not in valid:
+            raise unprocessable(f"connected_port_key {key!r} is not a port of the connected node")
+
+
+@router.put("/{group}/{number}", response_model=PortRow)
+def put_port(
+    node_id: int, group: str, number: int, body: PortUpdate, session: SessionDep, _user: UserDep
+) -> PortRow:
+    node = get_or_404(session, Node, node_id)
+    if node.model_slug is None:
+        raise HTTPException(status_code=409, detail="Node has no device model")
+    model = _model_for(session, node.model_slug)
+    if model is None:
+        raise HTTPException(status_code=409, detail="Node's device model no longer exists")
+    port = next((p for p in expand_ports(model) if p.group == group and p.number == number), None)
+    if port is None:
+        raise HTTPException(status_code=404, detail=f"Port {group}:{number} is not in the model")
+    data = body.model_dump(exclude_unset=True)
+    if data.get("poe_watts") is not None and not port.poe:
+        raise unprocessable(f"port {group}:{number} is not PoE capable")
+    _check_peer(session, node, data)
+
+    row = _manual(session, node_id, group, number)
+    if row is None:
+        row = NodePort(node_id=node_id, group_id=group, number=number, source=PortSource.manual)
+        session.add(row)
+    if "connected_node_id" in data and "connected_port_key" not in data:
+        row.connected_port_key = None
+    for key, value in data.items():
+        setattr(row, key, value)
+    if row.tagged_vlans is None:
+        row.tagged_vlans = []
+    if row.description is None:
+        row.description = ""
+    if row.state is None:
+        row.state = "unknown"  # type: ignore[assignment]
+    if row.connected_node_id is None:
+        row.connected_port_key = None
+    row.observed_at = datetime.now(UTC)
+    session.commit()
+    return next(r for r in _view(session, node, model) if r.key == port_key(group, number))
+
+
+@router.delete("/{group}/{number}", status_code=204)
+def delete_port(
+    node_id: int, group: str, number: int, session: SessionDep, _user: UserDep
+) -> Response:
+    get_or_404(session, Node, node_id)
+    row = _manual(session, node_id, group, number)
+    if row is None:
+        raise HTTPException(status_code=404, detail="No manual entry for this port")
+    session.delete(row)
+    session.commit()
+    return Response(status_code=204)

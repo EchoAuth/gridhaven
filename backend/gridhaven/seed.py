@@ -9,9 +9,12 @@ from gridhaven.models import (
     Link,
     LinkKind,
     Node,
+    NodePort,
     NodeType,
     Page,
     PageRevision,
+    PortSource,
+    PortState,
     Zone,
     ZoneKind,
 )
@@ -243,6 +246,24 @@ def seed_demo(session: Session) -> bool:
         page = Page(slug=slug, title=title, body_md=body, node_id=node_id)
         page.revisions.append(PageRevision(rev=1, title=title, body_md=body))
         session.add(page)
+
+    def cable(number: int, group: str = "lan", peer: Node | None = None, **kw) -> None:  # type: ignore[no-untyped-def]
+        session.add(
+            NodePort(
+                node_id=sw.id,
+                group_id=group,
+                number=number,
+                source=PortSource.manual,
+                connected_node_id=peer.id if peer else None,
+                **kw,
+            )
+        )
+
+    cable(25, "sfp-plus", gw, state=PortState.up, speed_mbps=10000)
+    cable(1, peer=pve, state=PortState.up, speed_mbps=10000)
+    cable(2, peer=nas, state=PortState.up, speed_mbps=10000)
+    cable(3, peer=ap, state=PortState.up, vlan_id=1, tagged_vlans=[20, 30])
+    cable(5, state=PortState.up, mac="52:54:00:00:30:31")
 
     for n in (gw, sw, ap, pve, nas, plug, docker, ha, pihole, grafana):
         events_log.record(session, n, "created", "via seed")

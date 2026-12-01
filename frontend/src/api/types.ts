@@ -554,3 +554,60 @@ export interface DeviceModelBody {
   height_u: number;
   groups: Array<Partial<PortGroup> & Pick<PortGroup, "id" | "type" | "count">>;
 }
+
+export type PortSource = "manual" | "lldp" | "cdp" | "snmp" | "mac" | "arp";
+export type PortState = "up" | "down" | "disabled" | "unknown";
+export type PanelState = "known" | "unidentified" | "nolink";
+
+export interface PortObservation {
+  source: PortSource;
+  state: PortState;
+  speed_mbps: number | null;
+  poe_watts: number | null;
+  vlan_id: number | null;
+  connected_node_id: number | null;
+  connected_port_key: string | null;
+  mac: string;
+  observed_at: string;
+}
+
+export interface PortConnection {
+  node_id: number;
+  label: string;
+  port_key: string | null;
+}
+
+export interface PortRow {
+  key: string;
+  group: string;
+  number: number;
+  label: string;
+  type: PortType;
+  poe_capable: boolean;
+  state: PortState;
+  speed_mbps: number | null;
+  poe_watts: number | null;
+  vlan_id: number | null;
+  tagged_vlans: number[];
+  description: string;
+  connected: PortConnection | null;
+  panel_state: PanelState;
+  sources: PortObservation[];
+}
+
+export interface NodePorts {
+  node_id: number;
+  model_slug: string | null;
+  ports: PortRow[];
+}
+
+export interface PortUpdate {
+  state?: PortState;
+  speed_mbps?: number | null;
+  poe_watts?: number | null;
+  vlan_id?: number | null;
+  tagged_vlans?: number[];
+  description?: string;
+  connected_node_id?: number | null;
+  connected_port_key?: string | null;
+}

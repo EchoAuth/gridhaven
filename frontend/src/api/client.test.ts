@@ -312,3 +312,24 @@ describe("device models", () => {
     await expect(api.models.exportYaml("x")).rejects.toMatchObject({ status: 404 });
   });
 });
+
+describe("ports", () => {
+  async function call(status: number, fn: () => Promise<unknown>) {
+    const fetchMock = respond(status, {});
+    vi.stubGlobal("fetch", fetchMock);
+    await fn();
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    return { url, method: init.method, body: init.body };
+  }
+
+  it("lists, puts and deletes", async () => {
+    expect(await call(200, () => api.listPorts(4))).toMatchObject({ url: "/api/nodes/4/ports", method: "GET" });
+    const put = await call(200, () => api.putPort(4, "lan", 3, { state: "up", vlan_id: 10 }));
+    expect(put).toMatchObject({ url: "/api/nodes/4/ports/lan/3", method: "PUT" });
+    expect(JSON.parse(put.body as string)).toEqual({ state: "up", vlan_id: 10 });
+    expect(await call(204, () => api.deletePort(4, "sfp-plus", 25))).toMatchObject({
+      url: "/api/nodes/4/ports/sfp-plus/25",
+      method: "DELETE",
+    });
+  });
+});
