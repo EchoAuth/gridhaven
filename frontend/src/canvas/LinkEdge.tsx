@@ -1,9 +1,11 @@
 import { useContext, useState } from "react";
-import { BaseEdge, EdgeLabelRenderer, getBezierPath, type EdgeProps } from "@xyflow/react";
+import { BaseEdge, EdgeLabelRenderer, type EdgeProps } from "@xyflow/react";
 import type { LinkKind } from "../api/types";
 import { linkGlyphs } from "../icons/links";
 import type { LinkFlowEdge } from "./flowTypes";
 import { LabelsContext } from "./LabelsContext";
+import { ObstaclesContext } from "./ObstaclesContext";
+import { routeLink } from "./routing";
 import "./flow.css";
 
 const DASH: Record<LinkKind, string | undefined> = {
@@ -20,20 +22,17 @@ export function formatSpeed(mbps: number): string {
 }
 
 export default function LinkEdge(props: EdgeProps<LinkFlowEdge>) {
-  const { id, sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition, data, selected } =
-    props;
+  const { id, source, target, sourceX, sourceY, targetX, targetY, data, selected } = props;
   const kind: LinkKind = data?.kind ?? "ethernet";
   const { showLabels } = useContext(LabelsContext);
   const [hovered, setHovered] = useState(false);
   const dx = ((data?.parallelIndex ?? 0) - ((data?.parallelCount ?? 1) - 1) / 2) * 10;
-  const [path, midX, midY] = getBezierPath({
-    sourceX: sourceX + dx,
-    sourceY,
-    sourcePosition,
-    targetX: targetX + dx,
-    targetY,
-    targetPosition,
-  });
+  const obstacles = useContext(ObstaclesContext);
+  const blockers = [...obstacles].flatMap(([nid, r]) => (nid === source || nid === target ? [] : [r]));
+  const route = routeLink({ x: sourceX + dx, y: sourceY }, { x: targetX + dx, y: targetY }, blockers);
+  const path = route.path;
+  const midX = route.mid.x;
+  const midY = route.mid.y;
   const placed = data?.labelPos;
   const active = selected || hovered;
   const labelX = placed && (showLabels || !active) ? placed.x : midX;

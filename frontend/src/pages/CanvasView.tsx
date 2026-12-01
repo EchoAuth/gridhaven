@@ -7,8 +7,6 @@ import {
   MiniMap,
   ReactFlow,
   ReactFlowProvider,
-  getBezierPath,
-  Position,
   useConnection,
   useEdgesState,
   useNodesInitialized,
@@ -48,6 +46,8 @@ import { edgeTypes, nodeTypes } from "../canvas/registry";
 import { applyLayoutToFlow, assignParallel, linkToEdge, nodeToFlow, toFlow } from "../canvas/toFlow";
 import { LabelsContext } from "../canvas/LabelsContext";
 import { placeLabels } from "../canvas/edgeLabels";
+import { ObstaclesContext } from "../canvas/ObstaclesContext";
+import { routeLink, type Rect } from "../canvas/routing";
 import { reparentOnDrop, zoneAtCentre } from "../canvas/zoneDrop";
 import LiveIndicator from "../live/LiveIndicator";
 import { toFaceplateStatus } from "../live/statusMap";
@@ -521,9 +521,8 @@ function Editor({
   const labelsValue = useMemo(() => ({ showLabels }), [showLabels]);
   const connecting = useConnection().inProgress;
 
-  const displayEdges = useMemo(() => {
-    if (!showLabels) return edges;
-    const rects = new Map<string, { x: number; y: number; w: number; h: number }>();
+  const obstacles = useMemo(() => {
+    const rects = new Map<string, Rect>();
     for (const n of nodes) {
       if (n.type !== "device") continue;
       const internal = getInternalNode(n.id);
@@ -533,6 +532,12 @@ function Editor({
       const p = internal.internals.positionAbsolute;
       rects.set(n.id, { x: p.x, y: p.y, w, h });
     }
+    return rects;
+  }, [nodes, getInternalNode]);
+
+  const displayEdges = useMemo(() => {
+    if (!showLabels) return edges;
+    const rects = obstacles;
     const boxes = [];
     for (const e of edges) {
       const text = `${e.data?.label ?? ""}${e.data?.speedMbps ? "1000M" : ""}`;
@@ -541,14 +546,14 @@ function Editor({
       const b = rects.get(e.target);
       if (!a || !b) continue;
       const dx = ((e.data?.parallelIndex ?? 0) - ((e.data?.parallelCount ?? 1) - 1) / 2) * 10;
-      const [, mx, my] = getBezierPath({
-        sourceX: a.x + a.w / 2 + dx,
-        sourceY: a.y + a.h,
-        sourcePosition: Position.Bottom,
-        targetX: b.x + b.w / 2 + dx,
-        targetY: b.y,
-        targetPosition: Position.Top,
-      });
+      const others = [...rects].flatMap(([nid, r]) => (nid === e.source || nid === e.target ? [] : [r]));
+      const { mid } = routeLink(
+        { x: a.x + a.w / 2 + dx, y: a.y + a.h },
+        { x: b.x + b.w / 2 + dx, y: b.y },
+        others,
+      );
+      const mx = mid.x;
+      const my = mid.y;
       boxes.push({ id: e.id, x: mx, y: my, w: 16 + 7 * text.length, h: 20 });
     }
     const placed = placeLabels(boxes, [...rects.values()]);
@@ -556,7 +561,7 @@ function Editor({
       const pos = placed.get(e.id);
       return pos === undefined || !e.data ? e : { ...e, data: { ...e.data, labelPos: pos } };
     });
-  }, [showLabels, nodes, edges, getInternalNode]);
+  }, [showLabels, obstacles, edges]);
 
   const devices = useMemo(
     () =>
@@ -720,6 +725,7 @@ function Editor({
 
   return (
     <LabelsContext.Provider value={labelsValue}>
+    <ObstaclesContext.Provider value={obstacles}>
     <div
       className={connecting ? "canvas-view canvas-view--connecting" : "canvas-view"}
       ref={viewRef}
@@ -1022,6 +1028,7 @@ function Editor({
         </EditorPanel>
       )}
     </div>
+    </ObstaclesContext.Provider>
     </LabelsContext.Provider>
   );
 }

@@ -123,6 +123,32 @@ try {
   );
   if (arrowheads > 0) offenders.push({ rule: "arrowhead", a: String(arrowheads), b: "expected 0" });
 
+  // No link runs through a card that is not one of its own ends.
+  const edgePoints = await page.evaluate(() =>
+    [...document.querySelectorAll(".react-flow__edge")].map((g) => {
+      const p = g.querySelector(".react-flow__edge-path");
+      const len = p.getTotalLength();
+      const m = p.getScreenCTM();
+      const pts = [];
+      for (let at = 0; at <= len + 4; at += 4) {
+        const q = p.getPointAtLength(Math.min(at, len));
+        pts.push({ x: m.a * q.x + m.c * q.y + m.e, y: m.b * q.x + m.d * q.y + m.f });
+      }
+      return { id: g.getAttribute("data-id"), pts };
+    }),
+  );
+  const linksById = new Map(detail.links.map((l) => [`l-${l.id}`, l]));
+  for (const e of edgePoints) {
+    const l = linksById.get(e.id);
+    const own = l ? [`n-${l.source_id}`, `n-${l.target_id}`] : [];
+    for (const [nid, r] of dev) {
+      if (own.includes(nid)) continue;
+      const inner = { x: r.x + TOL, y: r.y + TOL, w: r.w - 2 * TOL, h: r.h - 2 * TOL };
+      if (e.pts.some((q) => q.x > inner.x && q.x < inner.x + inner.w && q.y > inner.y && q.y < inner.y + inner.h))
+        add("edge-through-node", e.id, nid);
+    }
+  }
+
   const edgeInfo = await page.evaluate(() =>
     [...document.querySelectorAll(".react-flow__edge")].map((g) => {
       const p = g.querySelector(".react-flow__edge-path");

@@ -10,11 +10,12 @@ vi.mock("@xyflow/react", async (orig) => ({
 import type { LinkKind } from "../api/types";
 import LinkEdge from "./LinkEdge";
 import { LabelsContext } from "./LabelsContext";
+import { ObstaclesContext } from "./ObstaclesContext";
 import type { LinkEdgeData } from "./flowTypes";
 
 afterEach(cleanup);
 
-function edge(over: Partial<LinkEdgeData>, opts: { showLabels?: boolean; selected?: boolean } = {}) {
+function edge(over: Partial<LinkEdgeData>, opts: { showLabels?: boolean; selected?: boolean; obstacles?: Map<string, { x: number; y: number; w: number; h: number }> } = {}) {
   const data: LinkEdgeData = {
     kind: "ethernet", label: "", vlanId: null, speedMbps: null, parallelIndex: 0, parallelCount: 1, ...over,
   };
@@ -29,9 +30,11 @@ function edge(over: Partial<LinkEdgeData>, opts: { showLabels?: boolean; selecte
   return render(
     <ReactFlowProvider>
       <LabelsContext.Provider value={{ showLabels: opts.showLabels ?? false }}>
-        <svg>
-          <LinkEdge {...props} />
-        </svg>
+        <ObstaclesContext.Provider value={opts.obstacles ?? new Map()}>
+          <svg>
+            <LinkEdge {...props} />
+          </svg>
+        </ObstaclesContext.Provider>
       </LabelsContext.Provider>
     </ReactFlowProvider>,
   );
@@ -90,5 +93,15 @@ describe("LinkEdge", () => {
       return Number(/^M([-\d.]+)/.exec(d)?.[1]);
     };
     expect(start({ parallelIndex: 1, parallelCount: 2 }) - start({})).toBe(5);
+  });
+  it("routes orthogonally around a blocking obstacle, and ignores its own endpoints", () => {
+    const d = (o?: Map<string, { x: number; y: number; w: number; h: number }>) =>
+      edge({}, { obstacles: o }).container.querySelector("path.react-flow__edge-path")?.getAttribute("d") ?? "";
+    const block = d(new Map([["n-9", { x: 20, y: 15, w: 60, h: 20 }]]));
+    expect(block).not.toContain("C");
+    cleanup();
+    expect(d()).toContain("C");
+    cleanup();
+    expect(d(new Map([["n-1", { x: 20, y: 15, w: 60, h: 20 }]]))).toContain("C");
   });
 });
