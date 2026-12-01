@@ -87,6 +87,63 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+.flow-zone__toggle {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  margin: calc(-1 * var(--s-1)) 0;
+  padding: 0;
+  color: var(--zone-ink);
+  background: transparent;
+  border: 0;
+  border-radius: var(--r-sm);
+  cursor: pointer;
+}
+.flow-zone__toggle:hover {
+  background: color-mix(in oklab, var(--zone-color) 14%, transparent);
+}
+.flow-zone__toggle:focus-visible {
+  outline: 2px solid var(--selection);
+  outline-offset: 1px;
+}
+/* collapsed: one 200x48 chip anchored at the zone's top-left */
+.flow-zone--collapsed {
+  display: flex;
+  align-items: center;
+  background: var(--zone-fill);
+}
+.flow-zone--collapsed .flow-zone__head {
+  flex: 1;
+  padding: 0 var(--s-3) 0 var(--s-2);
+}
+.flow-zone--collapsed .flow-zone__name {
+  flex: 1;
+  min-width: 0;
+}
+.flow-zone__count {
+  flex: none;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--muted);
+}
+.flow-zone__dot.faceplate__status {
+  position: static;
+  flex: none;
+}
+.flow-zone--collapsed:hover .flow-handle.react-flow__handle {
+  opacity: 1;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .flow-zone,
+  .flow-zone__head {
+    transition: opacity 120ms ease, width 120ms ease, height 120ms ease;
+  }
+}
 .flow-zone__chip {
   flex: none;
   font-family: var(--font-mono);

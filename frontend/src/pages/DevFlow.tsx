@@ -8,7 +8,7 @@ import "./dev-flow.css";
 const stamp = { created_at: "", updated_at: "" };
 
 const zone = (id: number, name: string, kind: Zone["kind"], vlan: number | null, x: number, y: number, w: number, h: number): Zone => ({
-  id, canvas_id: 1, name, kind, vlan_id: vlan, color: "", x, y, width: w, height: h, ...stamp,
+  id, canvas_id: 1, name, kind, vlan_id: vlan, color: "", x, y, width: w, height: h, collapsed: false, ...stamp,
 });
 
 const dev = (id: number, type: NodeType, label: string, ip: string, x: number, y: number, zone_id: number | null): Node => ({

@@ -130,6 +130,7 @@ class ZoneUpdate(_Update):
     y: float | None = None
     width: float | None = Field(default=None, gt=0)
     height: float | None = Field(default=None, gt=0)
+    collapsed: bool | None = None
 
 
 class ZoneRead(_Read):
@@ -143,6 +144,7 @@ class ZoneRead(_Read):
     y: float
     width: float
     height: float
+    collapsed: bool = False
     created_at: datetime
     updated_at: datetime
 
@@ -271,6 +273,7 @@ class LayoutZone(BaseModel):
     y: float
     width: float = Field(gt=0)
     height: float = Field(gt=0)
+    collapsed: bool | None = None
 
 
 class Layout(BaseModel):

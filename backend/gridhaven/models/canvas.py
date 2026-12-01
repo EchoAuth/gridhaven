@@ -73,6 +73,7 @@ class Zone(TimestampMixin, Base):
     y: Mapped[float] = mapped_column(default=0.0)
     width: Mapped[float] = mapped_column(default=400.0)
     height: Mapped[float] = mapped_column(default=300.0)
+    collapsed: Mapped[bool] = mapped_column(default=False)
 
     canvas: Mapped[Canvas] = relationship(back_populates="zones")
 

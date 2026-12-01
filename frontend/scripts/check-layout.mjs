@@ -3,6 +3,7 @@
 // Flags: --shot <file> names the screenshot in docs/screenshots (default canvas-layout-after.png);
 //        --labels presses t and checks label pills against nodes and each other;
 //        --style curved|orthogonal sets the link style first (default curved); orthogonal adds a right-angle rule;
+//        --collapse collapses the first zone with children, checks links re-anchor, saves and reloads (shot canvas-zone-collapsed.png);
 //        --no-fail writes the screenshot and prints offenders but exits 0 (for a "before" shot).
 import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
@@ -356,6 +357,101 @@ try {
   await page.addStyleTag({ content: ".react-flow__attribution { display: none !important; }" });
   await page.screenshot({ path: join(outDir, shot) });
   console.log(`wrote docs/screenshots/${shot}`);
+
+  if (flag("--collapse")) {
+    const zone = detail.zones.find((z) => detail.nodes.some((n) => n.zone_id === z.id));
+    if (!zone) throw new Error("--collapse needs a zone with children");
+    const zid = `z-${zone.id}`;
+    const kids = new Set(detail.nodes.filter((n) => n.zone_id === zone.id).map((n) => `n-${n.id}`));
+    const chipSel = `.react-flow__node-zone[data-id="${zid}"]`;
+    await page.getByRole("button", { name: `Collapse zone ${zone.name}` }).click();
+    await page.waitForSelector(`${chipSel} .flow-zone--collapsed`, { timeout: 5000 });
+    await page.mouse.move(0, 0);
+    await page.waitForTimeout(500);
+
+    const state = await page.evaluate(
+      ({ chipSel }) => {
+        const rect = (el) => {
+          const b = el.getBoundingClientRect();
+          return { x: b.left, y: b.top, w: b.width, h: b.height };
+        };
+        const edges = [...document.querySelectorAll(".react-flow__edge")].map((g) => {
+          const p = g.querySelector(".react-flow__edge-path");
+          const len = p.getTotalLength();
+          const m = p.getScreenCTM();
+          const pts = [];
+          for (let at = 0; at <= len + 4; at += 4) {
+            const q = p.getPointAtLength(Math.min(at, len));
+            pts.push({ x: m.a * q.x + m.c * q.y + m.e, y: m.b * q.x + m.d * q.y + m.f });
+          }
+          return { id: g.getAttribute("data-id"), pts };
+        });
+        return {
+          devices: Object.fromEntries(
+            [...document.querySelectorAll(".react-flow__node-device")].map((n) => [n.getAttribute("data-id"), rect(n)]),
+          ),
+          chip: rect(document.querySelector(chipSel)),
+          chipText: document.querySelector(chipSel).textContent,
+          edges,
+        };
+      },
+      { chipSel },
+    );
+    const visible = Object.entries(state.devices);
+    const expectVisible = detail.nodes.length - kids.size;
+    if (visible.length !== expectVisible) add("collapsed device count", String(visible.length), `expected ${expectVisible}`);
+    for (const [id] of visible) if (kids.has(id)) add("child still visible", id, zid);
+    if (Math.abs(state.chip.w / state.chip.h - 200 / 48) > 0.1) add("chip size", zone.name, `${state.chip.w}x${state.chip.h}`);
+    if (!new RegExp(`${kids.size} device`).test(state.chipText)) add("chip count", state.chipText, `expected ${kids.size} devices`);
+
+    // Every drawn edge ends on a visible box: leaves a bottom edge, arrives at a top edge.
+    const boxes = [...visible.map(([, r]) => r), state.chip];
+    const near = (q, r, top) =>
+      q.x >= r.x - 8 && q.x <= r.x + r.w + 8 && Math.abs(q.y - (top ? r.y : r.y + r.h)) <= 8;
+    const linkOf = new Map(detail.links.map((l) => [`l-${l.id}`, l]));
+    for (const e of state.edges) {
+      const start = e.pts[0];
+      const end = e.pts[e.pts.length - 1];
+      if (!boxes.some((r) => near(start, r, false))) add("edge endpoint on hidden node", e.id, "start");
+      if (!boxes.some((r) => near(end, r, true))) add("edge endpoint on hidden node", e.id, "end");
+      const l = linkOf.get(e.id);
+      const own = new Set(l ? [`n-${l.source_id}`, `n-${l.target_id}`] : []);
+      for (const [nid, r] of visible) {
+        if (own.has(nid)) continue;
+        const inner = { x: r.x + TOL, y: r.y + TOL, w: r.w - 2 * TOL, h: r.h - 2 * TOL };
+        if (e.pts.some((q) => q.x > inner.x && q.x < inner.x + inner.w && q.y > inner.y && q.y < inner.y + inner.h))
+          add("edge-through-node", e.id, nid);
+      }
+    }
+    await page.addStyleTag({ content: ".react-flow__attribution { display: none !important; }" });
+    await page.screenshot({ path: join(outDir, "canvas-zone-collapsed.png") });
+    console.log("wrote docs/screenshots/canvas-zone-collapsed.png");
+
+    // Save, reload: still collapsed; the stored box is untouched.
+    await page.getByRole("button", { name: "Save layout" }).click();
+    await page.waitForFunction(() => document.querySelector(".canvas-bar__state")?.textContent === "Saved", null, { timeout: 5000 });
+    const stored = await (await page.request.get(`${BASE}/api/canvases/${detail.id}`)).json();
+    const sz = stored.zones.find((z) => z.id === zone.id);
+    if (!sz.collapsed) add("collapsed not saved", zone.name, "collapsed false after save");
+    // The stored box is never shrunk to the chip.
+    if (sz.width < 100 || sz.height < 100) add("zone box shrunk", zone.name, `${sz.width}x${sz.height}`);
+    await page.reload({ waitUntil: "networkidle" });
+    await page.waitForSelector(`${chipSel} .flow-zone--collapsed`, { timeout: 10_000 });
+    await page.getByRole("button", { name: `Expand zone ${zone.name}` }).click();
+    await page.waitForTimeout(500);
+    const open = await page.evaluate((chipSel) => {
+      const b = document.querySelector(chipSel).getBoundingClientRect();
+      return { w: b.width, h: b.height };
+    }, chipSel);
+    if (open.h < state.chip.h * 2) add("expand did not restore", zone.name, `${open.w}x${open.h}`);
+    // Put the demo back as it was.
+    await page.getByRole("button", { name: "Save layout" }).click();
+    await page.waitForFunction(() => document.querySelector(".canvas-bar__state")?.textContent === "Saved", null, { timeout: 5000 });
+    const after = await (await page.request.get(`${BASE}/api/canvases/${detail.id}`)).json();
+    const az = after.zones.find((z) => z.id === zone.id);
+    if (az.collapsed || Math.abs(az.width - sz.width) > 1 || Math.abs(az.height - sz.height) > 1)
+      add("expand did not restore", zone.name, `${az.width}x${az.height} collapsed=${az.collapsed}`);
+  }
 
   // Light theme result, for a visual check of the type hues on Paper.
   const light = await browser.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: "light" });

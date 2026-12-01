@@ -116,7 +116,7 @@ def test_layout_round_trip(client: TestClient) -> None:
     layout = {
         "viewport": {"x": -120.5, "y": 30, "zoom": 1.75},
         "nodes": [{"id": n["id"], "x": 11.5, "y": 22.25, "zone_id": None}],
-        "zones": [{"id": z["id"], "x": 5, "y": 6, "width": 700, "height": 450}],
+        "zones": [{"id": z["id"], "x": 5, "y": 6, "width": 700, "height": 450, "collapsed": False}],
     }
     res = client.put(f"/api/canvases/{cid}/layout", json=layout)
     assert res.status_code == 200 and res.json() == layout

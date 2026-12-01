@@ -42,6 +42,7 @@ import ChecksSection from "../checks/ChecksSection";
 import { backgroundProps, useResolvedPattern } from "../canvas/canvasPattern";
 import { autoLayout } from "../canvas/autoLayout";
 import { buildLayout } from "../canvas/layout";
+import { CHIP_H, CHIP_W, collapseView, worstStatus } from "../canvas/collapse";
 import { edgeTypes, nodeTypes } from "../canvas/registry";
 import { applyLayoutToFlow, assignParallel, linkToEdge, nodeToFlow, toFlow } from "../canvas/toFlow";
 import { LabelsContext } from "../canvas/LabelsContext";
@@ -88,8 +89,9 @@ export function saveLayout(
   canvasId: number,
   nodes: FlowNode[],
   viewport: Viewport,
+  collapsed?: Set<string>,
 ): Promise<Layout> {
-  return api.canvases.putLayout(canvasId, buildLayout(nodes, viewport));
+  return api.canvases.putLayout(canvasId, buildLayout(nodes, viewport, collapsed));
 }
 
 const LABELS_KEY = "gridhaven.canvas.labels";
@@ -152,6 +154,13 @@ function Editor({
     initial.edges,
   );
   const edgesRef = useRef(edges);
+  const [collapsed, setCollapsed] = useState(
+    () => new Set(detail.zones.filter((z) => z.collapsed).map((z) => `z-${z.id}`)),
+  );
+  const collapsedRef = useRef(collapsed);
+  useEffect(() => {
+    collapsedRef.current = collapsed;
+  }, [collapsed]);
   const pendingRef = useRef(new Set<string>());
   const viewRef = useRef<HTMLDivElement>(null);
   const [connectError, setConnectError] = useState<string | null>(null);
@@ -314,9 +323,9 @@ function Editor({
   // A zone seeded at 0x0 never counts as measured, so also accept "every device has a size".
   const nodesInitialized = useNodesInitialized();
   const devicesMeasured = useMemo(() => {
-    const devs = nodes.filter((n) => n.type === "device");
+    const devs = nodes.filter((n) => n.type === "device" && !(n.parentId && collapsed.has(n.parentId)));
     return devs.length > 0 && devs.every((n) => n.measured?.width && n.measured?.height);
-  }, [nodes]);
+  }, [nodes, collapsed]);
   const initialized = nodesInitialized || devicesMeasured;
   const [arranging, setArranging] = useState(false);
   const [layoutError, setLayoutError] = useState(false);
@@ -337,6 +346,7 @@ function Editor({
     // Let the "Arranging..." state paint before the (synchronous) engine runs.
     await new Promise((r) => window.setTimeout(r, 0));
     try {
+      const parentPos = new Map(current.filter((n) => n.type === "zone").map((n) => [n.id, n.position]));
       const sizes = new Map<number, { w: number; h: number }>();
       for (const d of devs) {
         const m = getInternalNode(d.id)?.measured;
@@ -348,12 +358,27 @@ function Editor({
           type: d.data.type,
           zone_id: d.parentId ? Number(d.parentId.slice(2)) : null,
           parent_id: recordsRef.current.get(d.data.apiId)?.parent_id ?? null,
+          x: d.position.x + (parentPos.get(d.parentId ?? "")?.x ?? 0),
+          y: d.position.y + (parentPos.get(d.parentId ?? "")?.y ?? 0),
         })),
         edgesRef.current.map((e) => ({
           source_id: Number(e.source.slice(2)),
           target_id: Number(e.target.slice(2)),
         })),
-        current.flatMap((n) => (n.type === "zone" ? [{ id: Number(n.id.slice(2)) }] : [])),
+        current.flatMap((n) =>
+          n.type === "zone"
+            ? [
+                {
+                  id: Number(n.id.slice(2)),
+                  collapsed: collapsedRef.current.has(n.id),
+                  x: n.position.x,
+                  y: n.position.y,
+                  width: Number(n.style?.width ?? 0),
+                  height: Number(n.style?.height ?? 0),
+                },
+              ]
+            : [],
+        ),
         sizes,
       );
       undoRef.current = { nodes: current, dirty: dirtyRef.current };
@@ -427,7 +452,7 @@ function Editor({
     setSaving(true);
     setSaveError(null);
     try {
-      await saveLayout(detail.id, nodesRef.current, viewportRef.current);
+      await saveLayout(detail.id, nodesRef.current, viewportRef.current, collapsedRef.current);
       setDirty(false);
       setSaved(true);
     } catch (e) {
@@ -505,15 +530,59 @@ function Editor({
     [setEdges],
   );
 
-  const displayNodes = useMemo(
-    () =>
-      nodes.map((n) => {
-        if (n.type !== "device") return n;
-        const status = toFaceplateStatus(statuses.get(n.data.apiId));
-        return status === n.data.status ? n : { ...n, data: { ...n.data, status } };
-      }),
-    [nodes, statuses],
+  const toggleZone = useCallback(
+    (id: string) => {
+      setCollapsed((prev) => {
+        const next = new Set(prev);
+        if (!next.delete(id)) next.add(id);
+        return next;
+      });
+      if (!readOnly) {
+        setDirty(true);
+        setSaved(false);
+      }
+    },
+    [readOnly],
   );
+
+  const toggleAllZones = useCallback(() => {
+    const zoneIds = nodesRef.current.filter((n) => n.type === "zone").map((n) => n.id);
+    if (zoneIds.length === 0) return;
+    setCollapsed((prev) => (zoneIds.every((id) => prev.has(id)) ? new Set() : new Set(zoneIds)));
+    if (!readOnly) {
+      setDirty(true);
+      setSaved(false);
+    }
+  }, [readOnly]);
+
+  const toggleSelectedZone = useCallback(() => {
+    const z = nodesRef.current.find((n) => n.type === "zone" && n.selected);
+    if (z) toggleZone(z.id);
+  }, [toggleZone]);
+
+  const view = useMemo(() => {
+    const statusOf = (n: DeviceFlowNode) => toFaceplateStatus(statuses.get(n.data.apiId));
+    const kids = new Map<string, (ReturnType<typeof statusOf>)[]>();
+    for (const n of nodes) {
+      if (n.type === "device" && n.parentId) kids.set(n.parentId, [...(kids.get(n.parentId) ?? []), statusOf(n)]);
+    }
+    const withStatus = nodes.map((n): FlowNode => {
+      if (n.type === "device") {
+        const status = statusOf(n);
+        return status === n.data.status ? n : { ...n, data: { ...n.data, status } };
+      }
+      const list = kids.get(n.id) ?? [];
+      // Nothing known yet reads as unknown, never as healthy.
+      const worst = list.length > 0 ? (worstStatus(list) ?? "unknown") : undefined;
+      return {
+        ...n,
+        data: { ...n.data, collapsed: false, childCount: list.length, worst, onToggle: toggleZone },
+      };
+    });
+    return collapseView(withStatus, edges, collapsed);
+  }, [nodes, edges, statuses, collapsed, toggleZone]);
+  const displayNodes = view.nodes;
+  const viewEdges = view.edges;
 
   const [showLabels, setShowLabels] = useState(readLabels);
   const toggleLabels = useCallback(() => {
@@ -532,8 +601,12 @@ function Editor({
 
   const obstacles = useMemo(() => {
     const rects = new Map<string, Rect>();
-    for (const n of nodes) {
-      if (n.type !== "device") continue;
+    for (const n of displayNodes) {
+      if (n.hidden) continue;
+      if (n.type === "zone") {
+        if (n.data.collapsed) rects.set(n.id, { x: n.position.x, y: n.position.y, w: CHIP_W, h: CHIP_H });
+        continue;
+      }
       const internal = getInternalNode(n.id);
       const w = internal?.measured.width;
       const h = internal?.measured.height;
@@ -544,15 +617,16 @@ function Editor({
     return rects;
   // nodesInitialized: measurements arrive after the nodes themselves.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [nodes, getInternalNode, nodesInitialized]);
+  }, [displayNodes, getInternalNode, nodesInitialized]);
 
   const nodesReady = useNodesInitialized();
   const linkStyle = useLinkStyle();
   const { displayEdges, unplaced } = useMemo(() => {
-    if (!nodesReady) return { displayEdges: edges, unplaced: 0 };
+    if (!nodesReady) return { displayEdges: viewEdges, unplaced: 0 };
     const rects = obstacles;
     const boxes = [];
-    for (const e of edges) {
+    for (const e of viewEdges) {
+      if (e.hidden) continue;
       const label = e.data?.label ?? "";
       const speed = e.data?.speedMbps ? formatSpeed(e.data.speedMbps) : "";
       if (!label && !speed) continue;
@@ -573,13 +647,13 @@ function Editor({
     let missed = 0;
     for (const pos of placed.values()) if (pos === null) missed++;
     return {
-      displayEdges: edges.map((e) => {
+      displayEdges: viewEdges.map((e) => {
         const pos = placed.get(e.id);
         return pos === undefined || !e.data ? e : { ...e, data: { ...e.data, labelPos: pos } };
       }),
       unplaced: missed,
     };
-  }, [nodesReady, obstacles, edges, linkStyle]);
+  }, [nodesReady, obstacles, viewEdges, linkStyle]);
 
   const flowEdges = useMemo(() => {
     const ok = new Set<string>();
@@ -632,7 +706,7 @@ function Editor({
       ? { "/": focusSearch }
       : { "/": focusSearch, n: addDevice, l: () => void runAutoLayout() },
   );
-  useHotkeys({ t: toggleLabels });
+  useHotkeys({ t: toggleLabels, z: toggleSelectedZone });
 
   const exportImage = useCallback(
     async (kind: "png" | "svg") => {
@@ -710,6 +784,9 @@ function Editor({
         ? []
         : [{ id: "canvas:import-json", label: "Import layout JSON", group: "Canvas" as const, run: openImport }]),
       { id: "canvas:labels", label: "Canvas: Toggle edge labels", group: "Canvas", hint: "T", run: toggleLabels },
+      ...(nodes.some((n) => n.type === "zone")
+        ? [{ id: "canvas:zones", label: "Collapse/expand all zones", group: "Canvas" as const, hint: "Z", run: toggleAllZones }]
+        : []),
       { id: "canvas:fit", label: "Fit view", group: "Canvas", run: () => void fitView({ padding: FIT_PADDING }) },
       ...devices.map((d) => ({
         id: `device:${d.id}`,
@@ -718,7 +795,7 @@ function Editor({
         run: () => goToDevice(d.id),
       })),
     ],
-    [readOnly, addDevice, runAutoLayout, dirty, save, focusSearch, fitView, devices, goToDevice, isEmpty, exportImage, exportLayoutJson, openImport, toggleLabels],
+    [readOnly, addDevice, runAutoLayout, dirty, save, focusSearch, fitView, devices, goToDevice, isEmpty, exportImage, exportLayoutJson, openImport, toggleLabels, nodes, toggleAllZones],
   );
 
   useEffect(() => {

@@ -13,7 +13,7 @@ const zone = (
   type: "zone",
   position: { x, y },
   style: { width: w, height: h },
-  data: { name: id, kind: "zone", vlanId: null, color: "" },
+  data: { name: id, kind: "zone", vlanId: null, color: "", collapsed: false, childCount: 0, worst: undefined },
 });
 const dev = (
   id: string,

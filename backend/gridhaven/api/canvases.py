@@ -122,7 +122,14 @@ def _layout(canvas: Canvas) -> Layout:
                 for n in _sorted(canvas.nodes)
             ],
             "zones": [
-                {"id": z.id, "x": z.x, "y": z.y, "width": z.width, "height": z.height}
+                {
+                    "id": z.id,
+                    "x": z.x,
+                    "y": z.y,
+                    "width": z.width,
+                    "height": z.height,
+                    "collapsed": z.collapsed,
+                }
                 for z in _sorted(canvas.zones)
             ],
         }
@@ -159,6 +166,8 @@ def _apply_layout(session: Session, canvas: Canvas, body: Layout) -> Layout:
     for z in body.zones:
         zone = zones[z.id]
         zone.x, zone.y, zone.width, zone.height = z.x, z.y, z.width, z.height
+        if "collapsed" in z.model_fields_set and z.collapsed is not None:
+            zone.collapsed = z.collapsed
     session.commit()
     session.refresh(canvas)
     return _layout(canvas)

@@ -43,6 +43,7 @@ const zone = (id: number, name: string): Zone => ({
   y: 0,
   width: 0,
   height: 0,
+  collapsed: false,
   created_at: T,
   updated_at: T,
 });
@@ -159,6 +160,21 @@ describe("autoLayout", () => {
     expect(res.zones[0]).toMatchObject({ width: 240, height: 120 });
     expect(res.nodes).toHaveLength(3);
     expect(res.nodes.find((p) => p.id === 3)!.zone_id).toBeNull();
+  });
+
+  it("arranges a collapsed zone as one chip-sized box and keeps its children's offsets", () => {
+    const kid = { ...node(1, "server", 2), x: 1010, y: 540 };
+    const below = node(2, "vm", null);
+    const box = { ...zone(2, "Servers"), collapsed: true, x: 1000, y: 500, width: 640, height: 480 };
+    const res = autoLayout([kid, below], [link(1, 1, 2)], [box]);
+    const zc = res.zones[0]!;
+    expect(zc).toMatchObject({ width: 640, height: 480, collapsed: true });
+    // Ranked gap is measured from the 48 px chip, not the stored 480 px box.
+    expect(res.nodes.find((p) => p.id === 2)!.y - (zc.y + 48)).toBe(80);
+    const o = res.nodes.find((p) => p.id === 1)!;
+    expect([o.x - zc.x, o.y - zc.y]).toEqual([10, 40]);
+    const bare = autoLayout([kid, below], [link(1, 1, 2)], [{ ...zone(2, "Servers"), collapsed: true }]);
+    expect(bare.zones[0]).toMatchObject({ width: 200, height: 48 });
   });
 
   it("returns an empty layout for empty input", () => {

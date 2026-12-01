@@ -13,6 +13,7 @@
     "screenshots": "node scripts/screenshots.mjs",
     "check:layout": "node scripts/check-layout.mjs",
     "check:labels": "node scripts/check-layout.mjs --labels --shot canvas-labels.png",
+    "check:layout:collapsed": "node scripts/check-layout.mjs --collapse --shot canvas-layout-collapsed.png",
     "check:layout:ortho": "node scripts/check-layout.mjs --style orthogonal --labels --shot canvas-orthogonal.png"
   },
   "dependencies": {

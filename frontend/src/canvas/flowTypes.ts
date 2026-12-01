@@ -17,6 +17,10 @@ export interface ZoneNodeData extends Record<string, unknown> {
   kind: ZoneKind;
   vlanId: number | null;
   color: string;
+  collapsed: boolean;
+  childCount: number;
+  worst: FaceplateStatus | undefined;
+  onToggle?: (id: string) => void;
 }
 
 export interface LinkEdgeData extends Record<string, unknown> {
@@ -30,6 +34,10 @@ export interface LinkEdgeData extends Record<string, unknown> {
   labelPos?: { x: number; y: number } | null;
   /** True when both endpoints are healthy: the stroke animates (motion allowed only). */
   flow?: boolean;
+  /** Set on links re-anchored to a collapsed zone: how many real links it stands for. */
+  count?: number;
+  /** Flow ids of the real links behind a re-anchored edge. */
+  memberIds?: string[];
 }
 
 export type DeviceFlowNode = Node<DeviceNodeData, "device">;

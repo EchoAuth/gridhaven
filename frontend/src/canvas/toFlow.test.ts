@@ -28,6 +28,7 @@ function detail(): CanvasDetail {
         y: 200,
         width: 300,
         height: 250,
+        collapsed: false,
         ...s,
       },
     ],
@@ -153,7 +154,7 @@ describe("toFlow", () => {
       })),
     );
     expect(out.zones).toEqual([
-      { id: 5, x: 100, y: 200, width: 300, height: 250 },
+      { id: 5, x: 100, y: 200, width: 300, height: 250, collapsed: false },
     ]);
   });
 });

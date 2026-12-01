@@ -88,7 +88,15 @@ export function toFlow(detail: CanvasDetail): {
     zIndex: -1,
     selectable: true,
     draggable: true,
-    data: { name: z.name, kind: z.kind, vlanId: z.vlan_id, color: z.color },
+    data: {
+      name: z.name,
+      kind: z.kind,
+      vlanId: z.vlan_id,
+      color: z.color,
+      collapsed: z.collapsed,
+      childCount: detail.nodes.filter((n) => n.zone_id === z.id).length,
+      worst: undefined,
+    },
   }));
 
   const devices: DeviceFlowNode[] = detail.nodes.map((n) =>
@@ -116,14 +124,16 @@ export function fromFlowPositions(nodes: PositionedNode[]): {
   const outZones: Layout["zones"] = [];
   for (const n of nodes) {
     if (n.type === "zone") {
-      const w = Number(n.measured?.width ?? n.width ?? n.style?.width ?? 0);
-      const h = Number(n.measured?.height ?? n.height ?? n.style?.height ?? 0);
+      // The stored box wins: a collapsed zone is measured at chip size but keeps its box.
+      const w = Number(n.style?.width ?? n.measured?.width ?? n.width ?? 0);
+      const h = Number(n.style?.height ?? n.measured?.height ?? n.height ?? 0);
       outZones.push({
         id: Number(n.id.slice(2)),
         x: Math.round(n.position.x),
         y: Math.round(n.position.y),
         width: Math.round(w),
         height: Math.round(h),
+        collapsed: !!n.data.collapsed,
       });
     } else {
       const parent = n.parentId ? zonePos.get(n.parentId) : undefined;
