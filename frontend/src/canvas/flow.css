@@ -262,3 +262,12 @@
     stroke-dashoffset: calc(var(--flow-period, 12px) * -1);
   }
 }
+
+.align-guide {
+  position: absolute;
+  top: 0;
+  left: 0;
+  background: var(--accent);
+  pointer-events: none;
+  z-index: 5;
+}

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useBlocker, useParams } from "react-router";
 import {
   Background,
+  NodeChangeset,
   Controls,
   MiniMap,
   ReactFlow,
@@ -14,6 +15,7 @@ import {
   type Connection,
   type IsValidConnection,
   type Node as RFNode,
+  type NodeChange,
   type OnNodeDrag,
   type OnNodesChange,
   type Viewport,
@@ -22,7 +24,7 @@ import { useBasePath, useReadOnly } from "../auth/readOnly";
 import { DetailList } from "../canvas/ReadOnlyDetails";
 import { CanvasSwitcher } from "../app/CanvasSwitcher";
 import { useRegisterCommands } from "../app/commands";
-import { useHotkeys } from "../app/hotkeys";
+import { isTypingTarget, useHotkeys } from "../app/hotkeys";
 import ExportMenu, { type ExportMenuHandle } from "../canvas/ExportMenu";
 import { downloadJson, exportCanvasImage, parseLayoutFile, slug } from "../canvas/exportImage";
 import CanvasSearch, { type CanvasSearchHandle } from "../canvas/CanvasSearch";
@@ -50,6 +52,17 @@ import { formatSpeed } from "../canvas/LinkEdge";
 import { labelSize, placeLabels } from "../canvas/edgeLabels";
 import { ObstaclesContext } from "../canvas/ObstaclesContext";
 import { useLinkStyle } from "../canvas/linkStyle";
+import { AlignmentGuides } from "../canvas/AlignmentGuides";
+import {
+  GRID,
+  setSnapEnabled,
+  snapEnabled,
+  snapDrag,
+  toRelative,
+  useSnapEnabled,
+  type Box,
+  type Guide,
+} from "../canvas/snapGuides";
 import { routeLink, type Rect } from "../canvas/routing";
 import { reparentOnDrop, zoneAtCentre } from "../canvas/zoneDrop";
 import LiveIndicator from "../live/LiveIndicator";
@@ -222,10 +235,61 @@ function Editor({
     viewRef.current?.focus();
   }, []);
 
+  const [guides, setGuides] = useState<Guide[]>([]);
+  const snapOn = useSnapEnabled();
+  const toggleSnap = useCallback(() => setSnapEnabled(!snapEnabled()), []);
+
+  /** Snaps dragged positions (grid, plus guides for a lone device); returns the changes to apply. */
+  const snapChanges = useCallback(
+    (changes: NodeChange<FlowNode>[]): NodeChange<FlowNode>[] | null => {
+      const drags = changes.filter((c) => c.type === "position" && c.dragging && c.position);
+      if (drags.length === 0 || readOnly || !snapEnabled()) {
+        if (!drags.length && changes.some((c) => c.type === "position" && c.dragging === false)) setGuides([]);
+        return null;
+      }
+      const single = drags.length === 1;
+      let found: Guide[] = [];
+      const out = changes.map((c) => {
+        if (c.type !== "position" || !c.dragging || !c.position) return c;
+        const internal = getInternalNode(c.id);
+        if (!internal) return c;
+        const parentAbs = internal.parentId
+          ? getInternalNode(internal.parentId)?.internals.positionAbsolute
+          : undefined;
+        const abs = { x: c.position.x + (parentAbs?.x ?? 0), y: c.position.y + (parentAbs?.y ?? 0) };
+        const w = internal.measured.width ?? 0;
+        const h = internal.measured.height ?? 0;
+        const guided = single && internal.type === "device";
+        const others: Box[] = [];
+        if (guided) {
+          for (const n of getNodes()) {
+            if (n.type !== "device" || n.id === c.id) continue;
+            if (n.parentId && collapsedRef.current.has(n.parentId)) continue;
+            const io = getInternalNode(n.id);
+            if (!io || !io.measured.width || !io.measured.height) continue;
+            const p = io.internals.positionAbsolute;
+            others.push({ id: n.id, x: p.x, y: p.y, w: io.measured.width, h: io.measured.height });
+          }
+        }
+        const r = snapDrag({ id: c.id, x: abs.x, y: abs.y, w, h }, others, {
+          grid: GRID,
+          threshold: 6 / getZoom(),
+        });
+        found = r.guides;
+        return { ...c, position: toRelative(r, parentAbs) };
+      });
+      setGuides(single ? found : []);
+      return out;
+    },
+    [readOnly, getInternalNode, getNodes, getZoom],
+  );
+
   const handleNodesChange = useCallback<OnNodesChange<FlowNode>>(
-    (changes) => {
-      onNodesChange(changes);
-      for (const c of changes) {
+    (rawChanges) => {
+      const all = [...rawChanges];
+      const snapped = snapChanges(all);
+      onNodesChange(snapped ? new NodeChangeset<FlowNode>(snapped) : rawChanges);
+      for (const c of all) {
         if (
           !readOnly &&
           ((c.type === "position" && c.dragging === false) ||
@@ -237,7 +301,7 @@ function Editor({
         }
       }
     },
-    [onNodesChange, readOnly],
+    [onNodesChange, readOnly, snapChanges],
   );
 
   const nodesRef = useRef(nodes);
@@ -308,6 +372,7 @@ function Editor({
   const onNodeDragStop = useCallback<OnNodeDrag>(
     (_e, node) => {
       markDropTarget(undefined);
+      setGuides([]);
       if (node.type !== "device") return;
       const next = reparentOnDrop(withDragged(node), node.id);
       if (!next) return;
@@ -707,6 +772,18 @@ function Editor({
       : { "/": focusSearch, n: addDevice, l: () => void runAutoLayout() },
   );
   useHotkeys({ t: toggleLabels, z: toggleSelectedZone });
+  // "#" needs Shift on many layouts, which useHotkeys ignores, so it has its own listener.
+  useEffect(() => {
+    if (readOnly) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "#" || e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented) return;
+      if (isTypingTarget(e.target)) return;
+      e.preventDefault();
+      toggleSnap();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [readOnly, toggleSnap]);
 
   const exportImage = useCallback(
     async (kind: "png" | "svg") => {
@@ -784,6 +861,9 @@ function Editor({
         ? []
         : [{ id: "canvas:import-json", label: "Import layout JSON", group: "Canvas" as const, run: openImport }]),
       { id: "canvas:labels", label: "Canvas: Toggle edge labels", group: "Canvas", hint: "T", run: toggleLabels },
+      ...(readOnly
+        ? []
+        : [{ id: "canvas:snap", label: "Canvas: Toggle snap to grid", group: "Canvas" as const, hint: "#", run: toggleSnap }]),
       ...(nodes.some((n) => n.type === "zone")
         ? [{ id: "canvas:zones", label: "Collapse/expand all zones", group: "Canvas" as const, hint: "Z", run: toggleAllZones }]
         : []),
@@ -795,7 +875,7 @@ function Editor({
         run: () => goToDevice(d.id),
       })),
     ],
-    [readOnly, addDevice, runAutoLayout, dirty, save, focusSearch, fitView, devices, goToDevice, isEmpty, exportImage, exportLayoutJson, openImport, toggleLabels, nodes, toggleAllZones],
+    [readOnly, addDevice, runAutoLayout, dirty, save, focusSearch, fitView, devices, goToDevice, isEmpty, exportImage, exportLayoutJson, openImport, toggleLabels, toggleSnap, nodes, toggleAllZones],
   );
 
   useEffect(() => {
@@ -864,6 +944,19 @@ function Editor({
           >
             Labels
           </button>
+          {!readOnly && (
+            <button
+              type="button"
+              className="btn btn--secondary canvas-bar__toggle"
+              aria-pressed={snapOn}
+              aria-keyshortcuts="#"
+              title="Snap to grid (#)"
+              disabled={isEmpty}
+              onClick={toggleSnap}
+            >
+              Snap
+            </button>
+          )}
           {!readOnly && (
             <>
               <button
@@ -954,6 +1047,7 @@ function Editor({
       >
         {bgProps && <Background {...bgProps} />}
         {!hasSavedViewport && !startedEmpty && !needsLayout && <FitOnce />}
+        <AlignmentGuides guides={guides} />
         <Controls showInteractive={false} position="bottom-right" />
         <MiniMap pannable zoomable nodeClassName={miniMapClass} nodeColor={miniMapColor} position="bottom-right" style={{ width: 160, height: 112 }} />
       </ReactFlow>

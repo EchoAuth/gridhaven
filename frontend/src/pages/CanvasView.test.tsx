@@ -725,4 +725,23 @@ describe("CanvasView auto layout", () => {
     expect(btn.getAttribute("aria-pressed")).toBe("false");
     expect(localStorage.getItem("gridhaven.canvas.labels")).toBe("0");
   });
+
+  it("has a Snap toggle that # flips and persists", async () => {
+    localStorage.clear();
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(ok(detail)));
+    renderAt();
+    const btn = await screen.findByRole("button", { name: "Snap" });
+    expect(btn.getAttribute("aria-pressed")).toBe("true");
+    fireEvent.keyDown(document, { key: "#", shiftKey: true });
+    expect(btn.getAttribute("aria-pressed")).toBe("false");
+    expect(localStorage.getItem("gridhaven.snap")).toBe("0");
+    localStorage.clear();
+  });
+
+  it("does not render Snap in the read-only view", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(ok(detail)));
+    renderAt("/canvas/1", true);
+    await screen.findByRole("button", { name: "Labels" });
+    expect(screen.queryByRole("button", { name: "Snap" })).toBeNull();
+  });
 });
