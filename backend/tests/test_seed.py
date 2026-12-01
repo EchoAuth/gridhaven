@@ -21,7 +21,7 @@ def test_seed_demo_counts_and_idempotence(session: Session) -> None:
     counts = _counts(session)
     assert counts["canvases"] == 1
     assert counts["zones"] == 3
-    assert counts["nodes"] == 10
+    assert counts["nodes"] == 11
     assert counts["links"] >= 10
     assert counts["checks"] == 6
     assert counts["pages"] == 3
@@ -47,6 +47,8 @@ def test_seed_content(session: Session) -> None:
         "core-sw": "mikrotik-crs326-24g-2s",
         "ap-hall": "ubiquiti-u6-lite",
         "nas-01": "synology-ds920",
+        "patch-01": "generic-patch-24",
+        "pve-01": "generic-1u-server",
     }
     pve = session.scalar(select(Node).where(Node.label == "pve-01"))
     vms = session.scalars(select(Node.label).where(Node.parent_id == pve.id)).all()
@@ -103,3 +105,14 @@ def test_seed_demo_is_unarranged(session: Session) -> None:
     assert canvas.layout_saved is False
     assert all(n.x == 0 and n.y == 0 for n in canvas.nodes)
     assert all(z.width == 0 and z.height == 0 for z in session.scalars(select(Zone)))
+
+
+def test_seed_cables(session: Session) -> None:
+    from gridhaven.models import Cable
+
+    seed_demo(session)
+    cables = session.scalars(select(Cable)).all()
+    assert len(cables) >= 3
+    assert any(c.a_side == "rear" or c.b_side == "rear" for c in cables)
+    seed_demo(session)
+    assert len(session.scalars(select(Cable)).all()) == len(cables)

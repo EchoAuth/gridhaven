@@ -1,4 +1,5 @@
 from gridhaven.models.auth import ApiToken, User
+from gridhaven.models.cable import Cable
 from gridhaven.models.canvas import Canvas, Link, LinkKind, Node, NodeType, Zone, ZoneKind
 from gridhaven.models.check import Check, CheckKind, CheckResult, CheckState
 from gridhaven.models.device_model import DeviceModel
@@ -10,6 +11,7 @@ from gridhaven.models.setting import Setting
 
 __all__ = [
     "ApiToken",
+    "Cable",
     "Canvas",
     "Check",
     "CheckKind",

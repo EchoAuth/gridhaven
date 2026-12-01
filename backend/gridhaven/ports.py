@@ -8,6 +8,7 @@ from gridhaven.models.port import NodePort, PortSource, PortState
 from gridhaven.schemas.port import Observation, PortConnection, PortRow
 
 PRIORITY = [
+    PortSource.cable,
     PortSource.manual,
     PortSource.lldp,
     PortSource.cdp,

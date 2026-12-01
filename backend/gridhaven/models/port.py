@@ -10,6 +10,7 @@ from gridhaven.db import Base, TimestampMixin, utcnow
 
 class PortSource(enum.StrEnum):
     manual = "manual"
+    cable = "cable"
     lldp = "lldp"
     cdp = "cdp"
     snmp = "snmp"

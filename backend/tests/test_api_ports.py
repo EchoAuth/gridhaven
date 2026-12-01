@@ -170,7 +170,7 @@ def test_seeded_core_switch(client: TestClient) -> None:
     ports = client.get(f"/api/nodes/{nodes['core-sw']}/ports").json()["ports"]
     assert len(ports) == 27
     by = {p["key"]: p for p in ports}
-    assert by["lan:1"]["panel_state"] == "known" and by["lan:1"]["connected"]["label"] == "pve-01"
+    assert by["lan:1"]["panel_state"] == "known" and by["lan:1"]["connected"]["label"] == "patch-01"
     assert by["lan:2"]["connected"]["label"] == "nas-01"
     assert by["sfp-plus:25"]["connected"]["label"] == "edge-gw"
     assert by["lan:3"]["tagged_vlans"] == [20, 30] and by["lan:3"]["vlan_id"] == 1

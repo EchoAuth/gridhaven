@@ -38,6 +38,10 @@ import type {
   DeviceModel,
   DeviceModelBody,
   DeviceModelSummary,
+  Cable,
+  CableCreate,
+  CableTrace,
+  CableUpdate,
   NodePorts,
   PortRow,
   PortUpdate,
@@ -275,6 +279,16 @@ export const api = {
     request<PortRow>("PUT", `/nodes/${nodeId}/ports/${encodeURIComponent(group)}/${number}`, b),
   deletePort: (nodeId: number, group: string, number: number) =>
     request<void>("DELETE", `/nodes/${nodeId}/ports/${encodeURIComponent(group)}/${number}`),
+  listCables: (canvasId: number) => request<Cable[]>("GET", `/canvases/${canvasId}/cables`),
+  createCable: (canvasId: number, b: CableCreate) =>
+    request<Cable>("POST", `/canvases/${canvasId}/cables`, b),
+  updateCable: (id: number, b: CableUpdate) => request<Cable>("PATCH", `/cables/${id}`, b),
+  deleteCable: (id: number) => request<void>("DELETE", `/cables/${id}`),
+  traceCable: (nodeId: number, group: string, number: number) =>
+    request<CableTrace>(
+      "GET",
+      `/nodes/${nodeId}/ports/${encodeURIComponent(group)}/${number}/trace`,
+    ),
   zones: children<Zone, ZoneCreate, ZoneUpdate>("zones"),
   nodes: children<Node, NodeCreate, NodeUpdate>("nodes"),
   links: children<Link, LinkCreate, LinkUpdate>("links"),

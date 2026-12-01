@@ -1,3 +1,12 @@
+from gridhaven.schemas.cable import (
+    CableCreate,
+    CableEnd,
+    CableEndRead,
+    CableRead,
+    CableTrace,
+    CableUpdate,
+    TraceHop,
+)
 from gridhaven.schemas.canvas import (
     CanvasCreate,
     CanvasDetail,
@@ -29,6 +38,13 @@ from gridhaven.schemas.event import CanvasSummary, NodeEventRead
 from gridhaven.schemas.port import NodePorts, Observation, PortConnection, PortRow, PortUpdate
 
 __all__ = [
+    "CableCreate",
+    "CableEnd",
+    "CableEndRead",
+    "CableRead",
+    "CableTrace",
+    "CableUpdate",
+    "TraceHop",
     "NodePorts",
     "Observation",
     "PortConnection",

@@ -209,6 +209,16 @@ Per-port observations for a node, merged with the front panel of its catalog mod
 - `PUT /api/nodes/{node_id}/ports/{group}/{number}` - upsert the manual observation and return the merged row. All body fields are optional: `state`, `speed_mbps` (above 0), `poe_watts` (0 to 100, PoE ports only), `vlan_id` (1 to 4094), `tagged_vlans` (unique, each 1 to 4094), `description`, `connected_node_id`, `connected_port_key`. 404 for an unknown node or a port not in the model; 409 when the node has no model; 422 for `poe_watts` on a non-PoE port, a connected node that is the node itself or on another canvas, or a `connected_port_key` without a node or not a port of that node's model.
 - `DELETE /api/nodes/{node_id}/ports/{group}/{number}` - remove the manual observation; 204, or 404 when there is none.
 
+### Cables
+
+A cable joins two ports (`{node_id, port_key, side}`, `side` is `front` or `rear`; rear only on patch panels). Each cable between two non-panel nodes is synced to one Map link, and shows in the per-port view as a `cable` source, which outranks every other source.
+
+- `GET /api/canvases/{canvas_id}/cables` - list cables ordered by id; each has `id`, `canvas_id`, `a`, `b` (with `node_label`), `link_id`, `label`, `color`, `created_at`, `updated_at`.
+- `POST /api/canvases/{canvas_id}/cables` - create a cable from `{a, b, label, color}`; returns 201. 422 for a node on another canvas, a node without a device model, a `port_key` not in the model, a rear side on a non-panel, or both ends being the same port; 409 `port already cabled` when an end is in use. When a panel path becomes complete, one Map link labelled `via <panel>` joins its two end nodes.
+- `PATCH /api/cables/{cable_id}` - update `label` or `color`; a changed label also renames the synced link while that link still carries the auto label.
+- `DELETE /api/cables/{cable_id}` - delete a cable and its synced link; 204.
+- `GET /api/nodes/{node_id}/ports/{group}/{number}/trace` - follow the cable from the front of a port through patch panels (at most 16 hops). Returns `{hops, cable_ids, complete}`; `complete` is false when the path ends at a missing cable.
+
 Deleting a node removes its observations; deleting a connected node clears `connected_node_id` on the rows that pointed at it.
 
 ## Live events (SSE)

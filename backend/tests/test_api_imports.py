@@ -65,7 +65,7 @@ def test_commit_creates_nodes_and_links(client: TestClient) -> None:
     assert res.status_code == 200, res.text
     assert res.json()["committed"] is True and res.json()["summary"]["links"] == 1
     detail = client.get(f"/api/canvases/{cid}").json()
-    assert len(detail["nodes"]) == 12 and len(detail["links"]) == 12
+    assert len(detail["nodes"]) == 13 and len(detail["links"]) == 12
     by = {n["label"]: n for n in detail["nodes"]}
     assert by["vm-x"]["parent_id"] == by["pve-02"]["id"]
     assert by["pve-02"]["type"] == "server" and by["pve-02"]["zone_id"] is not None

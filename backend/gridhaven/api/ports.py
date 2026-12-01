@@ -1,14 +1,14 @@
 from datetime import UTC, datetime
 
 from fastapi import APIRouter, HTTPException, Response
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
 from gridhaven.api.deps import SessionDep, UserDep, get_or_404, unprocessable
 from gridhaven.api.models_catalog import _from_row
 from gridhaven.catalog.loader import expand_ports, load_builtin
 from gridhaven.catalog.schema import ModelDefinition
-from gridhaven.models import DeviceModel, Node, NodePort, PortSource
+from gridhaven.models import Cable, DeviceModel, Node, NodePort, PortSource, PortState
 from gridhaven.ports import merge_ports, port_key
 from gridhaven.schemas import NodePorts, PortRow, PortUpdate
 
@@ -32,8 +32,39 @@ def _labels(session: Session, rows: list[NodePort]) -> dict[int, str]:
     return {n.id: n.label for n in session.scalars(select(Node).where(Node.id.in_(ids)))}
 
 
+def _cable_rows(session: Session, node: Node) -> list[NodePort]:
+    """Transient observations, one per cable end on this node's front side."""
+    now = datetime.now(UTC)
+    out: list[NodePort] = []
+    cables = session.scalars(
+        select(Cable).where(or_(Cable.a_node_id == node.id, Cable.b_node_id == node.id))
+    )
+    for c in cables:
+        for mine, other in ((c.a, c.b), (c.b, c.a)):
+            if mine[0] != node.id or mine[2] != "front":
+                continue
+            group, _, num = mine[1].rpartition(":")
+            out.append(
+                NodePort(
+                    node_id=node.id,
+                    group_id=group,
+                    number=int(num),
+                    source=PortSource.cable,
+                    state=PortState.up,
+                    tagged_vlans=[],
+                    description="",
+                    mac="",
+                    connected_node_id=other[0],
+                    connected_port_key=other[1],
+                    observed_at=now,
+                )
+            )
+    return out
+
+
 def _view(session: Session, node: Node, model: ModelDefinition) -> list[PortRow]:
     rows = list(session.scalars(select(NodePort).where(NodePort.node_id == node.id)))
+    rows += _cable_rows(session, node)
     return merge_ports(model, rows, _labels(session, rows))
 
 

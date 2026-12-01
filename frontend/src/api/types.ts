@@ -555,7 +555,7 @@ export interface DeviceModelBody {
   groups: Array<Partial<PortGroup> & Pick<PortGroup, "id" | "type" | "count">>;
 }
 
-export type PortSource = "manual" | "lldp" | "cdp" | "snmp" | "mac" | "arp";
+export type PortSource = "manual" | "cable" | "lldp" | "cdp" | "snmp" | "mac" | "arp";
 export type PortState = "up" | "down" | "disabled" | "unknown";
 export type PanelState = "known" | "unidentified" | "nolink";
 
@@ -610,4 +610,53 @@ export interface PortUpdate {
   description?: string;
   connected_node_id?: number | null;
   connected_port_key?: string | null;
+}
+
+export type CableSide = "front" | "rear";
+
+export interface CableEnd {
+  node_id: number;
+  port_key: string;
+  side: CableSide;
+}
+
+export interface CableEndRead extends CableEnd {
+  node_label: string;
+}
+
+export interface CableCreate {
+  a: CableEnd;
+  b: CableEnd;
+  label?: string;
+  color?: string;
+}
+
+export interface CableUpdate {
+  label?: string;
+  color?: string;
+}
+
+export interface Cable {
+  id: number;
+  canvas_id: number;
+  a: CableEndRead;
+  b: CableEndRead;
+  link_id: number | null;
+  label: string;
+  color: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface TraceHop {
+  node_id: number;
+  node_label: string;
+  port_key: string;
+  side: CableSide;
+}
+
+export interface CableTrace {
+  hops: TraceHop[];
+  cable_ids: number[];
+  complete: boolean;
 }

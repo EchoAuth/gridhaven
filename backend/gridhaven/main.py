@@ -8,6 +8,7 @@ from fastapi.responses import FileResponse
 
 from gridhaven.api import (
     auth,
+    cables,
     canvases,
     checks,
     discovery,
@@ -98,6 +99,7 @@ def create_app() -> FastAPI:
     protected.include_router(imports.router)
     protected.include_router(pages.router)
     protected.include_router(ports.router)
+    protected.include_router(cables.router)
     protected.include_router(events.router)
     protected.include_router(tokens.router)
     protected.include_router(share.router)

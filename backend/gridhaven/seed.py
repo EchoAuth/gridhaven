@@ -3,6 +3,7 @@ from sqlalchemy.orm import Session
 
 from gridhaven import events_log
 from gridhaven.models import (
+    Cable,
     Canvas,
     Check,
     CheckKind,
@@ -138,6 +139,15 @@ def seed_demo(session: Session) -> bool:
         mac="52:54:00:00:01:02",
         model_slug="mikrotik-crs326-24g-2s",
     )
+    panel = node(
+        NodeType.service,
+        "patch-01",
+        core,
+        0,
+        0,
+        notes="Rack patch panel between core-sw and the servers.",
+        model_slug="generic-patch-24",
+    )
     ap = node(
         NodeType.ap,
         "ap-hall",
@@ -157,6 +167,7 @@ def seed_demo(session: Session) -> bool:
         ip="192.168.20.10",
         mac="52:54:00:00:20:10",
         notes="Proxmox VE host.",
+        model_slug="generic-1u-server",
         meta_json={
             "cpu_cores": 8,
             "ram_gb": 64,
@@ -207,18 +218,20 @@ def seed_demo(session: Session) -> bool:
         (sw, pve, LinkKind.vlan, "VLAN 20", 20, 10000),
         (sw, ap, LinkKind.vlan, "VLAN 30", 30, 1000),
     ]
+    made: dict[str, Link] = {}
     for src, dst, kind, label, vlan, speed in links:
-        session.add(
-            Link(
-                canvas=canvas,
-                source_id=src.id,
-                target_id=dst.id,
-                kind=kind,
-                label=label,
-                vlan_id=vlan,
-                speed_mbps=speed,
-            )
+        link = Link(
+            canvas=canvas,
+            source_id=src.id,
+            target_id=dst.id,
+            kind=kind,
+            label=label,
+            vlan_id=vlan,
+            speed_mbps=speed,
         )
+        session.add(link)
+        made[label] = link
+    session.flush()
 
     session.add_all(
         [
@@ -247,25 +260,39 @@ def seed_demo(session: Session) -> bool:
         page.revisions.append(PageRevision(rev=1, title=title, body_md=body))
         session.add(page)
 
-    def cable(number: int, group: str = "lan", peer: Node | None = None, **kw) -> None:  # type: ignore[no-untyped-def]
+    def port(number: int, group: str = "lan", **kw) -> None:  # type: ignore[no-untyped-def]
         session.add(
-            NodePort(
-                node_id=sw.id,
-                group_id=group,
-                number=number,
-                source=PortSource.manual,
-                connected_node_id=peer.id if peer else None,
-                **kw,
+            NodePort(node_id=sw.id, group_id=group, number=number, source=PortSource.manual, **kw)
+        )
+
+    port(25, "sfp-plus", state=PortState.up, speed_mbps=10000)
+    port(1, state=PortState.up, speed_mbps=10000)
+    port(2, state=PortState.up, speed_mbps=10000)
+    port(3, state=PortState.up, vlan_id=1, tagged_vlans=[20, 30])
+    port(5, state=PortState.up, mac="52:54:00:00:30:31")
+
+    def cable(a: tuple[Node, str, str], b: tuple[Node, str, str], link: Link | None) -> None:
+        session.add(
+            Cable(
+                canvas_id=canvas.id,
+                a_node_id=a[0].id,
+                a_port_key=a[1],
+                a_side=a[2],
+                b_node_id=b[0].id,
+                b_port_key=b[1],
+                b_side=b[2],
+                link_id=link.id if link else None,
             )
         )
 
-    cable(25, "sfp-plus", gw, state=PortState.up, speed_mbps=10000)
-    cable(1, peer=pve, state=PortState.up, speed_mbps=10000)
-    cable(2, peer=nas, state=PortState.up, speed_mbps=10000)
-    cable(3, peer=ap, state=PortState.up, vlan_id=1, tagged_vlans=[20, 30])
-    cable(5, state=PortState.up, mac="52:54:00:00:30:31")
+    cable((sw, "sfp-plus:25", "front"), (gw, "sfp-lan:9", "front"), made["uplink"])
+    cable((sw, "lan:2", "front"), (nas, "lan:1", "front"), made["storage"])
+    cable((sw, "lan:3", "front"), (ap, "lan:1", "front"), made["PoE"])
+    # switch -> panel front 1, panel rear 1 -> server; the trunk link is the path's Map link
+    cable((sw, "lan:1", "front"), (panel, "ports:1", "front"), None)
+    cable((panel, "ports:1", "rear"), (pve, "lan:1", "front"), made["trunk"])
 
-    for n in (gw, sw, ap, pve, nas, plug, docker, ha, pihole, grafana):
+    for n in (gw, sw, panel, ap, pve, nas, plug, docker, ha, pihole, grafana):
         events_log.record(session, n, "created", "via seed")
     session.commit()
     return True

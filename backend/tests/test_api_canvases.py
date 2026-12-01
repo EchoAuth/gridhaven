@@ -217,9 +217,9 @@ def test_seeded_canvas_detail(client: TestClient) -> None:
         cid = s.scalar(select(Canvas.id))
     detail = client.get(f"/api/canvases/{cid}").json()
     assert detail["name"] == "Home lab" and detail["is_default"] is True
-    assert len(detail["nodes"]) == 10 and len(detail["zones"]) == 3
+    assert len(detail["nodes"]) == 11 and len(detail["zones"]) == 3
     assert len(detail["links"]) == 11
-    assert detail["node_count"] == 10 and detail["link_count"] == 11
+    assert detail["node_count"] == 11 and detail["link_count"] == 11
     pve = next(n for n in detail["nodes"] if n["label"] == "pve-01")
     assert pve["meta"] == {
         "cpu_cores": 8,
