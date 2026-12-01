@@ -1,6 +1,7 @@
 // Takes README screenshots from the real app: a throwaway backend with demo data, driven by Chromium.
 // Run `npm run build` first. Env: CHROMIUM_PATH (default /usr/bin/chromium).
-import { mkdir } from "node:fs/promises";
+import { createHash } from "node:crypto";
+import { mkdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { chromium } from "playwright-core";
 import { BASE, chromiumPath, outDir, requireDist, signIn, startBackend } from "./harness.mjs";
@@ -20,6 +21,76 @@ try {
     executablePath: chromiumPath(),
     args: ["--no-sandbox"],
   });
+
+  const THEME_IDS = ["graphite", "paper", "blueprint", "phosphor", "dusk", "slate-contrast", "ink"];
+
+  const putTheme = (page, theme) =>
+    page.request.put(`${BASE}/api/settings/ui`, { data: { theme } }).then((r) => {
+      if (!r.ok()) throw new Error(`PUT /api/settings/ui failed: ${r.status()}`);
+    });
+
+  /** Reads one pixel of a PNG file by drawing it to a canvas in the page. */
+  async function topLeftPixel(page, file) {
+    const b64 = (await readFile(join(outDir, file))).toString("base64");
+    /* global Image, OffscreenCanvas */
+    return page.evaluate(async (data) => {
+      const img = new Image();
+      img.src = `data:image/png;base64,${data}`;
+      await img.decode();
+      const c = new OffscreenCanvas(img.width, img.height);
+      const g = c.getContext("2d");
+      g.drawImage(img, 0, 0);
+      return Array.from(g.getImageData(0, 0, 1, 1).data);
+    }, b64);
+  }
+
+  const hexRgb = (hex) => {
+    const h = hex.trim().replace("#", "");
+    return [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16));
+  };
+
+  /** A 1440x900 canvas shot and a real Export-menu PNG, both in one theme. */
+  async function shootTheme(id) {
+    const context = await browser.newContext({
+      viewport: { width: 1440, height: 900 },
+      deviceScaleFactor: 1,
+      acceptDownloads: true,
+    });
+    try {
+      await context.addInitScript((t) => localStorage.setItem("gridhaven.theme", t), id);
+      const page = await context.newPage();
+      await signIn(page);
+      // The server setting wins after sign-in, so set it as well as localStorage.
+      await putTheme(page, id);
+      const canvases = await (await page.request.get(`${BASE}/api/canvases`)).json();
+      await page.goto(`${BASE}/canvas/${canvases[0].id}`, { waitUntil: "networkidle" });
+      await canvasReady(page);
+      await page.waitForTimeout(1200);
+      const active = await page.evaluate(() => document.documentElement.dataset.theme);
+      if (active !== id) throw new Error(`expected theme ${id}, page has ${active}`);
+      await page.screenshot({ path: join(outDir, `theme-${id}.png`) });
+      console.log(`wrote docs/screenshots/theme-${id}.png`);
+
+      await page.getByRole("button", { name: "Export", exact: true }).click();
+      const [download] = await Promise.all([
+        page.waitForEvent("download", { timeout: 60_000 }),
+        page.getByRole("menuitem", { name: "Download PNG" }).click(),
+      ]);
+      await download.saveAs(join(outDir, `export-${id}.png`));
+      console.log(`wrote docs/screenshots/export-${id}.png`);
+
+      const token = await page.evaluate(() =>
+        getComputedStyle(document.documentElement).getPropertyValue("--canvas-bg"),
+      );
+      const want = hexRgb(token);
+      const got = await topLeftPixel(page, `export-${id}.png`);
+      if (want.some((v, i) => Math.abs(v - got[i]) > 8)) {
+        throw new Error(`export-${id}.png top-left is rgb(${got.slice(0, 3)}), canvas-bg is ${token.trim()}`);
+      }
+    } finally {
+      await context.close();
+    }
+  }
 
   async function shoot(theme, viewport, file, path, ready) {
     const context = await browser.newContext({
@@ -102,6 +173,23 @@ try {
     (d) => `/canvas/${d.canvas.id}`,
     canvasReady,
   );
+
+  for (const id of THEME_IDS) await shootTheme(id);
+  const hashes = new Map();
+  for (const id of THEME_IDS) {
+    const h = createHash("sha256").update(await readFile(join(outDir, `theme-${id}.png`))).digest("hex");
+    if (hashes.has(h)) throw new Error(`theme-${id}.png is identical to theme-${hashes.get(h)}.png`);
+    hashes.set(h, id);
+  }
+  // Leave the throwaway server on "system", as it was found.
+  const reset = await browser.newContext();
+  try {
+    const page = await reset.newPage();
+    await signIn(page);
+    await putTheme(page, "system");
+  } finally {
+    await reset.close();
+  }
 } catch (err) {
   failed = true;
   console.error(err instanceof Error ? err.message : err);

@@ -10,6 +10,10 @@ import {
   type KeyboardEvent,
 } from "react";
 import { ExportIcon } from "../icons/nav";
+import { getTheme, resolveTheme } from "../theme";
+import type { Theme } from "../themes";
+import type { CanvasPattern } from "../api/types";
+import { getCanvasPattern } from "./canvasPattern";
 import "./export.css";
 
 export interface ExportMenuHandle {
@@ -22,7 +26,8 @@ interface Props {
   busy: boolean;
   /** Unsaved changes: the JSON export is the server copy. */
   dirty: boolean;
-  onImage: (kind: "png" | "svg") => void;
+  /** The theme and pattern are read at click time, so a switch applies without a reload. */
+  onImage: (kind: "png" | "svg", theme: Theme, pattern: CanvasPattern) => void;
   onExportLayout: () => void;
   onImportFile: (file: File) => void;
 }
@@ -99,6 +104,8 @@ const ExportMenu = forwardRef<ExportMenuHandle, Props>(function ExportMenu(
     if (file) onImportFile(file);
   };
 
+  const image = (kind: "png" | "svg") => () => onImage(kind, resolveTheme(getTheme()), getCanvasPattern());
+
   const none = empty ? "Nothing to export yet" : undefined;
 
   return (
@@ -133,7 +140,7 @@ const ExportMenu = forwardRef<ExportMenuHandle, Props>(function ExportMenu(
             className="export-menu__item"
             disabled={empty}
             title={none}
-            onClick={pick(() => onImage("png"))}
+            onClick={pick(image("png"))}
           >
             Download PNG
           </button>
@@ -143,7 +150,7 @@ const ExportMenu = forwardRef<ExportMenuHandle, Props>(function ExportMenu(
             className="export-menu__item"
             disabled={empty}
             title={none}
-            onClick={pick(() => onImage("svg"))}
+            onClick={pick(image("svg"))}
           >
             Download SVG
           </button>

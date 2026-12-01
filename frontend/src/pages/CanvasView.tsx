@@ -32,7 +32,10 @@ import { downloadJson, exportCanvasImage, parseLayoutFile, slug } from "../canva
 import CanvasSearch, { type CanvasSearchHandle } from "../canvas/CanvasSearch";
 import { TopbarActions } from "../app/TopbarActions";
 import { ApiError, api } from "../api/client";
-import type { CanvasDetail, Layout, Link as ApiLink, Node as ApiNode } from "../api/types";
+import type { CanvasDetail, CanvasPattern, Layout, Link as ApiLink, Node as ApiNode } from "../api/types";
+import type { Theme } from "../themes";
+import { getTheme, resolveTheme } from "../theme";
+import { getCanvasPattern } from "../canvas/canvasPattern";
 import type {
   DeviceFlowNode,
   LinkFlowEdge,
@@ -930,13 +933,17 @@ function Editor({
   }, [readOnly, undo, redo]);
 
   const exportImage = useCallback(
-    async (kind: "png" | "svg") => {
+    async (
+      kind: "png" | "svg",
+      theme: Theme = resolveTheme(getTheme()),
+      pattern: CanvasPattern = getCanvasPattern(),
+    ) => {
       const root = viewRef.current;
       if (!root || exporting) return;
       setExporting(true);
       setSaveError(null);
       try {
-        await exportCanvasImage(kind, root, getNodes(), `${slug(detail.name) || "canvas"}.${kind}`);
+        await exportCanvasImage(kind, root, getNodes(), slug(detail.name) || "canvas", theme, pattern);
       } catch (e) {
         setSaveError(messageOf(e));
       } finally {
@@ -1164,7 +1171,7 @@ function Editor({
                 empty={isEmpty}
                 busy={exporting}
                 dirty={dirty}
-                onImage={(k) => void exportImage(k)}
+                onImage={(k, t, p) => void exportImage(k, t, p)}
                 onExportLayout={() => void exportLayoutJson()}
                 onImportFile={(f) => void importFile(f)}
               />

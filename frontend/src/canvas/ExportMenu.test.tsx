@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { createRef } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { setTheme } from "../theme";
 import ExportMenu, { type ExportMenuHandle } from "./ExportMenu";
 
 afterEach(cleanup);
@@ -56,7 +57,7 @@ describe("ExportMenu", () => {
     const p = setup();
     fireEvent.click(button());
     fireEvent.click(screen.getByRole("menuitem", { name: "Download SVG" }));
-    expect(p.onImage).toHaveBeenCalledWith("svg");
+    expect(p.onImage).toHaveBeenCalledWith("svg", expect.anything(), expect.anything());
     expect(screen.queryByRole("menu")).toBeNull();
   });
 
@@ -117,5 +118,17 @@ describe("ExportMenu", () => {
     const f = new File(["{}"], "a.json", { type: "application/json" });
     fireEvent.change(input, { target: { files: [f] } });
     expect(onImportFile).toHaveBeenCalledWith(f);
+  });
+
+  it("uses the theme chosen since the last export, without a reload", () => {
+    const p = setup();
+    setTheme("ink", { sync: false });
+    fireEvent.click(button());
+    fireEvent.click(screen.getByRole("menuitem", { name: "Download PNG" }));
+    expect(vi.mocked(p.onImage).mock.calls[0][1].id).toBe("ink");
+    setTheme("blueprint", { sync: false });
+    fireEvent.click(button());
+    fireEvent.click(screen.getByRole("menuitem", { name: "Download PNG" }));
+    expect(vi.mocked(p.onImage).mock.calls[1][1].id).toBe("blueprint");
   });
 });

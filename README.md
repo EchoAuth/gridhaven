@@ -13,6 +13,21 @@ MIT licence.
 | --- | --- | --- | --- |
 | ![A documentation page with wiki links](docs/screenshots/docs-dark.png) | ![The settings page](docs/screenshots/settings-dark.png) | ![The demo canvas in the light theme](docs/screenshots/canvas-light.png) | ![The canvas at 390 px wide](docs/screenshots/mobile-dark.png) |
 
+### Themes
+
+Exports use the active theme: canvas colour, background pattern, faceplates, links and zones.
+
+| Theme | Theme |
+| --- | --- |
+| Graphite | Paper |
+| ![The demo canvas in the Graphite theme: dark neutral grey](docs/screenshots/theme-graphite.png) | ![The demo canvas in the Paper theme: warm off-white](docs/screenshots/theme-paper.png) |
+| Blueprint | Phosphor |
+| ![The demo canvas in the Blueprint theme: deep blue with a grid](docs/screenshots/theme-blueprint.png) | ![The demo canvas in the Phosphor theme: green on near-black](docs/screenshots/theme-phosphor.png) |
+| Dusk | Slate contrast |
+| ![The demo canvas in the Dusk theme: muted dark slate](docs/screenshots/theme-dusk.png) | ![The demo canvas in the Slate contrast theme: high-contrast slate](docs/screenshots/theme-slate-contrast.png) |
+| Ink |  |
+| ![The demo canvas in the Ink theme: black on light grey](docs/screenshots/theme-ink.png) |  |
+
 ## Features
 
 - Canvas of devices with faceplates, typed links and VLAN or zone groups; layouts are saved per canvas and export as an image.
