@@ -11,6 +11,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from gridhaven.alerts.rules import matching_rules
 from gridhaven.config import Settings, get_settings
 from gridhaven.models import (
     Alert,
@@ -72,6 +73,11 @@ def _targets(session: Session, check: Check) -> list[AlertTarget]:
     stmt = select(AlertTarget).where(AlertTarget.enabled.is_(True)).order_by(AlertTarget.id)
     if check.alert_target_ids is not None:
         stmt = stmt.where(AlertTarget.id.in_(check.alert_target_ids))
+    else:
+        rules = matching_rules(session, check)
+        if rules and all(r.target_ids is not None for r in rules):
+            wanted = {i for r in rules for i in r.target_ids or []}
+            stmt = stmt.where(AlertTarget.id.in_(wanted))
     return list(session.scalars(stmt))
 
 
@@ -228,7 +234,7 @@ def on_result(
         check.fail_count += 1
     elif state == CheckState.up:
         check.fail_count = 0
-    if check.alert_enabled:
+    if check.alert_enabled or matching_rules(session, check):
         open_alert = session.scalars(
             select(Alert).where(Alert.check_id == check.id, Alert.state == AlertState.open)
         ).first()

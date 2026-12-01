@@ -1022,3 +1022,49 @@ export interface AlertParams {
   state?: AlertState | "all";
   limit?: number;
 }
+
+export type AlertRuleScope = "everything" | "zone" | "tag" | "service";
+
+export interface AlertRule {
+  id: number;
+  name: string;
+  enabled: boolean;
+  scope: AlertRuleScope;
+  zone_id: number | null;
+  tag: string | null;
+  check_id: number | null;
+  /** null means every enabled target. */
+  target_ids: number[] | null;
+  created_at: string;
+}
+
+export interface AlertRuleCreate {
+  name: string;
+  enabled?: boolean;
+  scope: AlertRuleScope;
+  zone_id?: number | null;
+  tag?: string | null;
+  check_id?: number | null;
+  target_ids?: number[] | null;
+}
+
+export type AlertRuleUpdate = Partial<AlertRuleCreate>;
+
+/** Exactly one of check_ids, zone_id or tag; canvas_id narrows zone and tag. */
+export interface AlertBulkSwitch {
+  enabled: boolean;
+  check_ids?: number[];
+  zone_id?: number;
+  tag?: string;
+  canvas_id?: number;
+}
+
+export interface AlertBulkResult {
+  updated: number;
+  check_ids: number[];
+}
+
+export interface AlertMaster {
+  enabled: boolean;
+  source: "setting" | "env";
+}

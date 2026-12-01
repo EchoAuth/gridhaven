@@ -9,6 +9,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
 
 from gridhaven.api import (
+    alert_rules,
     alerts,
     auth,
     bonds,
@@ -121,6 +122,7 @@ def create_app() -> FastAPI:
     protected.include_router(models_catalog.router)
     protected.include_router(checks.router)
     protected.include_router(services.router)
+    protected.include_router(alert_rules.router)
     protected.include_router(alerts.router)
     protected.include_router(health_items.router)
     protected.include_router(discovery.router)

@@ -483,4 +483,36 @@ describe("api.alerts", () => {
       "POST",
     ]);
   });
+
+  it("manages rules, bulk switch, master switch and the YAML export", async () => {
+    const f = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      statusText: "",
+      json: () => Promise.resolve({}),
+      text: () => Promise.resolve("master_enabled: true\n"),
+    });
+    vi.stubGlobal("fetch", f);
+    await api.alerts.rules.list();
+    await api.alerts.rules.create({ name: "all", scope: "everything" });
+    await api.alerts.rules.update(3, { enabled: false });
+    await api.alerts.rules.remove(3);
+    await api.alerts.bulk({ enabled: true, zone_id: 2 });
+    await api.alerts.master.get();
+    await api.alerts.master.set(false);
+    expect(await api.alerts.exportYaml()).toBe("master_enabled: true\n");
+    const calls = f.mock.calls.map((c) => [c[0], c[1]?.method]);
+    expect(calls).toEqual([
+      ["/api/alert-rules", "GET"],
+      ["/api/alert-rules", "POST"],
+      ["/api/alert-rules/3", "PATCH"],
+      ["/api/alert-rules/3", "DELETE"],
+      ["/api/checks/alert-switch", "POST"],
+      ["/api/alerts/master", "GET"],
+      ["/api/alerts/master", "PUT"],
+      ["/api/alerts/export.yaml", "GET"],
+    ]);
+    expect(JSON.parse(f.mock.calls[4][1]?.body as string)).toEqual({ enabled: true, zone_id: 2 });
+    expect(JSON.parse(f.mock.calls[6][1]?.body as string)).toEqual({ enabled: false });
+  });
 });

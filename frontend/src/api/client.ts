@@ -11,7 +11,13 @@ import type {
   CheckUpdate,
   ServiceParams,
   AlertDetail,
+  AlertBulkResult,
+  AlertBulkSwitch,
+  AlertMaster,
   AlertParams,
+  AlertRule,
+  AlertRuleCreate,
+  AlertRuleUpdate,
   AlertRow,
   AlertSummary,
   AlertTarget,
@@ -378,6 +384,19 @@ export const api = {
     },
     get: (id: number) => request<AlertDetail>("GET", `/alerts/${id}`),
     summary: () => request<AlertSummary>("GET", "/alerts/summary"),
+    rules: {
+      list: () => request<AlertRule[]>("GET", "/alert-rules"),
+      create: (b: AlertRuleCreate) => request<AlertRule>("POST", "/alert-rules", b),
+      update: (id: number, b: AlertRuleUpdate) =>
+        request<AlertRule>("PATCH", `/alert-rules/${id}`, b),
+      remove: (id: number) => request<void>("DELETE", `/alert-rules/${id}`),
+    },
+    bulk: (b: AlertBulkSwitch) => request<AlertBulkResult>("POST", "/checks/alert-switch", b),
+    master: {
+      get: () => request<AlertMaster>("GET", "/alerts/master"),
+      set: (enabled: boolean) => request<AlertMaster>("PUT", "/alerts/master", { enabled }),
+    },
+    exportYaml: () => requestText("GET", "/alerts/export.yaml"),
     targets: {
       list: () => request<AlertTarget[]>("GET", "/alert-targets"),
       create: (b: AlertTargetCreate) => request<AlertTarget>("POST", "/alert-targets", b),

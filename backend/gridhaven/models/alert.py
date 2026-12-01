@@ -24,6 +24,13 @@ class AlertState(enum.StrEnum):
     resolved = "resolved"
 
 
+class AlertRuleScope(enum.StrEnum):
+    everything = "everything"
+    zone = "zone"
+    tag = "tag"
+    service = "service"
+
+
 class AlertMessageKind(enum.StrEnum):
     down = "down"
     recovery = "recovery"
@@ -89,3 +96,20 @@ class AlertMessage(Base):
     last_error: Mapped[str] = mapped_column(String(500), default="")
     sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), default=None)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class AlertRule(TimestampMixin, Base):
+    __tablename__ = "alert_rules"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(80), unique=True)
+    enabled: Mapped[bool] = mapped_column(default=True)
+    scope: Mapped[AlertRuleScope] = mapped_column(_enum(AlertRuleScope, "alertrulescope"))
+    zone_id: Mapped[int | None] = mapped_column(
+        ForeignKey("zones.id", ondelete="SET NULL"), default=None
+    )
+    tag: Mapped[str | None] = mapped_column(String(60), default=None)
+    check_id: Mapped[int | None] = mapped_column(
+        ForeignKey("checks.id", ondelete="CASCADE"), default=None
+    )
+    target_ids: Mapped[list[int] | None] = mapped_column(JSON, default=None)

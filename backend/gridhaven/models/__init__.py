@@ -4,6 +4,8 @@ from gridhaven.models.alert import (
     AlertMessage,
     AlertMessageKind,
     AlertMessageStatus,
+    AlertRule,
+    AlertRuleScope,
     AlertState,
     AlertTarget,
 )
@@ -27,6 +29,8 @@ __all__ = [
     "AlertMessage",
     "AlertMessageKind",
     "AlertMessageStatus",
+    "AlertRule",
+    "AlertRuleScope",
     "AlertState",
     "AlertTarget",
     "ApiToken",

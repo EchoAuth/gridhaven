@@ -10,6 +10,7 @@ from gridhaven import crypto
 from gridhaven.alerts import senders
 from gridhaven.alerts.dispatch import deliver
 from gridhaven.alerts.engine import aware as _aware
+from gridhaven.alerts.rules import master_enabled
 from gridhaven.api.deps import SessionDep, get_or_404, unprocessable
 from gridhaven.config import get_settings
 from gridhaven.db import utcnow
@@ -310,7 +311,7 @@ def summary(session: SessionDep) -> AlertSummary:
             select(func.count()).select_from(AlertTarget).where(AlertTarget.enabled.is_(True))
         )
         or 0,
-        master_enabled=get_settings().alerts_enabled,
+        master_enabled=master_enabled(session, get_settings()),
     )
 
 

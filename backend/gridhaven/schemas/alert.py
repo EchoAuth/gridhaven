@@ -1,9 +1,15 @@
 from datetime import UTC, datetime
-from typing import Any, ClassVar
+from typing import Any, ClassVar, Literal
 
 from pydantic import BaseModel, Field, field_validator
 
-from gridhaven.models.alert import AlertKind, AlertMessageKind, AlertMessageStatus, AlertState
+from gridhaven.models.alert import (
+    AlertKind,
+    AlertMessageKind,
+    AlertMessageStatus,
+    AlertRuleScope,
+    AlertState,
+)
 from gridhaven.schemas.canvas import _Base, _Read, _Update
 
 
@@ -134,3 +140,64 @@ class AlertSummary(BaseModel):
     open: int
     targets_enabled: int
     master_enabled: bool
+
+
+class AlertRuleCreate(_Base):
+    name: str = Field(min_length=1, max_length=80)
+    enabled: bool = True
+    scope: AlertRuleScope
+    zone_id: int | None = None
+    tag: str | None = Field(default=None, max_length=60)
+    check_id: int | None = None
+    target_ids: list[int] | None = None
+
+
+class AlertRuleUpdate(_Update):
+    NULLABLE: ClassVar[frozenset[str]] = frozenset({"zone_id", "tag", "check_id", "target_ids"})
+
+    name: str | None = Field(default=None, min_length=1, max_length=80)
+    enabled: bool | None = None
+    scope: AlertRuleScope | None = None
+    zone_id: int | None = None
+    tag: str | None = Field(default=None, max_length=60)
+    check_id: int | None = None
+    target_ids: list[int] | None = None
+
+
+class AlertRuleRead(_Read):
+    id: int
+    name: str
+    enabled: bool
+    scope: AlertRuleScope
+    zone_id: int | None
+    tag: str | None
+    check_id: int | None
+    target_ids: list[int] | None
+    created_at: datetime
+
+    @field_validator("created_at")
+    @classmethod
+    def _created(cls, value: datetime) -> datetime:
+        return _utc(value)  # type: ignore[return-value]
+
+
+class AlertBulkSwitch(_Base):
+    enabled: bool
+    check_ids: list[int] | None = None
+    zone_id: int | None = None
+    tag: str | None = Field(default=None, min_length=1, max_length=60)
+    canvas_id: int | None = None
+
+
+class AlertBulkResult(BaseModel):
+    updated: int
+    check_ids: list[int]
+
+
+class AlertMaster(BaseModel):
+    enabled: bool
+    source: Literal["setting", "env"]
+
+
+class AlertMasterSet(_Base):
+    enabled: bool

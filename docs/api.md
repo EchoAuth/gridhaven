@@ -132,6 +132,10 @@ Alerts need a signed-in user or API token; a share key gets 403. A check with `a
 - `DELETE /api/alert-targets/{target_id}` - 204.
 - `POST /api/alert-targets/{target_id}/test` - send a test message now; returns `{status: sent|failed, detail, target_id, target_name}`.
 - `POST /api/checks/{check_id}/alert-test` - send a test message to the check's `alert_target_ids`, or every enabled target when unset, whether or not `alert_enabled` is on. Each send is stored as a `test` message. Returns a list of `{target_id, target_name, status, detail}`; 404 for an unknown check, 422 `no alert targets configured` when there are none.
+- `POST /api/checks/alert-switch` - body `{enabled, check_ids? | zone_id? | tag?, canvas_id?}`; exactly one selector (else 422), `canvas_id` narrows zone and tag, tags match case-insensitively; unknown ids or zone return 422. Only `alert_enabled` changes. Returns `{updated, check_ids}`.
+- `GET /api/alert-rules`, `POST /api/alert-rules`, `PATCH /api/alert-rules/{rule_id}`, `DELETE /api/alert-rules/{rule_id}` - rules `{name, enabled, scope: everything|zone|tag|service, zone_id?, tag?, check_id?, target_ids?}`. A rule widens who alerts: a check alerts when its own switch is on or an enabled rule matches. `target_ids` null means every enabled target; a check's own `alert_target_ids` still wins. 422 when the scope fields do not fit or reference something missing, 409 for a duplicate name, 404 for an unknown id.
+- `GET /api/alerts/master`, `PUT /api/alerts/master` - the master switch `{enabled, source: setting|env}`; the stored setting wins over the environment default.
+- `GET /api/alerts/export.yaml` - targets (never secrets), rules, switched-on checks and the master switch as `text/yaml`.
 Alert target kinds. Config is stored as plain JSON; the secret is encrypted at rest and never returned (`secret_set` only). Unknown config or secret fields return 422.
 
 | Kind | Config (required / optional) | Secret | Sends |

@@ -18,6 +18,8 @@ from gridhaven.models import (
     AlertMessage,
     AlertMessageKind,
     AlertMessageStatus,
+    AlertRule,
+    AlertRuleScope,
     AlertState,
     AlertTarget,
     Canvas,
@@ -26,6 +28,8 @@ from gridhaven.models import (
     CheckState,
     Node,
     NodeType,
+    Setting,
+    Zone,
 )
 
 T0 = datetime(2030, 1, 1, 12, 0, tzinfo=UTC)
@@ -323,3 +327,94 @@ async def test_log_target_writes_to_alert_logger(
     texts = [r.getMessage() for r in caplog.records if r.name == "gridhaven.alerts"]
     assert texts[0] == "DOWN: gw tcp gw"
     assert texts[1].startswith("RECOVERED: gw tcp gw after ")
+
+
+def add_rule(session: Session, scope: AlertRuleScope, **kw) -> AlertRule:
+    rule = AlertRule(name=kw.pop("name", f"r{scope.value}"), scope=scope, **kw)
+    session.add(rule)
+    session.commit()
+    return rule
+
+
+def test_everything_rule_alerts_a_check_with_its_switch_off(session: Session) -> None:
+    make_target(session)
+    check = make_check(session, alert_threshold=2)
+    add_rule(session, AlertRuleScope.everything)
+    feed(session, check, DOWN)
+    assert session.scalars(select(Alert)).all() == []
+    feed(session, check, DOWN, at=T0 + timedelta(minutes=1))
+    assert len(session.scalars(select(Alert)).all()) == 1
+    assert len(messages(session)) == 1
+
+
+def test_disabled_rule_does_not_alert(session: Session) -> None:
+    make_target(session)
+    check = make_check(session, alert_threshold=1)
+    add_rule(session, AlertRuleScope.everything, enabled=False)
+    feed(session, check, DOWN)
+    assert session.scalars(select(Alert)).all() == []
+
+
+def test_zone_tag_and_service_rules_match_only_their_checks(session: Session) -> None:
+    make_target(session)
+    canvas = Canvas(name="z")
+    session.add(canvas)
+    session.flush()
+    zone = Zone(canvas_id=canvas.id, name="dmz")
+    session.add(zone)
+    session.flush()
+    in_zone = make_check(session, "a", alert_threshold=1)
+    in_zone.node.zone_id = zone.id
+    tagged = make_check(session, "b", alert_threshold=1)
+    tagged.node.meta_json = {"tags": ["Prod", 7]}
+    single = make_check(session, "c", alert_threshold=1)
+    other = make_check(session, "d", alert_threshold=1)
+    session.commit()
+    add_rule(session, AlertRuleScope.zone, name="z", zone_id=zone.id)
+    add_rule(session, AlertRuleScope.tag, name="t", tag="prod")
+    add_rule(session, AlertRuleScope.service, name="s", check_id=single.id)
+    for check in (in_zone, tagged, single, other):
+        feed(session, check, DOWN)
+    opened = {a.check_id for a in session.scalars(select(Alert))}
+    assert opened == {in_zone.id, tagged.id, single.id}
+
+
+def test_targets_follow_check_then_rules_then_all(session: Session) -> None:
+    a = make_target(session, "a")
+    b = make_target(session, "b")
+    c = make_target(session, "c")
+    # rules with explicit targets: union
+    one = make_check(session, "one", alert_threshold=1)
+    add_rule(session, AlertRuleScope.service, name="r1", check_id=one.id, target_ids=[a.id])
+    add_rule(session, AlertRuleScope.everything, name="r2", target_ids=[b.id])
+    feed(session, one, DOWN)
+    assert sorted(m.target_id for m in messages(session)) == [a.id, b.id]
+    # the check's own list wins over rules
+    two = make_check(session, "two", alert_threshold=1, alert_target_ids=[c.id])
+    before = len(messages(session))
+    feed(session, two, DOWN)
+    assert [m.target_id for m in messages(session)[before:]] == [c.id]
+    # a rule with null targets means every enabled target
+    add_rule(session, AlertRuleScope.everything, name="r3")
+    three = make_check(session, "three", alert_threshold=1)
+    before = len(messages(session))
+    feed(session, three, DOWN)
+    assert sorted(m.target_id for m in messages(session)[before:]) == [a.id, b.id, c.id]
+
+
+async def test_master_setting_overrides_env_default(
+    session: Session, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        raise AssertionError("must not send")
+
+    monkeypatch.setattr(senders, "HTTP_TRANSPORT", httpx.MockTransport(handler))
+    webhook(session)
+    check = make_check(session, alert_enabled=True, alert_threshold=1)
+    feed(session, check, DOWN)
+    session.add(Setting(key="alerts.master_enabled", value_json=False))
+    session.commit()
+    conf = settings(alerts_enabled=True)
+    assert await dispatch_due(factory_for(session), T0 + timedelta(hours=1), conf) == 0
+    session.expire_all()
+    assert messages(session)[0].status == AlertMessageStatus.pending

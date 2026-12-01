@@ -30,6 +30,7 @@ EXPECTED = {
     "bonds",
     "snmp_configs",
     "health_items",
+    "alert_rules",
     "alert_targets",
     "alerts",
     "alert_messages",

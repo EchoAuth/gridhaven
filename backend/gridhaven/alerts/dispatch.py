@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 
 from gridhaven import crypto
 from gridhaven.alerts.engine import aware
+from gridhaven.alerts.rules import master_enabled
 from gridhaven.alerts.senders import SENDERS, Outgoing, SendError
 from gridhaven.config import Settings
 from gridhaven.db import utcnow
@@ -115,9 +116,9 @@ async def deliver(
 
 
 async def dispatch_due(session_factory: SessionFactory, now: datetime, settings: Settings) -> int:
-    if not settings.alerts_enabled:
-        return 0
     with session_factory() as session:
+        if not master_enabled(session, settings):
+            return 0
         ids = list(
             session.scalars(
                 select(AlertMessage.id)
