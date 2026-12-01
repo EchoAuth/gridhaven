@@ -110,3 +110,71 @@ export const RedoIcon = (p: SVGProps<SVGSVGElement>) => (
     <path d="M16.5 8.5h-8a4 4 0 0 0 0 8H12" />
   </Icon>
 );
+
+const Icon16 = ({ children, ...p }: SVGProps<SVGSVGElement>) => (
+  <Icon viewBox="0 0 16 16" width={16} height={16} {...p}>
+    {children}
+  </Icon>
+);
+
+export const AlignLeftIcon = (p: SVGProps<SVGSVGElement>) => (
+  <Icon16 {...p}>
+    <path d="M2.5 2v12" />
+    <rect x="5.5" y="3.5" width="8" height="3" rx="0.5" />
+    <rect x="5.5" y="9.5" width="5" height="3" rx="0.5" />
+  </Icon16>
+);
+
+export const AlignCenterIcon = (p: SVGProps<SVGSVGElement>) => (
+  <Icon16 {...p}>
+    <path d="M8 2v12" />
+    <rect x="3.5" y="3.5" width="9" height="3" rx="0.5" />
+    <rect x="5" y="9.5" width="6" height="3" rx="0.5" />
+  </Icon16>
+);
+
+export const AlignRightIcon = (p: SVGProps<SVGSVGElement>) => (
+  <Icon16 {...p}>
+    <path d="M13.5 2v12" />
+    <rect x="2.5" y="3.5" width="8" height="3" rx="0.5" />
+    <rect x="5.5" y="9.5" width="5" height="3" rx="0.5" />
+  </Icon16>
+);
+
+export const AlignTopIcon = (p: SVGProps<SVGSVGElement>) => (
+  <Icon16 {...p}>
+    <path d="M2 2.5h12" />
+    <rect x="3.5" y="5.5" width="3" height="8" rx="0.5" />
+    <rect x="9.5" y="5.5" width="3" height="5" rx="0.5" />
+  </Icon16>
+);
+
+export const AlignMiddleIcon = (p: SVGProps<SVGSVGElement>) => (
+  <Icon16 {...p}>
+    <path d="M2 8h12" />
+    <rect x="3.5" y="3.5" width="3" height="9" rx="0.5" />
+    <rect x="9.5" y="5" width="3" height="6" rx="0.5" />
+  </Icon16>
+);
+
+export const AlignBottomIcon = (p: SVGProps<SVGSVGElement>) => (
+  <Icon16 {...p}>
+    <path d="M2 13.5h12" />
+    <rect x="3.5" y="2.5" width="3" height="8" rx="0.5" />
+    <rect x="9.5" y="5.5" width="3" height="5" rx="0.5" />
+  </Icon16>
+);
+
+export const DistributeHIcon = (p: SVGProps<SVGSVGElement>) => (
+  <Icon16 {...p}>
+    <path d="M2.5 2v12M13.5 2v12" />
+    <rect x="6.5" y="4.5" width="3" height="7" rx="0.5" />
+  </Icon16>
+);
+
+export const DistributeVIcon = (p: SVGProps<SVGSVGElement>) => (
+  <Icon16 {...p}>
+    <path d="M2 2.5h12M2 13.5h12" />
+    <rect x="4.5" y="6.5" width="7" height="3" rx="0.5" />
+  </Icon16>
+);

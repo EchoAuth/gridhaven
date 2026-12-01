@@ -798,3 +798,95 @@ describe("CanvasView auto layout", () => {
     expect(screen.queryByRole("button", { name: "Snap" })).toBeNull();
   });
 });
+
+describe("CanvasView align toolbar", () => {
+  const router = detail.nodes[0]!;
+  const trio: CanvasDetail = {
+    ...detail,
+    layout_saved: true,
+    node_count: 3,
+    nodes: [
+      { ...router, id: 5, label: "opnsense", x: 40, y: 0 },
+      { ...router, id: 6, type: "switch", label: "core-sw", x: 300, y: 200 },
+      { ...router, id: 7, type: "server", label: "pve-1", x: 600, y: 400 },
+    ],
+  };
+  const pos = (id: string) => flowProps!.nodes!.find((n) => n.id === id)!.position;
+  const select = (...ids: string[]) =>
+    act(() =>
+      flowProps!.onNodesChange!(
+        new NodeChangeset(ids.map((id) => ({ type: "select" as const, id, selected: true }))) as never,
+      ),
+    );
+
+  function setup(readOnly = false) {
+    forceInitialized = true;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockImplementation((url: string) => Promise.resolve(ok(url === "/api/canvases" ? [] : trio))),
+    );
+    renderAt("/canvas/1", readOnly);
+  }
+  const toolbar = () => screen.queryByRole("toolbar", { name: "Arrange selection" });
+
+  it("shows the toolbar with 8 buttons once two devices are selected", async () => {
+    setup();
+    await screen.findByText("core-sw");
+    expect(toolbar()).toBeNull();
+    select("n-5");
+    expect(toolbar()).toBeNull();
+    select("n-6");
+    const bar = await waitFor(() => {
+      const t = toolbar();
+      expect(t).not.toBeNull();
+      return t!;
+    });
+    expect(within(bar).getAllByRole("button")).toHaveLength(8);
+  });
+
+  it("aligns left, then undoes and redoes with the keyboard", async () => {
+    setup();
+    await screen.findByText("core-sw");
+    select("n-5", "n-6");
+    fireEvent.click(await screen.findByRole("button", { name: "Align left" }));
+    await waitFor(() => expect(pos("n-6").x).toBe(pos("n-5").x));
+    expect(pos("n-5").x).toBe(40);
+    expect(screen.getByText("Unsaved changes")).toBeTruthy();
+    fireEvent.keyDown(document.body, { key: "z", ctrlKey: true });
+    await waitFor(() => expect(pos("n-6").x).toBe(300));
+    fireEvent.keyDown(document.body, { key: "z", ctrlKey: true, shiftKey: true });
+    await waitFor(() => expect(pos("n-6").x).toBe(40));
+  });
+
+  it("disables distribute with two selected and enables it with three", async () => {
+    setup();
+    await screen.findByText("core-sw");
+    select("n-5", "n-6");
+    const dh = (await screen.findByRole("button", { name: "Distribute horizontally" })) as HTMLButtonElement;
+    expect(dh.disabled).toBe(true);
+    expect(dh.title).toBe("Select 3 or more");
+    select("n-7");
+    await waitFor(() => expect(dh.disabled).toBe(false));
+  });
+
+  it("does not open the editor panel on shift-click, but does on a plain click", async () => {
+    setup();
+    await screen.findByText("core-sw");
+    const node = () => flowProps!.nodes!.find((n) => n.id === "n-6")!;
+    await act(async () => {
+      flowProps?.onNodeClick?.({ shiftKey: true } as never, node());
+    });
+    expect(screen.queryByRole("complementary", { name: "Inspector" })).toBeNull();
+    await act(async () => {
+      flowProps?.onNodeClick?.({ shiftKey: false } as never, node());
+    });
+    expect(screen.getByRole("complementary", { name: "Inspector" })).toBeTruthy();
+  });
+
+  it("omits the toolbar in read-only mode", async () => {
+    setup(true);
+    await screen.findByText("core-sw");
+    select("n-5", "n-6");
+    expect(toolbar()).toBeNull();
+  });
+});

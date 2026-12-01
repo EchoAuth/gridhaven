@@ -271,3 +271,68 @@
   pointer-events: none;
   z-index: 5;
 }
+
+/* multi-select align toolbar: one row of icon buttons, wraps to two on a phone */
+.align-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px;
+  width: max-content;
+  max-width: calc(100vw - 2 * var(--s-4));
+  padding: var(--s-1);
+  background: var(--g-alt);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  box-shadow: 0 2px 8px var(--shadow);
+}
+.align-toolbar__item {
+  display: contents;
+}
+.align-toolbar__divider {
+  align-self: stretch;
+  width: 1px;
+  margin: 4px var(--s-1);
+  background: var(--line);
+}
+.align-toolbar__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  color: var(--ink);
+  background: transparent;
+  border: 0;
+  border-radius: var(--r-sm);
+  cursor: pointer;
+}
+.align-toolbar__btn svg {
+  width: 16px;
+  height: 16px;
+}
+.align-toolbar__btn:hover:not(:disabled) {
+  background: color-mix(in oklab, var(--ink) 10%, transparent);
+}
+.align-toolbar__btn:active:not(:disabled) {
+  background: color-mix(in oklab, var(--ink) 16%, transparent);
+}
+.align-toolbar__btn:focus-visible {
+  outline: 2px solid var(--selection);
+  outline-offset: -2px;
+}
+.align-toolbar__btn:disabled {
+  color: var(--muted);
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+@media (max-width: 480px) {
+  .align-toolbar__divider {
+    flex-basis: 100%;
+    width: 100%;
+    height: 0;
+    margin: 0;
+    background: transparent;
+  }
+}

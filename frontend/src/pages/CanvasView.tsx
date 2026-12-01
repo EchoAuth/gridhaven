@@ -7,6 +7,7 @@ import {
   MiniMap,
   ReactFlow,
   ReactFlowProvider,
+  SelectionMode,
   useConnection,
   useEdgesState,
   useNodesInitialized,
@@ -53,6 +54,8 @@ import { labelSize, placeLabels } from "../canvas/edgeLabels";
 import { ObstaclesContext } from "../canvas/ObstaclesContext";
 import { useLinkStyle } from "../canvas/linkStyle";
 import { AlignmentGuides } from "../canvas/AlignmentGuides";
+import AlignToolbar from "../canvas/AlignToolbar";
+import { alignBoxes, distributeBoxes, fitZone, type AlignOp, type DistributeOp, type Placement } from "../canvas/align";
 import {
   GRID,
   setSnapEnabled,
@@ -81,6 +84,7 @@ type State =
   | { status: "ready"; detail: CanvasDetail };
 
 type FlowNode = ZoneFlowNode | DeviceFlowNode;
+const MULTI_KEYS = ["Shift", "Meta", "Control"];
 
 type PanelState =
   | { mode: "closed" }
@@ -516,6 +520,96 @@ function Editor({
   const { undo: historyUndo, redo: historyRedo } = history;
   const undo = useCallback(() => restore(historyUndo()), [restore, historyUndo]);
   const redo = useCallback(() => restore(historyRedo()), [restore, historyRedo]);
+
+  // ---- Multi-select align and distribute ----
+  const selectedDevices = useMemo(
+    () => nodes.filter((n) => n.type === "device" && n.selected && !(n.parentId && collapsed.has(n.parentId))),
+    [nodes, collapsed],
+  );
+  const selectedIds = useMemo(() => selectedDevices.map((n) => n.id), [selectedDevices]);
+  const selectedKey = selectedIds.join("|");
+  const mixedZones = useMemo(() => new Set(selectedDevices.map((n) => n.parentId ?? "")).size > 1, [selectedDevices]);
+  // The notice belongs to the selection it was raised for.
+  const [alignFailedFor, setAlignFailedFor] = useState<string | null>(null);
+  const alignError = alignFailedFor === selectedKey;
+
+  const arrange = useCallback(
+    (compute: (sel: Box[], obstacles: Box[], grid?: number) => Placement | null) => {
+      if (readOnly) return;
+      const current = nodesRef.current;
+      const sel = current.filter((n) => n.type === "device" && n.selected && !(n.parentId && collapsedRef.current.has(n.parentId)));
+      if (sel.length < 2 || new Set(sel.map((n) => n.parentId ?? "")).size > 1) return;
+      const parentId = sel[0]!.parentId;
+      const chosen = new Set(sel.map((n) => n.id));
+      const boxOf = (n: FlowNode): Box => {
+        const m = getInternalNode(n.id)?.measured;
+        return { id: n.id, x: n.position.x, y: n.position.y, w: m?.width || 180, h: m?.height || 80 };
+      };
+      const siblings = current.filter((n) => n.type === "device" && n.parentId === parentId);
+      const result = compute(
+        sel.map(boxOf),
+        siblings.filter((n) => !chosen.has(n.id)).map(boxOf),
+        snapEnabled() ? GRID : undefined,
+      );
+      if (!result) {
+        setAlignFailedFor(sel.map((n) => n.id).join("|"));
+        return;
+      }
+      setAlignFailedFor(null);
+      let grown: { w: number; h: number } | null = null;
+      if (parentId) {
+        const zone = current.find((n) => n.id === parentId);
+        const w = Number(zone?.style?.width);
+        const h = Number(zone?.style?.height);
+        if (zone && w > 0 && h > 0) {
+          grown = fitZone(
+            { id: zone.id, x: 0, y: 0, w, h },
+            siblings.map((n) => {
+              const b = boxOf(n);
+              const p = result[n.id];
+              return p ? { ...b, ...p } : b;
+            }),
+          );
+        }
+      }
+      const before = snapshot(current, collapsedRef.current, dirtyRef.current);
+      const { pushed } = record();
+      const next = current.map((n): FlowNode => {
+        const p = result[n.id];
+        if (p) return { ...n, position: { x: p.x, y: p.y } };
+        if (grown && n.id === parentId) return { ...n, style: { ...n.style, width: grown.w, height: grown.h } };
+        return n;
+      });
+      if (sameLayout(before, snapshot(next, collapsedRef.current, dirtyRef.current))) {
+        if (pushed) popHistory();
+        return;
+      }
+      nodesRef.current = next;
+      setNodes(next);
+      setDirty(true);
+      setSaved(false);
+    },
+    [readOnly, getInternalNode, record, popHistory, setNodes],
+  );
+  const onAlign = useCallback(
+    (op: AlignOp) => arrange((sel, obs, grid) => alignBoxes(sel, op, obs, grid)),
+    [arrange],
+  );
+  const onDistribute = useCallback(
+    (op: DistributeOp) => arrange((sel, obs, grid) => distributeBoxes(sel, op, obs, grid)),
+    [arrange],
+  );
+
+  // Esc drops the selection.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || e.defaultPrevented || isTypingTarget(e.target)) return;
+      if (!nodesRef.current.some((n) => n.selected)) return;
+      setNodes((ns) => ns.map((n) => (n.selected ? { ...n, selected: false } : n)));
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [setNodes]);
 
   useEffect(() => {
     if (!needsLayout || !initialized || autoRan.current) return;
@@ -1092,7 +1186,11 @@ function Editor({
         edgesReconnectable={!readOnly}
         deleteKeyCode={readOnly ? null : undefined}
         isValidConnection={isValidConnection}
-        onNodeClick={(_e, n) => {
+        multiSelectionKeyCode={MULTI_KEYS}
+        selectionKeyCode="Shift"
+        selectionMode={SelectionMode.Full}
+        onNodeClick={(e, n) => {
+          if (e.shiftKey || e.metaKey || e.ctrlKey) return;
           if (n.type === "device")
             requestPanel({ mode: "node", id: Number(n.id.slice(2)) });
         }}
@@ -1124,9 +1222,23 @@ function Editor({
         {bgProps && <Background {...bgProps} />}
         {!hasSavedViewport && !startedEmpty && !needsLayout && <FitOnce />}
         <AlignmentGuides guides={guides} />
+        {!readOnly && (
+          <AlignToolbar ids={selectedIds} mixed={mixedZones} onAlign={onAlign} onDistribute={onDistribute} />
+        )}
         <Controls showInteractive={false} position="bottom-right" />
         <MiniMap pannable zoomable nodeClassName={miniMapClass} nodeColor={miniMapColor} position="bottom-right" style={{ width: 160, height: 112 }} />
       </ReactFlow>
+
+      {alignError && (
+        <div className="canvas-notice">
+          <span role="alert" className="canvas-notice__error">
+            Can't align without overlapping cards{" "}
+            <button type="button" className="canvas-notice__btn" onClick={() => setAlignFailedFor(null)}>
+              Dismiss
+            </button>
+          </span>
+        </div>
+      )}
 
       {layoutError && (
         <div className="canvas-notice">
