@@ -35,6 +35,52 @@ describe("Faceplate", () => {
   });
 });
 
+describe("Faceplate pill", () => {
+  it("takes its outline from the type token via a per-type class", () => {
+    const { container, rerender } = render(<Faceplate type="nas" label="a" />);
+    expect(container.firstElementChild?.className).toContain("faceplate--type-nas");
+    rerender(<Faceplate type="ap" label="a" />);
+    expect(container.firstElementChild?.className).toContain("faceplate--type-ap");
+  });
+  it("sets the name in the semibold class and the ip in mono", () => {
+    render(<Faceplate type="vm" label="pve" ip="10.0.0.1" />);
+    expect(screen.getByText("pve").className).toBe("faceplate__label");
+    expect(screen.getByText("10.0.0.1").className).toContain("num");
+  });
+  it("shows type in a muted non-mono line without ip or hostname", () => {
+    render(<Faceplate type="iot" label="plug" />);
+    const sub = screen.getByText("iot");
+    expect(sub.className).toContain("faceplate__sub--type");
+    expect(sub.className).not.toContain("num");
+  });
+  it("gives each status a distinct cue", () => {
+    const { rerender } = render(<Faceplate type="vm" label="a" status="ok" />);
+    expect(screen.getByLabelText("status: ok").className).toContain("status--ok");
+    expect(screen.queryByText("down")).toBeNull();
+    rerender(<Faceplate type="vm" label="a" status="warn" />);
+    expect(screen.getByLabelText("status: warn").className).toContain("status--warn");
+    rerender(<Faceplate type="vm" label="a" status="unknown" />);
+    expect(screen.getByLabelText("status: unknown").className).toContain("status--unknown");
+    rerender(<Faceplate type="vm" label="a" status="down" />);
+    expect(screen.getByLabelText("status: down").className).toContain("status--down");
+    expect(screen.getByText("down").className).toBe("faceplate__down");
+  });
+  it("renders 3 chips and +2 for five services", () => {
+    const services = ["SSH", "HTTP", "SMB", "DNS", "NFS"].map((name, i) => ({ name, port: 20 + i }));
+    const { container } = render(<Faceplate type="nas" label="a" services={services} />);
+    const chips = [...container.querySelectorAll(".faceplate__chip")];
+    expect(chips).toHaveLength(4);
+    expect(chips[3].textContent).toBe("+2");
+    expect(chips[0].textContent).toBe("SSH 20");
+  });
+  it("renders no chip row without services", () => {
+    const { container, rerender } = render(<Faceplate type="nas" label="a" />);
+    expect(container.querySelector(".faceplate__chips")).toBeNull();
+    rerender(<Faceplate type="nas" label="a" services={[]} />);
+    expect(container.querySelector(".faceplate__chips")).toBeNull();
+  });
+});
+
 describe("Faceplate pulse", () => {
   it("pulses once when turning down, not on first paint", () => {
     const { rerender } = render(<Faceplate type="vm" label="a" status="down" />);

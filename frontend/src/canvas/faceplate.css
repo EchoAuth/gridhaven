@@ -2,19 +2,38 @@
   position: relative;
   box-sizing: border-box;
   display: flex;
-  align-items: center;
+  flex-direction: column;
   gap: var(--s-2);
   width: 184px;
   min-height: 56px;
-  padding: var(--s-2);
+  padding: var(--s-2) var(--s-3);
   background: var(--g-alt);
-  border: 1px solid var(--line);
-  border-radius: var(--r-md);
+  border: 1.5px solid var(--type, var(--line));
+  border-radius: max(var(--r-lg), 12px);
   color: var(--ink);
 }
 
+.faceplate--type-router { --type: var(--type-router); }
+.faceplate--type-switch { --type: var(--type-switch); }
+.faceplate--type-server { --type: var(--type-server); }
+.faceplate--type-vm { --type: var(--type-vm); }
+.faceplate--type-container { --type: var(--type-container); }
+.faceplate--type-service { --type: var(--type-service); }
+.faceplate--type-nas { --type: var(--type-nas); }
+.faceplate--type-iot { --type: var(--type-iot); }
+.faceplate--type-ap { --type: var(--type-ap); }
+
 .faceplate--selected {
-  outline: 2px solid var(--action);
+  outline: 2px solid var(--selection);
+  outline-offset: 2px;
+  box-shadow: 0 2px 8px var(--shadow);
+}
+
+.faceplate__main {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  min-width: 0;
 }
 
 .faceplate__tile {
@@ -23,8 +42,9 @@
   place-items: center;
   width: 32px;
   height: 32px;
-  background: var(--g-sunk);
-  border-radius: var(--r-sm);
+  color: var(--type, var(--ink));
+  background: color-mix(in oklab, var(--type, var(--ink)) 14%, var(--face-bg));
+  border-radius: var(--r-md);
 }
 
 .faceplate__text {
@@ -32,18 +52,28 @@
   flex-direction: column;
   min-width: 0;
   flex: 1;
-  padding-right: var(--s-2);
+  /* Room for the status dot so it never covers text. */
+  padding-right: var(--s-4);
 }
 
 .faceplate__label {
   font-size: var(--t-small);
-  font-weight: 500;
+  font-weight: 600;
+  line-height: 18px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
+.faceplate__row {
+  display: flex;
+  align-items: baseline;
+  gap: var(--s-2);
+  min-width: 0;
+}
+
 .faceplate__sub {
+  min-width: 0;
   font-size: var(--t-label);
   color: var(--muted);
   white-space: nowrap;
@@ -56,18 +86,62 @@
   font-variant-numeric: tabular-nums;
 }
 
+.faceplate__down {
+  flex: none;
+  font-size: 11px;
+  line-height: 16px;
+  font-weight: 600;
+  color: var(--down);
+}
+
+.faceplate__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-1);
+  min-width: 0;
+}
+
+.faceplate__chip {
+  max-width: 100%;
+  box-sizing: border-box;
+  padding: 0 var(--s-2);
+  font-size: 11px;
+  line-height: 18px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+}
+
+.faceplate__port {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
 .faceplate__status {
   position: absolute;
   top: var(--s-2);
-  right: var(--s-2);
+  right: var(--s-3);
+  box-sizing: border-box;
   width: 8px;
   height: 8px;
   border-radius: 50%;
 }
+/* Every status has a shape cue as well as a colour. */
 .faceplate__status--ok { background: var(--ok); }
-.faceplate__status--warn { background: var(--warn); }
+.faceplate__status--warn {
+  background: var(--warn);
+  outline: 1.5px solid var(--warn);
+  outline-offset: 1.5px;
+}
 .faceplate__status--down { background: var(--down); }
-.faceplate__status--unknown { background: var(--unknown); }
+.faceplate__status--unknown {
+  background: transparent;
+  border: 1.5px solid var(--unknown);
+}
 
 .faceplate__status--pulse {
   animation: faceplate-pulse 1.2s ease-out 1;

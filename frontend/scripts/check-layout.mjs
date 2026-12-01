@@ -96,6 +96,42 @@ try {
   }
   if (dev.length !== detail.nodes.length) offenders.push({ rule: "device count", a: String(dev.length), b: String(detail.nodes.length) });
 
+  // Faceplate and zone styling rules.
+  const style = await page.evaluate(() => {
+    const r = (el) => {
+      const b = el.getBoundingClientRect();
+      return { x: b.left, y: b.top, w: b.width, h: b.height };
+    };
+    const lineColour = (() => {
+      const probe = document.createElement("i");
+      probe.style.borderTop = "1.5px solid var(--line)";
+      document.body.appendChild(probe);
+      const c = getComputedStyle(probe).borderTopColor;
+      probe.remove();
+      return c;
+    })();
+    const cards = [...document.querySelectorAll(".faceplate")].map((card) => ({
+      id: card.closest(".react-flow__node")?.getAttribute("data-id"),
+      rect: r(card),
+      border: getComputedStyle(card).borderTopColor,
+      dot: card.querySelector(".faceplate__status") ? r(card.querySelector(".faceplate__status")) : null,
+      texts: [...card.querySelectorAll(".faceplate__label, .faceplate__sub")].map(r),
+      chips: [...card.querySelectorAll(".faceplate__chip")].map(r),
+    }));
+    const zoneStyles = [...document.querySelectorAll(".flow-zone")].map((z) => getComputedStyle(z).borderTopStyle);
+    return { cards, zoneStyles, lineColour };
+  });
+  for (const c of style.cards) {
+    const name = label.get(c.id) ?? c.id;
+    if (c.dot && c.texts.some((t) => hit(c.dot, t))) add("status covers text", name, "status dot");
+    if (c.border === style.lineColour) add("type outline", name, "border equals --line");
+    for (const ch of c.chips)
+      if (ch.x < c.rect.x - TOL || ch.x + ch.w > c.rect.x + c.rect.w + TOL) add("chip overflow", name, "chip past card");
+  }
+  for (const st of style.zoneStyles) if (st === "dashed") add("dashed zone", "zone", "border-style dashed");
+  const pve = style.cards.find((c) => label.get(c.id) === "pve-01");
+  if (pve && pve.chips.length < 2) add("chip overflow", "pve-01", `${pve.chips.length} service chips, expected 2`);
+
   // Handles stay invisible until a node is hovered.
   await page.mouse.move(0, 0);
   await page.waitForTimeout(300);
@@ -289,6 +325,23 @@ try {
   await page.addStyleTag({ content: ".react-flow__attribution { display: none !important; }" });
   await page.screenshot({ path: join(outDir, shot) });
   console.log(`wrote docs/screenshots/${shot}`);
+
+  // Light theme result, for a visual check of the type hues on Paper.
+  const light = await browser.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: "light" });
+  await light.addInitScript(() => localStorage.setItem("gridhaven.theme", "paper"));
+  const lp = await light.newPage();
+  await signIn(lp);
+  await lp.goto(`${BASE}/canvas/${detail.id}`, { waitUntil: "networkidle" });
+  await lp.waitForFunction(
+    (n) => document.querySelectorAll(".react-flow__node-device").length === n,
+    detail.nodes.length,
+    { timeout: 15_000 },
+  );
+  await lp.waitForTimeout(1500);
+  await lp.addStyleTag({ content: ".react-flow__attribution { display: none !important; }" });
+  await lp.screenshot({ path: join(outDir, "canvas-nodes-paper.png") });
+  console.log("wrote docs/screenshots/canvas-nodes-paper.png");
+  await light.close();
 
   if (offenders.length === 0) {
     console.log("layout ok");

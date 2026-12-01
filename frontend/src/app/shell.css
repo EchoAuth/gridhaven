@@ -1,6 +1,6 @@
 .shell {
   display: grid;
-  grid-template-columns: var(--sidebar-w) 1fr;
+  grid-template-columns: var(--sidebar-w) minmax(0, 1fr);
   grid-template-rows: var(--bar-h) 1fr;
   grid-template-areas: "side top" "side main";
   height: 100%;
@@ -131,7 +131,7 @@
 
 @media (max-width: 1023px) {
   .shell {
-    grid-template-columns: var(--rail-w) 1fr;
+    grid-template-columns: var(--rail-w) minmax(0, 1fr);
   }
   .sidebar__brand {
     justify-content: center;

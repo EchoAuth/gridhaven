@@ -7,6 +7,8 @@ export const REQUIRED_TOKENS = [
   "link-ethernet", "link-wifi", "link-vlan", "link-virtual",
   "zone-fill", "zone-edge", "zone-ink",
   "selection", "shadow", "degraded",
+  "type-router", "type-switch", "type-server", "type-vm", "type-container",
+  "type-service", "type-nas", "type-iot", "type-ap",
 ] as const;
 
 export type TokenName = (typeof REQUIRED_TOKENS)[number];

@@ -1,4 +1,5 @@
 import type { CanvasDetail, Layout, Link, Node, Zone } from "../api/types";
+import type { FaceplateService } from "./Faceplate";
 import type { DeviceFlowNode, LinkFlowEdge, ZoneFlowNode } from "./flowTypes";
 
 export function linkToEdge(l: Link): LinkFlowEdge {
@@ -37,6 +38,21 @@ export function assignParallel(edges: LinkFlowEdge[]): LinkFlowEdge[] {
   });
 }
 
+/** `meta.services` as `{name, port}` pairs; anything malformed is dropped. */
+export function servicesFromMeta(meta: Record<string, unknown> | undefined): FaceplateService[] {
+  const raw = meta?.services;
+  if (!Array.isArray(raw)) return [];
+  const out: FaceplateService[] = [];
+  for (const s of raw) {
+    if (typeof s !== "object" || s === null) continue;
+    const { name, port } = s as Record<string, unknown>;
+    if (typeof name !== "string" || name === "") continue;
+    if (typeof port !== "number" || !Number.isInteger(port) || port < 0) continue;
+    out.push({ name, port });
+  }
+  return out;
+}
+
 export function nodeToFlow(node: Node, zones: Zone[]): DeviceFlowNode {
   const zone =
     node.zone_id != null ? zones.find((z) => z.id === node.zone_id) : undefined;
@@ -52,6 +68,7 @@ export function nodeToFlow(node: Node, zones: Zone[]): DeviceFlowNode {
       label: node.label,
       ip: node.ip,
       hostname: node.hostname,
+      services: servicesFromMeta(node.meta),
       apiId: node.id,
     },
   };

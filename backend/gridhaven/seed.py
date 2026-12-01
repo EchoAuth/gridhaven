@@ -126,9 +126,21 @@ def seed_demo(session: Session) -> bool:
         ip="192.168.20.10",
         mac="52:54:00:00:20:10",
         notes="Proxmox VE host.",
-        meta_json={"cpu_cores": 8, "ram_gb": 64},
+        meta_json={
+            "cpu_cores": 8,
+            "ram_gb": 64,
+            "services": [{"name": "SSH", "port": 22}, {"name": "Proxmox", "port": 8006}],
+        },
     )
-    nas = node(NodeType.nas, "nas-01", servers, 0, 0, ip="192.168.20.20")
+    nas = node(
+        NodeType.nas,
+        "nas-01",
+        servers,
+        0,
+        0,
+        ip="192.168.20.20",
+        meta_json={"services": [{"name": "SSH", "port": 22}, {"name": "SMB", "port": 445}]},
+    )
     plug = node(NodeType.iot, "plug-office", iot, 0, 0, ip="192.168.30.31")
     session.flush()
 

@@ -433,7 +433,7 @@ describe("saveLayout", () => {
       id: "n-5",
       type: "device",
       position: { x: 10.4, y: 20.6 },
-      data: { type: "router", label: "gw", ip: "", hostname: "", apiId: 5 },
+      data: { type: "router", label: "gw", ip: "", hostname: "", services: [], apiId: 5 },
     };
     await saveLayout(1, [node], { x: 3.2, y: 4.7, zoom: 1.5 });
     expect(fetchMock).toHaveBeenCalledTimes(1);

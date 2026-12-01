@@ -114,6 +114,13 @@ function refuses(
   return edges.some((e) => pairKey(e.source, e.target) === key);
 }
 
+/** Margin around the tree on the first fit and on "Fit view". */
+// This xyflow version reads a numeric padding as pixels; a percentage string gives 12%.
+const FIT_PADDING = "12%";
+
+const miniMapColor = (n: RFNode) =>
+  n.type === "device" ? `var(--type-${(n.data as { type?: string }).type ?? "router"})` : "var(--g-sunk)";
+
 const miniMapClass = (n: RFNode) =>
   n.type === "zone" ? "mm-zone" : "mm-device";
 
@@ -385,7 +392,7 @@ function Editor({
     // Zone boxes are re-measured a frame after the new sizes land: fit once they have.
     let inner = 0;
     const outer = window.requestAnimationFrame(() => {
-      inner = window.requestAnimationFrame(() => void fitView({ padding: "15%" }));
+      inner = window.requestAnimationFrame(() => void fitView({ padding: FIT_PADDING }));
     });
     return () => {
       window.cancelAnimationFrame(outer);
@@ -686,7 +693,7 @@ function Editor({
         ? []
         : [{ id: "canvas:import-json", label: "Import layout JSON", group: "Canvas" as const, run: openImport }]),
       { id: "canvas:labels", label: "Canvas: Toggle edge labels", group: "Canvas", hint: "T", run: toggleLabels },
-      { id: "canvas:fit", label: "Fit view", group: "Canvas", run: () => void fitView({ padding: "15%" }) },
+      { id: "canvas:fit", label: "Fit view", group: "Canvas", run: () => void fitView({ padding: FIT_PADDING }) },
       ...devices.map((d) => ({
         id: `device:${d.id}`,
         label: `Go to device: ${d.label}`,
@@ -858,8 +865,8 @@ function Editor({
           color="var(--line)"
         />
         {!hasSavedViewport && !startedEmpty && !needsLayout && <FitOnce />}
-        <Controls showInteractive={false} />
-        <MiniMap pannable zoomable nodeClassName={miniMapClass} />
+        <Controls showInteractive={false} position="bottom-right" />
+        <MiniMap pannable zoomable nodeClassName={miniMapClass} nodeColor={miniMapColor} position="bottom-right" style={{ width: 160, height: 112 }} />
       </ReactFlow>
 
       {(undoNotice > 0 || layoutError) && (
@@ -1069,8 +1076,7 @@ function FitOnce() {
   useEffect(() => {
     if (!initialized || done.current) return;
     done.current = true;
-    // This xyflow version reads a numeric padding as pixels; a percentage string gives 15%.
-    void fitView({ padding: "15%" });
+    void fitView({ padding: FIT_PADDING });
   }, [initialized, fitView]);
   return null;
 }

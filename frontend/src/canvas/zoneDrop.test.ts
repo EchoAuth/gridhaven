@@ -26,7 +26,7 @@ const dev = (
   position: { x, y },
   measured: { width: 40, height: 20 },
   ...(parentId ? { parentId } : {}),
-  data: { type: "router", label: id, ip: "", hostname: "", apiId: 1 },
+  data: { type: "router", label: id, ip: "", hostname: "", services: [], apiId: 1 },
 });
 
 const A = zone("z-1", 100, 100, 300, 300);

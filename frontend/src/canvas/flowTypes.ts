@@ -1,6 +1,6 @@
 import type { Edge, Node } from "@xyflow/react";
 import type { LinkKind, NodeType, ZoneKind } from "../api/types";
-import type { FaceplateStatus } from "./Faceplate";
+import type { FaceplateService, FaceplateStatus } from "./Faceplate";
 
 export interface DeviceNodeData extends Record<string, unknown> {
   type: NodeType;
@@ -8,6 +8,7 @@ export interface DeviceNodeData extends Record<string, unknown> {
   ip: string;
   hostname: string;
   status?: FaceplateStatus;
+  services: FaceplateService[];
   apiId: number;
 }
 

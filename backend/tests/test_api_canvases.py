@@ -221,7 +221,11 @@ def test_seeded_canvas_detail(client: TestClient) -> None:
     assert len(detail["links"]) == 11
     assert detail["node_count"] == 10 and detail["link_count"] == 11
     pve = next(n for n in detail["nodes"] if n["label"] == "pve-01")
-    assert pve["meta"] == {"cpu_cores": 8, "ram_gb": 64}
+    assert pve["meta"] == {
+        "cpu_cores": 8,
+        "ram_gb": 64,
+        "services": [{"name": "SSH", "port": 22}, {"name": "Proxmox", "port": 8006}],
+    }
     assert pve["mac"] == "52:54:00:00:20:10"
 
 

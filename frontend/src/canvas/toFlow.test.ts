@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { CanvasDetail } from "../api/types";
+import type { DeviceFlowNode } from "./flowTypes";
 import { assignParallel, fromFlowPositions, linkToEdge, toFlow } from "./toFlow";
 
 const s = { created_at: "", updated_at: "" };
@@ -154,6 +155,29 @@ describe("toFlow", () => {
     expect(out.zones).toEqual([
       { id: 5, x: 100, y: 200, width: 300, height: 250 },
     ]);
+  });
+});
+
+describe("toFlow services", () => {
+  const first = (meta: Record<string, unknown>) => {
+    const d = detail();
+    d.nodes[0].meta = meta;
+    return toFlow(d).nodes.find((n) => n.id === "n-1") as DeviceFlowNode;
+  };
+  it("passes valid services through", () => {
+    const svc = [{ name: "SSH", port: 22 }, { name: "Proxmox", port: 8006 }];
+    expect(first({ services: svc }).data.services).toEqual(svc);
+  });
+  it("uses an empty list when absent", () => {
+    expect(first({}).data.services).toEqual([]);
+  });
+  it("ignores malformed values", () => {
+    expect(first({ services: "ssh" }).data.services).toEqual([]);
+    expect(
+      first({
+        services: [{ name: "SSH", port: 22 }, { name: "x", port: 1.5 }, { name: 3, port: 80 }, null, { name: "y" }, "z"],
+      }).data.services,
+    ).toEqual([{ name: "SSH", port: 22 }]);
   });
 });
 

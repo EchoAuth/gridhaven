@@ -98,16 +98,21 @@
   background: var(--g-main);
 }
 
-/* console restyle of xyflow chrome */
+/* console restyle of xyflow chrome: minimap and controls, small, themed, bottom right */
 .canvas-view .react-flow__controls {
   box-shadow: none;
   border: 1px solid var(--line);
   border-radius: var(--r-md);
   overflow: hidden;
   background: var(--g-alt);
+  margin: 0;
+  right: var(--s-2);
+  /* Above the minimap: its 112px height plus two 8px gaps. */
+  bottom: calc(112px + var(--s-2) * 2);
 }
 
 .canvas-view .react-flow__controls-button {
+  box-sizing: border-box;
   background: var(--g-alt);
   color: var(--ink);
   border: 0;
@@ -126,11 +131,18 @@
 
 .canvas-view .react-flow__controls-button svg {
   fill: currentColor;
-  max-width: 14px;
-  max-height: 14px;
+  max-width: 12px;
+  max-height: 12px;
 }
 
 .canvas-view .react-flow__minimap {
+  box-sizing: border-box;
+  width: 160px;
+  height: 112px;
+  margin: 0;
+  right: var(--s-2);
+  bottom: var(--s-2);
+  box-shadow: none;
   background: var(--g-alt);
   border: 1px solid var(--line);
   border-radius: var(--r-md);
@@ -152,14 +164,19 @@
 }
 
 .canvas-view .react-flow__minimap-node.mm-device {
-  fill: color-mix(in oklab, var(--action) 40%, transparent);
-  stroke: var(--action);
+  stroke: none;
 }
 
-@media (max-width: 639px) {
+@media (max-width: 599px) {
   .canvas-view .react-flow__minimap {
     display: none;
   }
+  .canvas-view .react-flow__controls {
+    bottom: var(--s-2);
+  }
+}
+
+@media (max-width: 639px) {
   .canvas-bar {
     flex-wrap: nowrap;
     gap: var(--s-2);

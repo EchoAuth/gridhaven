@@ -12,11 +12,21 @@ export interface FaceplateProps {
   hostname?: string;
   status?: FaceplateStatus;
   selected?: boolean;
+  services?: FaceplateService[];
 }
 
-export default function Faceplate({ type, label, ip, hostname, status, selected }: FaceplateProps) {
+export interface FaceplateService {
+  name: string;
+  port: number;
+}
+
+const MAX_CHIPS = 3;
+
+export default function Faceplate({ type, label, ip, hostname, status, selected, services }: FaceplateProps) {
   const Glyph = nodeIcons[type];
   const sub = ip || hostname || type;
+  const chips = services ?? [];
+  const extra = chips.length - MAX_CHIPS;
   // One short pulse when a node turns down; not on first paint.
   const [seen, setSeen] = useState(status);
   const [pulse, setPulse] = useState(false);
@@ -24,20 +34,38 @@ export default function Faceplate({ type, label, ip, hostname, status, selected 
     setSeen(status);
     setPulse(status === "down" && seen !== undefined && seen !== "down");
   }
+  const cls = `faceplate faceplate--type-${type}${selected ? " faceplate--selected" : ""}`;
+  const subClass = ip ? "faceplate__sub num" : hostname ? "faceplate__sub" : "faceplate__sub faceplate__sub--type";
   return (
-    <div
-      className={selected ? "faceplate faceplate--selected" : "faceplate"}
-      data-type={type}
-    >
-      <span className="faceplate__tile">
-        <Glyph width={20} height={20} />
-      </span>
-      <span className="faceplate__text">
-        <span className="faceplate__label" title={label}>
-          {label}
+    <div className={cls} data-type={type}>
+      <div className="faceplate__main">
+        <span className="faceplate__tile">
+          <Glyph width={20} height={20} />
         </span>
-        <span className={ip ? "faceplate__sub num" : "faceplate__sub"}>{sub}</span>
-      </span>
+        <span className="faceplate__text">
+          <span className="faceplate__label" title={label}>
+            {label}
+          </span>
+          <span className="faceplate__row">
+            <span className={subClass}>{sub}</span>
+            {status === "down" && (
+              <span className="faceplate__down" aria-hidden="true">
+                down
+              </span>
+            )}
+          </span>
+        </span>
+      </div>
+      {chips.length > 0 && (
+        <span className="faceplate__chips">
+          {chips.slice(0, MAX_CHIPS).map((c) => (
+            <span key={`${c.name}:${c.port}`} className="faceplate__chip">
+              {c.name} <span className="faceplate__port">{c.port}</span>
+            </span>
+          ))}
+          {extra > 0 && <span className="faceplate__chip faceplate__chip--more">+{extra}</span>}
+        </span>
+      )}
       {status && (
         <span
           className={`faceplate__status faceplate__status--${status}${pulse ? " faceplate__status--pulse" : ""}`}

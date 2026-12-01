@@ -7,7 +7,7 @@ import type { DeviceNodeData } from "./flowTypes";
 afterEach(cleanup);
 
 function mount(over: Partial<DeviceNodeData> = {}) {
-  const data: DeviceNodeData = { type: "server", label: "pve-01", ip: "10.0.10.11", hostname: "", apiId: 1, ...over };
+  const data: DeviceNodeData = { type: "server", label: "pve-01", ip: "10.0.10.11", hostname: "", services: [], apiId: 1, ...over };
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const props: any = {
     id: "n-1", type: "device", data, selected: false, dragging: false, draggable: true,

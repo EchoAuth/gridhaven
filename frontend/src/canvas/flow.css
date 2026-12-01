@@ -55,18 +55,21 @@
   bottom: -4px;
 }
 
-/* zone node */
+/* zone node: a soft tinted container, solid hairline, no dashes */
 .flow-zone {
   box-sizing: border-box;
   width: 100%;
   height: 100%;
-  --zone-color: var(--line);
-  border: 1px dashed var(--zone-color);
+  --zone-color: var(--zone-ink);
+  border: 1px solid color-mix(in oklab, var(--zone-color) 35%, transparent);
   border-radius: var(--r-lg);
-  background: color-mix(in oklab, var(--zone-color) 6%, transparent);
+  background: var(--zone-fill);
+}
+.flow-zone[data-custom] {
+  background: color-mix(in oklab, var(--zone-color) 8%, transparent);
 }
 .flow-zone--selected {
-  border-color: var(--action);
+  border-color: var(--selection);
 }
 .flow-zone__head {
   display: flex;
@@ -76,9 +79,10 @@
   min-width: 0;
 }
 .flow-zone__name {
-  font-size: var(--t-label);
-  font-weight: 500;
-  color: var(--ink);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 600;
+  color: var(--zone-ink);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -86,6 +90,7 @@
 .flow-zone__chip {
   flex: none;
   font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 12px;
   line-height: 16px;
   padding: 0 var(--s-2);

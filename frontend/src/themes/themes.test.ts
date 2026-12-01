@@ -33,7 +33,45 @@ export function checkTheme(t: Theme): string[] {
   for (const l of ["link-ethernet", "link-wifi", "link-vlan", "link-virtual"] as const) {
     check(`${l} on canvas-bg`, k[l], k["canvas-bg"], 3);
   }
+  const types = ["router", "switch", "server", "vm", "container", "service", "nas", "iot", "ap"] as const;
+  for (const ty of types) {
+    const v = k[`type-${ty}` as const];
+    if (!v) {
+      fails.push(`${t.id}: type-${ty} is missing`);
+      continue;
+    }
+    check(`type-${ty} on face-bg`, v, k["face-bg"], 3);
+    check(`type-${ty} on canvas-bg`, v, k["canvas-bg"], 3);
+  }
+  // Hue families must stay apart; greyscale themes (no hue) are exempt, and so is the neutral router.
+  const hues = types
+    .filter((ty) => ty !== "router" && ty !== "container")
+    .map((ty) => [ty, hueOf(k[`type-${ty}`])] as const);
+  if (hues.every(([, h]) => h !== null)) {
+    for (let i = 0; i < hues.length; i++)
+      for (let j = i + 1; j < hues.length; j++) {
+        const d = Math.abs((hues[i][1] as number) - (hues[j][1] as number));
+        if (Math.min(d, 360 - d) < 20) fails.push(`${t.id}: type-${hues[i][0]} and type-${hues[j][0]} hues are under 20deg apart`);
+      }
+    const vm = hueOf(k["type-vm"]) as number;
+    const ct = hueOf(k["type-container"]) as number;
+    if (Math.min(Math.abs(vm - ct), 360 - Math.abs(vm - ct)) >= 20)
+      fails.push(`${t.id}: type-container is not in the vm hue family`);
+  }
   return fails;
+}
+
+/** Hue angle in degrees, or null for a grey. */
+function hueOf(hex: string): number | null {
+  if (!hex) return null;
+  const r = parseInt(hex.slice(1, 3), 16) / 255;
+  const g = parseInt(hex.slice(3, 5), 16) / 255;
+  const b = parseInt(hex.slice(5, 7), 16) / 255;
+  const max = Math.max(r, g, b);
+  const d = max - Math.min(r, g, b);
+  if (d < 0.02) return null;
+  const h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return (h * 60 + 360) % 360;
 }
 
 describe("theme registry", () => {
@@ -53,6 +91,16 @@ describe("theme registry", () => {
 
   it.each(THEMES.map((t) => [t.id, t] as const))("%s meets its contrast floor", (_id, t) => {
     expect(checkTheme(t)).toEqual([]);
+  });
+
+  it("fails a theme with a missing or low-contrast type token", () => {
+    const base = getThemeById("graphite")!;
+    const missing = { ...base, tokens: { ...base.tokens, "type-nas": "" } } as Theme;
+    expect(checkTheme(missing).join()).toMatch(/type-nas is missing/);
+    const dim: Theme = { ...base, tokens: { ...base.tokens, "type-nas": "#1a2222" } };
+    expect(checkTheme(dim).join()).toMatch(/type-nas on face-bg/);
+    const clash: Theme = { ...base, tokens: { ...base.tokens, "type-iot": base.tokens["type-server"] } };
+    expect(checkTheme(clash).join()).toMatch(/hues are under 20deg/);
   });
 
   it("keeps ink greys only and phosphor on mono", () => {

@@ -14,7 +14,7 @@ const device: DeviceFlowNode = {
   type: "device",
   parentId: "z-3",
   position: { x: 10, y: 20 },
-  data: { type: "router", label: "gw", ip: "", hostname: "", apiId: 7 },
+  data: { type: "router", label: "gw", ip: "", hostname: "", services: [], apiId: 7 },
 };
 
 describe("buildLayout", () => {
