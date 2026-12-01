@@ -2,6 +2,8 @@ import type {
   Canvas,
   CanvasCreate,
   CanvasDetail,
+  CanvasSummary,
+  NodeEvent,
   CanvasUpdate,
   Check,
   CheckCreate,
@@ -204,6 +206,9 @@ export const api = {
     importLayout: (id: number, file: LayoutFile) =>
       request<Layout>("POST", `/canvases/${id}/layout/import`, file),
     status: (id: number) => request<NodeStatus[]>("GET", `/canvases/${id}/status`),
+    summary: (id: number) => request<CanvasSummary>("GET", `/canvases/${id}/summary`),
+    changes: (id: number, limit = 20) =>
+      request<NodeEvent[]>("GET", `/canvases/${id}/changes?limit=${limit}`),
     getLayout: (id: number) => request<Layout>("GET", `/canvases/${id}/layout`),
     putLayout: (id: number, b: Layout) => request<Layout>("PUT", `/canvases/${id}/layout`, b),
   },

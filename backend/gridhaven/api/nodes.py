@@ -4,6 +4,7 @@ from fastapi import APIRouter, Query, Response
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
+from gridhaven import events_log
 from gridhaven.api.deps import SessionDep, get_or_404, unprocessable
 from gridhaven.models import Canvas, Node, NodeType, Zone
 from gridhaven.schemas import NodeCreate, NodeRead, NodeUpdate
@@ -64,7 +65,10 @@ def create_node(canvas_id: int, body: NodeCreate, session: SessionDep) -> Node:
     data["meta_json"] = data.pop("meta")
     node = Node(canvas_id=canvas_id, **data)
     session.add(node)
+    session.flush()
+    events_log.record(session, node, "created")
     session.commit()
+    events_log.notify(canvas_id)
     return node
 
 
@@ -86,14 +90,24 @@ def update_node(node_id: int, body: NodeUpdate, session: SessionDep) -> Node:
     )
     if "meta" in data:
         data["meta_json"] = data.pop("meta")
+    old_ip = node.ip
     for key, value in data.items():
         setattr(node, key, value)
+    changed_ip = node.ip != old_ip
+    if changed_ip:
+        events_log.record(session, node, "ip_changed", events_log.ip_change_detail(old_ip, node.ip))
     session.commit()
+    if changed_ip:
+        events_log.notify(node.canvas_id)
     return node
 
 
 @router.delete("/nodes/{node_id}", status_code=204)
 def delete_node(node_id: int, session: SessionDep) -> Response:
-    session.delete(get_or_404(session, Node, node_id))
+    node = get_or_404(session, Node, node_id)
+    canvas_id = node.canvas_id
+    events_log.record(session, node, "deleted")
+    session.delete(node)
     session.commit()
+    events_log.notify(canvas_id)
     return Response(status_code=204)

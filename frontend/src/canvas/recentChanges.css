@@ -1,0 +1,173 @@
+.changes {
+  position: absolute;
+  left: var(--s-2);
+  bottom: var(--s-2);
+  z-index: 6;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  width: 320px;
+  max-width: calc(100% - 64px - var(--s-2));
+  max-height: 50%;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--g-alt);
+  color: var(--ink);
+  font-size: var(--t-label);
+  font-variant-numeric: tabular-nums;
+  overflow: hidden;
+}
+
+.changes__head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+  min-height: 32px;
+  padding: 0 var(--s-3);
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.changes__head:hover {
+  background: var(--g-sunk);
+}
+
+.changes__chevron {
+  flex: none;
+  transition: transform 120ms;
+}
+
+.changes[data-open="false"] .changes__chevron {
+  transform: rotate(-90deg);
+}
+
+.changes__body {
+  min-height: 0;
+  overflow-y: auto;
+  border-top: 1px solid var(--line);
+}
+
+.changes__body[hidden] {
+  display: none;
+}
+
+.changes__list {
+  margin: 0;
+  padding: var(--s-1) 0;
+  list-style: none;
+}
+
+.changes__item {
+  margin: 0;
+}
+
+.changes__row {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--s-2);
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 32px;
+  padding: var(--s-1) var(--s-3);
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+
+.changes__row--action {
+  cursor: pointer;
+}
+
+.changes__row--action:hover {
+  background: var(--g-sunk);
+}
+
+.changes__text {
+  overflow-wrap: anywhere;
+}
+
+.changes__time {
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.changes__kind {
+  display: inline-flex;
+  color: var(--muted);
+}
+
+.changes__kind--down {
+  color: var(--down);
+}
+
+.changes__kind--ok {
+  color: var(--ok);
+}
+
+.changes__message {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-2);
+  margin: 0;
+  padding: var(--s-3);
+  color: var(--muted);
+}
+
+.changes__retry {
+  padding: 0 var(--s-1);
+  border: 0;
+  border-radius: var(--r-sm);
+  background: none;
+  color: var(--action);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.changes__skeleton {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr) 40px;
+  align-items: center;
+  gap: var(--s-2);
+  min-height: 32px;
+  padding: var(--s-1) var(--s-3);
+}
+
+.changes__bar {
+  display: block;
+  height: 12px;
+  border-radius: var(--r-sm);
+  background: var(--g-sunk);
+  animation: changes-pulse 1.4s ease-in-out infinite;
+}
+
+.changes__bar--icon {
+  height: 16px;
+}
+
+@keyframes changes-pulse {
+  50% {
+    opacity: 0.5;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .changes__bar {
+    animation: none;
+  }
+  .changes__chevron {
+    transition: none;
+  }
+}

@@ -2,6 +2,7 @@ from fastapi import APIRouter, HTTPException, Response
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from gridhaven import events_log
 from gridhaven.api.deps import SessionDep, get_or_404, unprocessable
 from gridhaven.config import get_settings
 from gridhaven.db import utcnow
@@ -121,6 +122,7 @@ def _accept(
         node.meta_json["proxmox"] = dict(host.meta_json["proxmox"])
     session.add(node)
     session.flush()
+    events_log.record(session, node, "created", f"via {host.source}")
     host.status = "accepted"
     host.node_id = node.id
     if host.source == "proxmox":
@@ -195,6 +197,8 @@ def bulk_hosts(body: BulkBody, session: SessionDep) -> BulkResult:
         for n, host in enumerate(pending)
     ]
     session.commit()
+    if accepted:
+        events_log.notify(body.canvas_id)
     return BulkResult(accepted=accepted, ignored=0, skipped=skipped)
 
 
@@ -219,6 +223,7 @@ def accept_host(host_id: int, body: AcceptBody, session: SessionDep) -> Node:
         y=body.y or 0.0,
     )
     session.commit()
+    events_log.notify(body.canvas_id)
     return node
 
 

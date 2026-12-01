@@ -45,6 +45,9 @@ import EditorPanel from "../canvas/EditorPanel";
 import LinkForm from "../canvas/LinkForm";
 import NodeForm from "../canvas/NodeForm";
 import DeviceDrawer from "../canvas/DeviceDrawer";
+import MapHeader from "../canvas/MapHeader";
+import RecentChanges from "../canvas/RecentChanges";
+import { useCanvasActivity } from "../canvas/useCanvasActivity";
 import { backgroundProps, useResolvedPattern } from "../canvas/canvasPattern";
 import { autoLayout } from "../canvas/autoLayout";
 import { lodForZoom, type Lod } from "../canvas/lod";
@@ -231,7 +234,14 @@ function Editor({
     const p = panelRef.current;
     if (p.mode === "node" && p.id === ev.node_id) setChecksTick((n) => n + 1);
   }, []);
-  const { statuses, lastSeen, connection, refreshStatus } = useLiveStatus(detail.id, ownsNode, onCheckState);
+  const activity = useCanvasActivity(detail.id);
+  const { refresh: refreshActivity } = activity;
+  const { statuses, lastSeen, connection, refreshStatus } = useLiveStatus(
+    detail.id,
+    ownsNode,
+    onCheckState,
+    refreshActivity,
+  );
   const panelDirtyRef = useRef(false);
   const onPanelDirty = useCallback((d: boolean) => {
     panelDirtyRef.current = d;
@@ -681,8 +691,9 @@ function Editor({
       setRecords((m) => new Map(m).set(n.id, n));
       setNodes((ns) => [...ns, nodeToFlow(n, [])]);
       forceClose();
+      refreshActivity();
     },
-    [setNodes, forceClose],
+    [setNodes, forceClose, refreshActivity],
   );
 
   const onNodeSaved = useCallback(
@@ -692,8 +703,9 @@ function Editor({
       setNodes((ns) =>
         ns.map((f) => (f.id === `n-${n.id}` && f.type === "device" ? { ...f, data } : f)),
       );
+      refreshActivity();
     },
-    [setNodes],
+    [setNodes, refreshActivity],
   );
 
   const dropNode = useCallback(
@@ -706,8 +718,9 @@ function Editor({
       });
       setNodes((ns) => ns.filter((f) => f.id !== fid));
       setEdges((es) => assignParallel(es.filter((e) => e.source !== fid && e.target !== fid)));
+      refreshActivity();
     },
-    [setNodes, setEdges],
+    [setNodes, setEdges, refreshActivity],
   );
 
   const onLinkSaved = useCallback(
@@ -1211,6 +1224,13 @@ function Editor({
         </div>
       </TopbarActions>
 
+      <MapHeader
+        state={activity.summary}
+        readOnly={readOnly}
+        onRetry={activity.retrySummary}
+        onScanned={activity.refresh}
+      />
+
       <ReactFlow
         nodes={displayNodes}
         edges={flowEdges}
@@ -1266,6 +1286,8 @@ function Editor({
         <Controls showInteractive={false} position="bottom-right" />
         <MiniMap pannable zoomable nodeClassName={miniMapClass} nodeColor={miniMapColor} position="bottom-right" style={{ width: 160, height: 112 }} />
       </ReactFlow>
+
+      <RecentChanges state={activity.changes} onRetry={activity.retryChanges} onPick={goToDevice} />
 
       {alignError && (
         <div className="canvas-notice">

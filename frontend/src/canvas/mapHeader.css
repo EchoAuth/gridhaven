@@ -1,0 +1,129 @@
+.map-header {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-1) var(--s-4);
+  min-height: 40px;
+  box-sizing: border-box;
+  padding: var(--s-1) var(--s-4);
+  border-bottom: 1px solid var(--line);
+  background: var(--g-alt);
+  color: var(--ink);
+  font-size: var(--t-label);
+  font-variant-numeric: tabular-nums;
+}
+
+.map-header__scanned,
+.map-header__muted {
+  color: var(--muted);
+}
+
+.map-header__pill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+  white-space: nowrap;
+}
+
+.map-header__pill--muted {
+  color: var(--muted);
+}
+
+.map-header__pill--down {
+  color: var(--down);
+}
+
+.map-header__dot {
+  flex: none;
+  box-sizing: border-box;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.map-header__dot--ok {
+  background: var(--ok);
+}
+
+/* Down is a ring around a solid dot, so it differs from up by shape as well as colour. */
+.map-header__dot--down {
+  background: var(--down);
+  box-shadow: 0 0 0 2px var(--g-alt), 0 0 0 3.5px var(--down);
+  margin: 0 var(--s-1);
+}
+
+.map-header__dot--none {
+  border: 1.5px solid var(--unknown);
+}
+
+.map-header__spacer {
+  flex: 1 1 0;
+}
+
+.map-header__error {
+  color: var(--down);
+}
+
+.map-header__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 28px;
+  padding: 0 var(--s-3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 500;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 120ms;
+}
+
+.map-header__btn:hover:not(:disabled) {
+  background: var(--g-sunk);
+}
+
+.map-header__btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.map-header__btn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.map-header__skeleton {
+  display: inline-block;
+  height: 12px;
+  border-radius: var(--r-sm);
+  background: var(--g-sunk);
+  animation: map-header-pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes map-header-pulse {
+  50% {
+    opacity: 0.5;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .map-header__skeleton {
+    animation: none;
+  }
+  .map-header__btn {
+    transition: none;
+  }
+}
+
+@media (max-width: 599px) {
+  .map-header {
+    gap: var(--s-1) var(--s-3);
+    padding-inline: var(--s-3);
+  }
+  .map-header__btn {
+    min-height: 32px;
+  }
+}

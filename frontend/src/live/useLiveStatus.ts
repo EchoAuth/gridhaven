@@ -15,18 +15,21 @@ export function useLiveStatus(
   canvasId: number,
   ownsNode?: (nodeId: number) => boolean,
   onCheckState?: (ev: CheckStateEvent) => void,
+  onActivity?: () => void,
 ) {
   const [statuses, setStatuses] = useState<Map<number, CheckState>>(() => new Map());
   const [lastSeen, setLastSeen] = useState<Map<number, string | null>>(() => new Map());
   const [connection, setConnection] = useState<Connection>("connecting");
   const ownsRef = useRef(ownsNode);
   const onEventRef = useRef(onCheckState);
+  const onActivityRef = useRef(onActivity);
   const refreshRef = useRef<() => void>(() => {});
   const knownRef = useRef<Map<number, CheckState>>(statuses);
 
   useEffect(() => {
     ownsRef.current = ownsNode;
     onEventRef.current = onCheckState;
+    onActivityRef.current = onActivity;
   });
 
   useEffect(() => {
@@ -81,8 +84,17 @@ export function useLiveStatus(
         });
       }
       if (!knownRef.current.has(ev.node_id) && ownsRef.current && !ownsRef.current(ev.node_id)) return;
+      onActivityRef.current?.();
       window.clearTimeout(timer);
       timer = window.setTimeout(refresh, DEBOUNCE_MS);
+    });
+    source.addEventListener("node_event", (e) => {
+      try {
+        const ev = JSON.parse((e as MessageEvent<string>).data) as { canvas_id?: number };
+        if (ev.canvas_id === canvasId) onActivityRef.current?.();
+      } catch {
+        /* a malformed frame is ignored */
+      }
     });
 
     return () => {

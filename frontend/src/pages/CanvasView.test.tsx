@@ -789,7 +789,7 @@ describe("CanvasView auto layout", () => {
     expect(pos("n-6")).toEqual({ x: 0, y: 0 });
     expect(screen.queryByText("Unsaved changes")).toBeNull();
     failLayout = false;
-    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    fireEvent.click(within(screen.getByRole("alert")).getByRole("button", { name: "Retry" }));
     expect(await screen.findByText("Unsaved changes")).toBeTruthy();
     expect(screen.queryByRole("alert")).toBeNull();
   });

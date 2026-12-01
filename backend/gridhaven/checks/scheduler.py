@@ -7,16 +7,18 @@ from datetime import UTC, datetime, timedelta
 from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
+from gridhaven import events_log
 from gridhaven.checks import events
 from gridhaven.checks.probes import ProbeResult, run_probe
 from gridhaven.config import Settings
 from gridhaven.db import SessionLocal, get_engine, utcnow
-from gridhaven.models import Check, CheckResult
+from gridhaven.models import Check, CheckResult, CheckState, NodeEvent
 
 log = logging.getLogger(__name__)
 
 CONCURRENCY = 32
 PURGE_EVERY_S = 3600
+EVENT_DAYS = 30
 
 SessionFactory = Callable[[], AbstractContextManager[Session]]
 
@@ -40,6 +42,13 @@ def _record(session: Session, check: Check, probe: ProbeResult, now: datetime) -
     if changed:
         check.last_state = probe.state
         check.last_change_at = now
+    kind = None
+    if changed and probe.state == CheckState.down:
+        kind = "down"
+    elif changed and probe.state == CheckState.up and previous == CheckState.down:
+        kind = "up"
+    if kind is not None:
+        events_log.record(session, check.node, kind, f"{check.kind.value} {check.target}", now)
     session.commit()
     if changed:
         events.publish(
@@ -52,6 +61,8 @@ def _record(session: Session, check: Check, probe: ProbeResult, now: datetime) -
                 "at": now.isoformat(),
             }
         )
+    if kind is not None:
+        events_log.notify(check.node.canvas_id)
     return result
 
 
@@ -100,6 +111,7 @@ async def run_due(session_factory: SessionFactory, now: datetime) -> int:
 def purge_old(session: Session, now: datetime, days: int) -> int:
     cutoff = now - timedelta(days=days)
     res = session.execute(delete(CheckResult).where(CheckResult.at < cutoff))
+    session.execute(delete(NodeEvent).where(NodeEvent.at < now - timedelta(days=EVENT_DAYS)))
     session.commit()
     return res.rowcount or 0
 

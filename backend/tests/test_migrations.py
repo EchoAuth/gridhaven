@@ -23,6 +23,7 @@ EXPECTED = {
     "settings",
     "scan_jobs",
     "discovered_hosts",
+    "node_events",
 }
 
 
@@ -82,4 +83,17 @@ def test_layout_saved_migration_keeps_existing_canvases(tmp_path: Path) -> None:
         assert conn.exec_driver_sql("SELECT layout_saved FROM canvases").scalar() == 1
     command.downgrade(cfg, "0003")
     assert "layout_saved" not in {c["name"] for c in inspect(engine).get_columns("canvases")}
+    engine.dispose()
+
+
+def test_node_events_migration_round_trip(tmp_path: Path) -> None:
+    url = f"sqlite:///{tmp_path / 'm.db'}"
+    cfg = alembic_config(url)
+    command.upgrade(cfg, "0006")
+    engine = create_engine(url)
+    assert "node_events" in inspect(engine).get_table_names()
+    index_cols = {tuple(i["column_names"]) for i in inspect(engine).get_indexes("node_events")}
+    assert ("canvas_id", "at") in index_cols
+    command.downgrade(cfg, "0005")
+    assert "node_events" not in inspect(engine).get_table_names()
     engine.dispose()

@@ -1,21 +1,24 @@
 import re
 from datetime import UTC, datetime
+from typing import Annotated
 
-from fastapi import APIRouter, HTTPException, Response
+from fastapi import APIRouter, HTTPException, Query, Response
 from sqlalchemy import func, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from gridhaven.api.deps import SessionDep, get_or_404, unprocessable
 from gridhaven.config import get_settings
-from gridhaven.models import Canvas, Link, Node
+from gridhaven.models import Canvas, Check, CheckState, Link, Node, NodeEvent, ScanJob
 from gridhaven.schemas import (
     CanvasCreate,
     CanvasDetail,
     CanvasRead,
+    CanvasSummary,
     CanvasUpdate,
     Layout,
     LayoutFile,
+    NodeEventRead,
 )
 
 router = APIRouter(prefix="/canvases", tags=["canvases"])
@@ -177,6 +180,63 @@ def _apply_layout(session: Session, canvas: Canvas, body: Layout) -> Layout:
 def put_layout(canvas_id: int, body: Layout, session: SessionDep) -> Layout:
     canvas = get_or_404(session, Canvas, canvas_id)
     return _apply_layout(session, canvas, body)
+
+
+@router.get("/{canvas_id}/changes", response_model=list[NodeEventRead])
+def list_changes(
+    canvas_id: int,
+    session: SessionDep,
+    limit: Annotated[int, Query(ge=1, le=100)] = 20,
+) -> list[NodeEvent]:
+    get_or_404(session, Canvas, canvas_id)
+    return list(
+        session.scalars(
+            select(NodeEvent)
+            .where(NodeEvent.canvas_id == canvas_id)
+            .order_by(NodeEvent.at.desc(), NodeEvent.id.desc())
+            .limit(limit)
+        )
+    )
+
+
+@router.get("/{canvas_id}/summary", response_model=CanvasSummary)
+def canvas_summary(canvas_id: int, session: SessionDep) -> CanvasSummary:
+    get_or_404(session, Canvas, canvas_id)
+    node_ids = list(session.scalars(select(Node.id).where(Node.canvas_id == canvas_id)))
+    states: dict[int, set[CheckState]] = {}
+    rows = session.execute(
+        select(Check.node_id, Check.last_state)
+        .join(Node, Node.id == Check.node_id)
+        .where(Node.canvas_id == canvas_id, Check.enabled.is_(True))
+    ).all()
+    for node_id, state in rows:
+        states.setdefault(node_id, set()).add(state)
+    counts = {"up": 0, "down": 0, "unknown": 0}
+    for node_id in node_ids:
+        items = states.get(node_id, set())
+        if CheckState.down in items:
+            counts["down"] += 1
+        elif not items or CheckState.unknown in items:
+            counts["unknown"] += 1
+        else:
+            counts["up"] += 1
+    scan = session.scalars(
+        select(ScanJob)
+        .where(ScanJob.finished_at.is_not(None))
+        .order_by(ScanJob.finished_at.desc(), ScanJob.id.desc())
+        .limit(1)
+    ).first()
+    links = session.scalar(
+        select(func.count()).select_from(Link).where(Link.canvas_id == canvas_id)
+    )
+    return CanvasSummary(
+        nodes=len(node_ids),
+        degraded=0,
+        links=links or 0,
+        last_scan_at=scan.finished_at if scan else None,
+        last_scan_cidr=scan.cidr if scan else None,
+        **counts,
+    )
 
 
 def _slug(value: str) -> str:

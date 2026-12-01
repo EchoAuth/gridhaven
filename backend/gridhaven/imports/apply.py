@@ -6,6 +6,7 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from gridhaven import events_log
 from gridhaven.db import utcnow
 from gridhaven.imports.parse import ParsedImport, ParsedRow
 from gridhaven.models import Link, LinkKind, Node, NodeType, Zone
@@ -243,6 +244,8 @@ def apply_import(
     try:
         zone_ids = _write(session, canvas_id, report, stamp)
         session.commit()
+        if report.rows:
+            events_log.notify(canvas_id)
         del zone_ids
     except Exception:
         session.rollback()
@@ -290,15 +293,22 @@ def _write(
             made[index[id(w.result)]] = node
         else:
             node = w.node
+            old_ip = node.ip
             for f in FIELDS:
                 if value := getattr(p, f):
                     setattr(node, f, NodeType(value) if f == "type" else value)
             if zone_id is not None:
                 node.zone_id = zone_id
+            if node.ip != old_ip:
+                events_log.record(
+                    session, node, "ip_changed", events_log.ip_change_detail(old_ip, node.ip)
+                )
     session.flush()
     for w in report._writes:
         node = w.node or made[index[id(w.result)]]
         w.result.node_id = node.id
+        if w.node is None:
+            events_log.record(session, node, "created", "via import")
         if w.parent is not None:
             node.parent_id = _node_id(w.parent, made)
     for src, dst, kind, label in report._link_writes:

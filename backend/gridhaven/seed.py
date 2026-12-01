@@ -1,6 +1,7 @@
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from gridhaven import events_log
 from gridhaven.models import (
     Canvas,
     Check,
@@ -215,5 +216,7 @@ def seed_demo(session: Session) -> bool:
         page.revisions.append(PageRevision(rev=1, title=title, body_md=body))
         session.add(page)
 
+    for n in (gw, sw, ap, pve, nas, plug, docker, ha, pihole, grafana):
+        events_log.record(session, n, "created", "via seed")
     session.commit()
     return True

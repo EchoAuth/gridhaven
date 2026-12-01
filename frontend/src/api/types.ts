@@ -157,6 +157,28 @@ export interface NodeStatus {
   last_change_at: string | null;
 }
 
+export type NodeEventKind = "created" | "down" | "up" | "ip_changed" | "deleted";
+
+export interface NodeEvent {
+  id: number;
+  node_id: number | null;
+  node_label: string;
+  kind: NodeEventKind;
+  detail: string | null;
+  at: string;
+}
+
+export interface CanvasSummary {
+  nodes: number;
+  up: number;
+  down: number;
+  degraded: number;
+  unknown: number;
+  links: number;
+  last_scan_at: string | null;
+  last_scan_cidr: string | null;
+}
+
 export interface CheckStateEvent {
   type: "check_state";
   check_id: number;

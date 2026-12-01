@@ -91,6 +91,8 @@ Errors are JSON with a `detail` field: `{"detail": "..."}`.
 - `POST /api/checks/{check_id}/run` - run a check now and return the result.
 - `GET /api/checks/{check_id}/results` - list recent results.
 - `GET /api/canvases/{canvas_id}/status` - current check state for every node on a canvas.
+- `GET /api/canvases/{canvas_id}/summary` - node counts by state, link count and the last finished scan.
+- `GET /api/canvases/{canvas_id}/changes` - newest device events (created, down, up, IP changed, deleted); `limit` 1-100, default 20.
 
 ### discovery
 

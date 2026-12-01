@@ -25,8 +25,11 @@ from gridhaven.schemas.check import (
     CheckUpdate,
     NodeStatus,
 )
+from gridhaven.schemas.event import CanvasSummary, NodeEventRead
 
 __all__ = [
+    "CanvasSummary",
+    "NodeEventRead",
     "CheckCreate",
     "CheckRead",
     "CheckResultRead",

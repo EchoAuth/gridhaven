@@ -3,6 +3,7 @@ from gridhaven.models.canvas import Canvas, Link, LinkKind, Node, NodeType, Zone
 from gridhaven.models.check import Check, CheckKind, CheckResult, CheckState
 from gridhaven.models.discovery import DiscoveredHost, ScanJob
 from gridhaven.models.docs import Page, PageRevision
+from gridhaven.models.event import EventKind, NodeEvent
 from gridhaven.models.setting import Setting
 
 __all__ = [
@@ -13,9 +14,11 @@ __all__ = [
     "CheckResult",
     "CheckState",
     "DiscoveredHost",
+    "EventKind",
     "Link",
     "LinkKind",
     "Node",
+    "NodeEvent",
     "NodeType",
     "Page",
     "PageRevision",

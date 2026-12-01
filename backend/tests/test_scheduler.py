@@ -49,6 +49,7 @@ async def test_state_change_events(session: Session, monkeypatch: pytest.MonkeyP
         ev = q.get_nowait()
         assert ev["type"] == "check_state" and ev["state"] == "down" and ev["previous"] == "up"
         assert ev["check_id"] == check.id and ev["node_id"] == check.node_id
+        assert q.get_nowait() == {"type": "node_event", "canvas_id": check.node.canvas_id}
         assert q.empty()
         await run_check(session, check, t1 + timedelta(seconds=60))
         assert q.empty()
