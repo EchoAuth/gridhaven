@@ -257,6 +257,111 @@ describe("Services", () => {
   });
 });
 
+describe("Services alert switches", () => {
+  const rows = [
+    row({ check_id: 1, node_name: "a", zone_id: 5, zone_name: "Core" }),
+    row({ check_id: 2, node_name: "b", zone_id: 5, zone_name: "Core" }),
+    row({ check_id: 3, node_name: "c" }),
+  ];
+  function stub(opts: { master?: boolean; patchFails?: boolean; bulk?: unknown } = {}) {
+    const f = vi.fn((url: string, init?: RequestInit) => {
+      const method = init?.method ?? "GET";
+      let status = 200;
+      let body: unknown = {};
+      if (url.startsWith("/api/services")) body = rows;
+      else if (url === "/api/canvases") body = [];
+      else if (url === "/api/alerts/master") body = { enabled: opts.master ?? true, source: "setting" };
+      else if (method === "PATCH" && opts.patchFails) {
+        status = 500;
+        body = { detail: "boom" };
+      } else if (url === "/api/checks/alert-switch") body = opts.bulk ?? { updated: 0, check_ids: [] };
+      else if (url.endsWith("/alert-test")) body = [{ status: "sent", detail: "", target_id: 1 }];
+      return Promise.resolve({ ok: status < 300, status, statusText: "", json: () => Promise.resolve(body) });
+    });
+    vi.stubGlobal("fetch", f);
+    return f;
+  }
+  const hits = (f: ReturnType<typeof stub>, method: string, re: RegExp) =>
+    f.mock.calls.filter(([u, i]) => ((i as RequestInit | undefined)?.method ?? "GET") === method && re.test(u as string));
+
+  it("toggles a row switch and reverts on failure", async () => {
+    const f = stub({ patchFails: true });
+    setup();
+    const sw = await screen.findByRole("switch", { name: "Alerts for a tcp" });
+    fireEvent.click(sw);
+    await waitFor(() => expect(hits(f, "PATCH", /checks\/1$/)).toHaveLength(1));
+    expect(JSON.parse(hits(f, "PATCH", /checks\/1$/)[0][1]!.body as string)).toEqual({ alert_enabled: true });
+    await screen.findByText(/Could not change alerts: boom/);
+    expect(screen.getByRole("switch", { name: "Alerts for a tcp" }).getAttribute("aria-checked")).toBe("false");
+  });
+
+  it("selects rows, shows the bulk bar and switches them in one call", async () => {
+    const f = stub({ bulk: { updated: 3, check_ids: [1, 2, 3] } });
+    setup();
+    await screen.findByText("a");
+    const all = screen.getByRole("checkbox", { name: "Select all services" }) as HTMLInputElement;
+    fireEvent.click(screen.getByRole("checkbox", { name: "Select a tcp" }));
+    expect(all.indeterminate).toBe(true);
+    fireEvent.click(all);
+    expect(all.checked).toBe(true);
+    expect(screen.getByText("3 selected")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Alerts on" }));
+    await screen.findByText("Alerts on for 3 services");
+    expect(hits(f, "POST", /alert-switch$/)).toHaveLength(1);
+    expect(JSON.parse(hits(f, "POST", /alert-switch$/)[0][1]!.body as string)).toEqual({ enabled: true, check_ids: [1, 2, 3] });
+    expect(screen.getByRole("switch", { name: "Alerts for c tcp" }).getAttribute("aria-checked")).toBe("true");
+    fireEvent.click(screen.getByRole("button", { name: "Clear" }));
+    expect(screen.queryByText("3 selected")).toBeNull();
+  });
+
+  it("sends a test for each selected row and summarises", async () => {
+    const f = stub();
+    setup();
+    await screen.findByText("a");
+    fireEvent.click(screen.getByRole("checkbox", { name: "Select a tcp" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Select b tcp" }));
+    fireEvent.click(screen.getByRole("button", { name: "Send test" }));
+    await screen.findByText("Test sent for 2 services: 2 delivered");
+    expect(hits(f, "POST", /alert-test$/)).toHaveLength(2);
+  });
+
+  it("bulk by zone confirms, sends zone_id and shows the count", async () => {
+    const f = stub({ bulk: { updated: 2, check_ids: [1, 2] } });
+    setup();
+    await screen.findByText("a");
+    fireEvent.click(screen.getByRole("button", { name: "Bulk by group" }));
+    fireEvent.change(screen.getByLabelText("Zone"), { target: { value: "5" } });
+    fireEvent.click(screen.getByRole("button", { name: "Alerts off for zone..." }));
+    expect(hits(f, "POST", /alert-switch$/)).toHaveLength(0);
+    fireEvent.click(await screen.findByRole("button", { name: "Turn alerts off" }));
+    await screen.findByText(/Alerts off for 2 services/);
+    expect(JSON.parse(hits(f, "POST", /alert-switch$/)[0][1]!.body as string)).toEqual({ enabled: false, zone_id: 5 });
+  });
+
+  it("bulk by tag sends the tag", async () => {
+    const f = stub({ bulk: { updated: 1, check_ids: [3] } });
+    setup();
+    await screen.findByText("a");
+    fireEvent.click(screen.getByRole("button", { name: "Bulk by group" }));
+    fireEvent.change(screen.getByLabelText("Tag"), { target: { value: "edge" } });
+    fireEvent.click(screen.getByRole("button", { name: "Alerts on for tag..." }));
+    fireEvent.click(await screen.findByRole("button", { name: "Turn alerts on" }));
+    await screen.findByText(/Alerts on for 1 service in tag edge/);
+    expect(JSON.parse(hits(f, "POST", /alert-switch$/)[0][1]!.body as string)).toEqual({ enabled: true, tag: "edge" });
+  });
+
+  it("shows the paused notice only when the master switch is off", async () => {
+    stub({ master: false });
+    setup();
+    expect(await screen.findByText(/Alert sending is paused for everything/)).toBeTruthy();
+    cleanup();
+    stub({ master: true });
+    setup();
+    await screen.findByText("a");
+    expect(screen.queryByText(/Alert sending is paused/)).toBeNull();
+  });
+});
+
 describe("helpers", () => {
   it("formats percentages and never rounds downtime up to 100", () => {
     expect(formatPct(win(null))).toBe("n/a");

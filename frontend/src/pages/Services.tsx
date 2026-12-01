@@ -1,10 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { ApiError, api, eventsUrl } from "../api/client";
-import type { Canvas, CheckKind, HistoryBucket, ServiceParams, ServiceRow, UptimeWindow } from "../api/types";
+import type { AlertBulkSwitch, Canvas, CheckKind, HistoryBucket, ServiceParams, ServiceRow, UptimeWindow } from "../api/types";
+import AlertSwitch from "../alerts/AlertSwitch";
+import MasterNotice from "../alerts/MasterNotice";
 import { useBasePath } from "../auth/readOnly";
 import { formatAgo, useNow } from "../canvas/relativeTime";
 import { PlayIcon } from "../icons/nav";
+import Dialog from "../models/Dialog";
 import LiveIndicator from "../live/LiveIndicator";
 import type { Connection } from "../live/useLiveStatus";
 import "./pages.css";
@@ -127,6 +130,17 @@ export default function Services() {
   const [connection, setConnection] = useState<Connection>("connecting");
   const [running, setRunning] = useState<ReadonlySet<number>>(new Set());
   const [runError, setRunError] = useState<string | null>(null);
+  const [selected, setSelected] = useState<ReadonlySet<number>>(new Set());
+  const [alertBusy, setAlertBusy] = useState<ReadonlySet<number>>(new Set());
+  const [alertErrors, setAlertErrors] = useState<Record<number, string>>({});
+  const [bulkBusy, setBulkBusy] = useState(false);
+  const [bulkMsg, setBulkMsg] = useState("");
+  const [bulkError, setBulkError] = useState<string | null>(null);
+  const [groupOpen, setGroupOpen] = useState(false);
+  const [group, setGroup] = useState<{ by: "zone" | "tag"; value: string; label: string; enabled: boolean } | null>(null);
+  const [zoneInput, setZoneInput] = useState("");
+  const [tagInput, setTagInput] = useState("");
+  const selectAllRef = useRef<HTMLInputElement>(null);
   const [qInput, setQInput] = useState(filters.q);
   const committedQ = useRef(filters.q);
   const searchRef = useRef<HTMLInputElement>(null);
@@ -239,6 +253,97 @@ export default function Services() {
     }
   }
 
+  function patchRows(ids: ReadonlySet<number>, alert_enabled: boolean) {
+    setLoad((l) =>
+      l.status === "ready"
+        ? { ...l, rows: l.rows.map((r) => (ids.has(r.check_id) ? { ...r, alert_enabled } : r)) }
+        : l,
+    );
+  }
+
+  async function toggleAlert(row: ServiceRow, next: boolean) {
+    setAlertErrors((m) => ({ ...m, [row.check_id]: "" }));
+    setAlertBusy((b) => new Set(b).add(row.check_id));
+    patchRows(new Set([row.check_id]), next);
+    try {
+      await api.checks.update(row.check_id, { alert_enabled: next });
+    } catch (e) {
+      patchRows(new Set([row.check_id]), !next);
+      setAlertErrors((m) => ({ ...m, [row.check_id]: `Could not change alerts: ${messageOf(e)}` }));
+    } finally {
+      setAlertBusy((b) => {
+        const n = new Set(b);
+        n.delete(row.check_id);
+        return n;
+      });
+    }
+  }
+
+  async function bulk(body: AlertBulkSwitch, subject: string) {
+    setBulkBusy(true);
+    setBulkError(null);
+    setBulkMsg("");
+    try {
+      const r = await api.alerts.bulk(body);
+      patchRows(new Set(r.check_ids), body.enabled);
+      setBulkMsg(`Alerts ${body.enabled ? "on" : "off"} for ${r.updated} ${r.updated === 1 ? "service" : "services"}${subject}`);
+      return true;
+    } catch (e) {
+      setBulkError(`Could not change alerts: ${messageOf(e)}`);
+      return false;
+    } finally {
+      setBulkBusy(false);
+    }
+  }
+
+  async function bulkSelected(enabled: boolean) {
+    await bulk({ enabled, check_ids: selectedIds }, "");
+  }
+
+  async function confirmGroup() {
+    if (!group) return;
+    const g = group;
+    setGroup(null);
+    const body: AlertBulkSwitch =
+      g.by === "zone"
+        ? { enabled: g.enabled, zone_id: Number(g.value) }
+        : { enabled: g.enabled, tag: g.value, ...(filters.canvas && Number.isInteger(Number(filters.canvas)) ? { canvas_id: Number(filters.canvas) } : {}) };
+    await bulk(body, ` in ${g.label}`);
+  }
+
+  async function testSelected() {
+    setBulkBusy(true);
+    setBulkError(null);
+    setBulkMsg("");
+    let ok = 0;
+    let failed = 0;
+    let none = 0;
+    for (const id of selectedIds) {
+      try {
+        const r = await api.checks.alertTest(id);
+        if (!Array.isArray(r) || r.length === 0) none += 1;
+        else if (r.every((t) => t.status === "sent")) ok += 1;
+        else failed += 1;
+      } catch {
+        failed += 1;
+      }
+    }
+    const parts = [`${ok} delivered`];
+    if (failed) parts.push(`${failed} with errors`);
+    if (none) parts.push(`${none} with no targets`);
+    setBulkMsg(`Test sent for ${selectedIds.length} ${selectedIds.length === 1 ? "service" : "services"}: ${parts.join(", ")}`);
+    setBulkBusy(false);
+  }
+
+  function toggleSelect(id: number, on: boolean) {
+    setSelected((s) => {
+      const n = new Set(s);
+      if (on) n.add(id);
+      else n.delete(id);
+      return n;
+    });
+  }
+
   function clearFilters() {
     committedQ.current = "";
     setQInput("");
@@ -247,7 +352,18 @@ export default function Services() {
 
   const anyFilter = Boolean(filters.q || filters.canvas || filters.kind || filters.down);
   const onlyDown = filters.down && !filters.q && !filters.canvas && !filters.kind;
-  const rows = load.status === "ready" ? load.rows : [];
+  const rows = useMemo(() => (load.status === "ready" ? load.rows : []), [load]);
+  const selectedIds = useMemo(() => rows.filter((r) => selected.has(r.check_id)).map((r) => r.check_id), [rows, selected]);
+  const zones = useMemo(() => {
+    const m = new Map<number, string>();
+    for (const r of rows) if (r.zone_id !== null && r.zone_name) m.set(r.zone_id, r.zone_name);
+    return [...m.entries()].map(([id, name]) => ({ id, name }));
+  }, [rows]);
+  const allSelected = rows.length > 0 && selectedIds.length === rows.length;
+  useEffect(() => {
+    if (selectAllRef.current) selectAllRef.current.indeterminate = selectedIds.length > 0 && !allSelected;
+  }, [selectedIds.length, allSelected]);
+  const tagValue = tagInput.trim();
 
   return (
     <section className="services" aria-labelledby="services-title">
@@ -305,6 +421,112 @@ export default function Services() {
         </button>
       </div>
 
+      <MasterNotice />
+
+      {load.status === "ready" && rows.length > 0 && (
+        <div className="svc-bulk">
+          <div className="svc-group">
+            <button
+              type="button"
+              className="svc-toggle"
+              aria-expanded={groupOpen}
+              aria-controls="svc-group-panel"
+              onClick={() => setGroupOpen((o) => !o)}
+            >
+              Bulk by group
+            </button>
+            {groupOpen && (
+              <div id="svc-group-panel" className="svc-group__panel" role="group" aria-label="Bulk by group">
+                <div className="svc-group__row">
+                  <label className="svc-field">
+                    <span className="sr-only">Zone</span>
+                    <select value={zoneInput} onChange={(e) => setZoneInput(e.target.value)}>
+                      <option value="">{zones.length ? "Choose a zone" : "No zones in these rows"}</option>
+                      {zones.map((z) => (
+                        <option key={z.id} value={String(z.id)}>
+                          {z.name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  {([true, false] as const).map((enabled) => (
+                    <button
+                      key={String(enabled)}
+                      type="button"
+                      className="svc-toggle"
+                      disabled={!zoneInput || bulkBusy}
+                      onClick={() =>
+                        setGroup({ by: "zone", value: zoneInput, label: `zone ${zones.find((z) => String(z.id) === zoneInput)?.name ?? ""}`, enabled })
+                      }
+                    >
+                      {enabled ? "Alerts on for zone..." : "Alerts off for zone..."}
+                    </button>
+                  ))}
+                </div>
+                <div className="svc-group__row">
+                  <label className="svc-field">
+                    <span className="sr-only">Tag</span>
+                    <input value={tagInput} placeholder="Tag name" autoComplete="off" onChange={(e) => setTagInput(e.target.value)} />
+                  </label>
+                  {([true, false] as const).map((enabled) => (
+                    <button
+                      key={String(enabled)}
+                      type="button"
+                      className="svc-toggle"
+                      disabled={!tagValue || bulkBusy}
+                      onClick={() => setGroup({ by: "tag", value: tagValue, label: `tag ${tagValue}`, enabled })}
+                    >
+                      {enabled ? "Alerts on for tag..." : "Alerts off for tag..."}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+          {selectedIds.length > 0 && (
+            <div className="svc-bar-sel" role="group" aria-label="Selected services">
+              <span className="num">{selectedIds.length} selected</span>
+              <button type="button" className="svc-toggle" disabled={bulkBusy} onClick={() => bulkSelected(true)}>
+                Alerts on
+              </button>
+              <button type="button" className="svc-toggle" disabled={bulkBusy} onClick={() => bulkSelected(false)}>
+                Alerts off
+              </button>
+              <button type="button" className="svc-toggle" disabled={bulkBusy} onClick={testSelected}>
+                Send test
+              </button>
+              <button type="button" className="svc-toggle" disabled={bulkBusy} onClick={() => setSelected(new Set())}>
+                Clear
+              </button>
+            </div>
+          )}
+        </div>
+      )}
+      <div role="status" aria-live="polite" className={bulkMsg ? "svc-live" : "sr-only"}>
+        {bulkMsg}
+      </div>
+      {bulkError && (
+        <div role="alert" className="notice">
+          <p>{bulkError}</p>
+        </div>
+      )}
+      {group && (
+        <Dialog title={`Alerts ${group.enabled ? "on" : "off"} for ${group.label}`} onClose={() => setGroup(null)}>
+          <p className="page__lede">
+            Turn alerts {group.enabled ? "on" : "off"} for every check in {group.label}
+            {group.by === "tag" && filters.canvas ? " on the selected canvas" : ""}?
+          </p>
+          <div className="mdialog__actions">
+            <button type="button" className="btn btn--secondary" onClick={() => setGroup(null)}>
+              Cancel
+            </button>
+            <button type="button" className="btn btn--primary" onClick={confirmGroup}>
+              Turn alerts {group.enabled ? "on" : "off"}
+            </button>
+          </div>
+        </Dialog>
+      )}
+
       {runError && (
         <div role="alert" className="notice">
           <p>{runError}</p>
@@ -351,10 +573,21 @@ export default function Services() {
       )}
 
       {(load.status === "loading" || (load.status === "ready" && rows.length > 0)) && (
+        <div className="svc-scroll">
         <table className="svc-table" aria-busy={load.status === "loading"}>
           <caption className="sr-only">Every check with its latest result, uptime and 24 hour history</caption>
           <thead>
             <tr>
+              <th scope="col" className="svc-check">
+                <input
+                  ref={selectAllRef}
+                  type="checkbox"
+                  aria-label="Select all services"
+                  checked={allSelected}
+                  disabled={load.status !== "ready"}
+                  onChange={(e) => setSelected(e.target.checked ? new Set(rows.map((r) => r.check_id)) : new Set())}
+                />
+              </th>
               <th scope="col">Status</th>
               <th scope="col">Device</th>
               <th scope="col">Service</th>
@@ -362,6 +595,7 @@ export default function Services() {
               <th scope="col">Last result</th>
               <th scope="col">Uptime 24h / 7d / 30d</th>
               <th scope="col">History</th>
+              <th scope="col">Alert</th>
               <th scope="col">
                 <span className="sr-only">Actions</span>
               </th>
@@ -371,16 +605,31 @@ export default function Services() {
             {load.status === "loading" ? (
               Array.from({ length: SKELETON_ROWS }, (_, i) => (
                 <tr key={i} className="svc-row svc-row--skeleton" aria-hidden="true">
-                  <td colSpan={8}>
+                  <td colSpan={10}>
                     <span className="svc-skel" />
                   </td>
                 </tr>
               ))
             ) : (
-              rows.map((row) => <Row key={row.check_id} row={row} base={base} now={now} busy={running.has(row.check_id)} onRun={runNow} />)
+              rows.map((row) => (
+                <Row
+                  key={row.check_id}
+                  row={row}
+                  base={base}
+                  now={now}
+                  busy={running.has(row.check_id)}
+                  onRun={runNow}
+                  selected={selected.has(row.check_id)}
+                  onSelect={toggleSelect}
+                  alertBusy={alertBusy.has(row.check_id)}
+                  alertError={alertErrors[row.check_id]}
+                  onAlert={toggleAlert}
+                />
+              ))
             )}
           </tbody>
         </table>
+        </div>
       )}
       {load.status === "loading" && (
         <div role="status" className="sr-only">
@@ -397,17 +646,35 @@ function Row({
   now,
   busy,
   onRun,
+  selected,
+  onSelect,
+  alertBusy,
+  alertError,
+  onAlert,
 }: {
   row: ServiceRow;
   base: string;
   now: number;
   busy: boolean;
   onRun: (row: ServiceRow) => void;
+  selected: boolean;
+  onSelect: (id: number, on: boolean) => void;
+  alertBusy: boolean;
+  alertError?: string;
+  onAlert: (row: ServiceRow, next: boolean) => void;
 }) {
   const hint = coverageHint(row);
   const target = row.port !== null ? `${row.target}:${row.port}` : row.target;
   return (
-    <tr className={`svc-row svc-row--${row.state}`} data-state={row.state}>
+    <tr className={`svc-row svc-row--${row.state}`} data-state={row.state} aria-selected={selected || undefined}>
+      <td className="svc-check">
+        <input
+          type="checkbox"
+          checked={selected}
+          aria-label={`Select ${row.node_name} ${row.kind}`}
+          onChange={(e) => onSelect(row.check_id, e.target.checked)}
+        />
+      </td>
       <td className="svc-status" data-label="Status">
         <span className={`svc-dot svc-dot--${row.state}`} aria-hidden="true" />
         <span>{STATE_LABEL[row.state]}</span>
@@ -447,6 +714,20 @@ function Row({
       </td>
       <td className="svc-history" data-label="History">
         <HistoryStrip history={row.history} />
+      </td>
+      <td className="svc-alert" data-label="Alert">
+        <AlertSwitch
+          size="small"
+          checked={row.alert_enabled}
+          busy={alertBusy}
+          label={`Alerts for ${row.node_name} ${row.kind}`}
+          onChange={(next) => onAlert(row, next)}
+        />
+        {alertError && (
+          <span role="alert" className="svc-alert__err">
+            {alertError}
+          </span>
+        )}
       </td>
       <td className="svc-actions">
         <button

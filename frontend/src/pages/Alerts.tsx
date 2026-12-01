@@ -12,6 +12,7 @@ import type {
 } from "../api/types";
 import { useBasePath } from "../auth/readOnly";
 import { formatAgo, useNow } from "../canvas/relativeTime";
+import AlertSwitch from "../alerts/AlertSwitch";
 import Dialog from "../models/Dialog";
 import AlertTargetForm, { TARGET_KIND_LABEL } from "./AlertTargetForm";
 import "./pages.css";
@@ -287,10 +288,7 @@ function MasterSwitch({
   }
   return (
     <div className="al-master">
-      <button type="button" role="switch" aria-checked={checked} className="al-switch" onClick={toggle}>
-        <span className="al-switch__track" aria-hidden="true" />
-        <span>Send alerts</span>
-      </button>
+      <AlertSwitch checked={checked} onChange={toggle} label="Send alerts" text="Send alerts" />
       {master.source === "env" && <span className="al-muted">from .env</span>}
       {error && (
         <p role="alert" className="form-error">
@@ -386,17 +384,12 @@ function TargetsSection({ onAdd, refreshKey, onChanged }: { onAdd: () => void; r
                 <span className="al-target__name">{t.name}</span>
                 <span className="al-chip">{TARGET_KIND_LABEL[t.kind]}</span>
                 {t.secret_set && <span className="al-chip">secret set</span>}
-                <button
-                  type="button"
-                  role="switch"
-                  aria-checked={t.enabled}
-                  aria-label={`Enable ${t.name}`}
-                  className="al-switch al-switch--small"
-                  onClick={() => toggle(t)}
-                >
-                  <span className="al-switch__track" aria-hidden="true" />
-                  <span>{t.enabled ? "On" : "Off"}</span>
-                </button>
+                <AlertSwitch
+                  size="small"
+                  checked={t.enabled}
+                  label={`Enable ${t.name}`}
+                  onChange={() => toggle(t)}
+                />
               </div>
               <div className="al-target__actions">
                 {results[t.id] && (

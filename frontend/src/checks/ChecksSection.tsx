@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "../api/client";
+import AlertSwitch from "../alerts/AlertSwitch";
+import AlertsLink from "../alerts/AlertsLink";
 import { useReadOnly } from "../auth/readOnly";
-import type { Check, CheckResult, CheckState } from "../api/types";
+import type { AlertTargetTest, Check, CheckResult, CheckState } from "../api/types";
 import CheckForm from "./CheckForm";
 import Sparkline from "./Sparkline";
 import "./checks.css";
@@ -103,6 +105,31 @@ function Results({ checkId, reload }: { checkId: number; reload: number }) {
   );
 }
 
+function TestResults({ value }: { value: AlertTargetTest[] | string | undefined }) {
+  if (value === undefined) return null;
+  if (value === "none")
+    return (
+      <p className="check__ran" role="status">
+        No targets to send to. Add one in <AlertsLink>Alerts</AlertsLink>.
+      </p>
+    );
+  if (typeof value === "string")
+    return (
+      <p className="field__error" role="alert">
+        {value}
+      </p>
+    );
+  return (
+    <ul className="check__tests" role="status" aria-label="Test results">
+      {value.map((t, i) => (
+        <li key={t.target_id ?? i} className={t.status === "sent" ? "" : "field__error"}>
+          {t.target_name ?? `Target ${t.target_id ?? i + 1}`}: {t.status === "sent" ? "ok" : `error, ${t.detail}`}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 export default function ChecksSection({
   nodeId,
   defaultTarget = "",
@@ -119,6 +146,10 @@ export default function ChecksSection({
   const [running, setRunning] = useState<number | null>(null);
   const [ran, setRan] = useState<Record<number, CheckResult>>({});
   const [reload, setReload] = useState(0);
+  const [alertBusy, setAlertBusy] = useState<number | null>(null);
+  const [alertError, setAlertError] = useState<Record<number, string>>({});
+  const [testing, setTesting] = useState<number | null>(null);
+  const [tests, setTests] = useState<Record<number, AlertTargetTest[] | "none" | string>>({});
   const [rowError, setRowError] = useState<Record<number, string>>({});
   const seq = useRef(0);
 
@@ -184,6 +215,45 @@ export default function ChecksSection({
       }));
     } finally {
       setRunning(null);
+    }
+  }
+
+  async function toggleAlert(c: Check, next: boolean) {
+    setAlertError((m) => ({ ...m, [c.id]: "" }));
+    setAlertBusy(c.id);
+    setChecks((rows) => rows && rows.map((x) => (x.id === c.id ? { ...x, alert_enabled: next } : x)));
+    try {
+      const saved = await api.checks.update(c.id, { alert_enabled: next });
+      setChecks((rows) => rows && rows.map((x) => (x.id === c.id ? saved : x)));
+      changed();
+    } catch (e) {
+      setChecks((rows) => rows && rows.map((x) => (x.id === c.id ? { ...x, alert_enabled: !next } : x)));
+      setAlertError((m) => ({
+        ...m,
+        [c.id]: `Could not change alerts: ${e instanceof Error ? e.message : "Request failed"}`,
+      }));
+    } finally {
+      setAlertBusy(null);
+    }
+  }
+
+  async function sendTest(c: Check) {
+    setTesting(c.id);
+    setTests((m) => {
+      const n = { ...m };
+      delete n[c.id];
+      return n;
+    });
+    try {
+      const r = await api.checks.alertTest(c.id);
+      setTests((m) => ({ ...m, [c.id]: Array.isArray(r) && r.length > 0 ? r : "none" }));
+    } catch (e) {
+      setTests((m) => ({
+        ...m,
+        [c.id]: `Test failed: ${e instanceof Error ? e.message : "Request failed"}`,
+      }));
+    } finally {
+      setTesting(null);
     }
   }
 
@@ -319,6 +389,21 @@ export default function ChecksSection({
                   {rowError[c.id] && (
                     <p className="field__error">{rowError[c.id]}</p>
                   )}
+                  {alertError[c.id] && (
+                    <p className="field__error" role="alert">
+                      {alertError[c.id]}
+                    </p>
+                  )}
+                  <TestResults value={tests[c.id]} />
+                  {!readOnly && (
+                    <AlertSwitch
+                      size="small"
+                      checked={c.alert_enabled}
+                      busy={alertBusy === c.id}
+                      label={`Alerts for ${KIND_LABEL[c.kind]} ${c.target}${c.port ? `:${c.port}` : ""}`}
+                      onChange={(next) => toggleAlert(c, next)}
+                    />
+                  )}
                   {readOnly ? null : confirming === c.id ? (
                     <div
                       className="check__actions"
@@ -351,6 +436,15 @@ export default function ChecksSection({
                         onClick={() => run(c)}
                       >
                         {running === c.id ? "Running" : "Run now"}
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn--secondary"
+                        disabled={testing === c.id}
+                        aria-busy={testing === c.id}
+                        onClick={() => sendTest(c)}
+                      >
+                        {testing === c.id ? "Sending" : "Send test"}
                       </button>
                       <button
                         type="button"

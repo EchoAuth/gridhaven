@@ -296,3 +296,10 @@
     animation: none;
   }
 }
+
+.check__tests {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--t-small);
+}

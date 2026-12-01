@@ -1,6 +1,12 @@
 import { useState, type FormEvent } from "react";
 import { ApiError, api } from "../api/client";
 import type { Check, CheckCreate, CheckKind } from "../api/types";
+import AlertSettingsFields, {
+  alertSettingsBody,
+  alertSettingsFrom,
+  type AlertSettings,
+} from "../alerts/AlertSettingsFields";
+import { validateAlert, type AlertErrors } from "../alerts/validateAlert";
 import Field from "../canvas/Field";
 import {
   validateCheck,
@@ -90,6 +96,8 @@ export default function CheckForm({
     timeout_s: str(check?.timeout_s ?? 5),
   }));
   const [enabled, setEnabled] = useState(check?.enabled ?? true);
+  const [alert, setAlert] = useState<AlertSettings>(() => alertSettingsFrom(check));
+  const [alertErrors, setAlertErrors] = useState<AlertErrors>({});
   const [errors, setErrors] = useState<CheckErrors>({});
   const [formError, setFormError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -103,7 +111,9 @@ export default function CheckForm({
   async function submit(e: FormEvent) {
     e.preventDefault();
     const found = validateCheck(draft);
-    if (Object.keys(found).length) {
+    const alertFound = validateAlert(alert);
+    setAlertErrors(alertFound);
+    if (Object.keys(found).length || Object.keys(alertFound).length) {
       setErrors(found);
       setFormError("");
       return;
@@ -111,7 +121,7 @@ export default function CheckForm({
     setBusy(true);
     setFormError("");
     try {
-      const body = toBody(draft, enabled);
+      const body = { ...toBody(draft, enabled), ...alertSettingsBody(alert) };
       const saved = check
         ? await api.checks.update(check.id, body)
         : await api.checks.create(nodeId, body);
@@ -252,6 +262,17 @@ export default function CheckForm({
           <span>Enabled</span>
         </label>
       </fieldset>
+
+      <AlertSettingsFields
+        idPrefix={uid}
+        value={alert}
+        onChange={(next) => {
+          setAlert(next);
+          setAlertErrors({});
+        }}
+        errors={alertErrors}
+        disabled={busy}
+      />
 
       {formError && (
         <p className="field__error" role="alert">

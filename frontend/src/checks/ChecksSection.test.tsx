@@ -96,6 +96,13 @@ describe("ChecksSection", () => {
       interval_s: 60,
       timeout_s: 5,
       enabled: true,
+      alert_enabled: false,
+      alert_threshold: 3,
+      alert_recovery: true,
+      alert_cooldown_s: 900,
+      alert_quiet_start: null,
+      alert_quiet_end: null,
+      alert_target_ids: null,
     });
     await waitFor(() => expect(changed).toHaveBeenCalled());
     expect(await screen.findByText("10.0.0.5:22")).toBeTruthy();
@@ -175,5 +182,92 @@ describe("ChecksSection", () => {
     render(<ChecksSection nodeId={3} />);
     fireEvent.click(await screen.findByRole("button", { name: /history/ }));
     expect(await screen.findByText("No results yet. The first run happens within one interval.")).toBeTruthy();
+  });
+
+  it("toggles the row alert switch optimistically and reverts on failure", async () => {
+    const f = mockFetch([
+      ["GET", /\/nodes\/3\/checks$/, 200, [check]],
+      ["PATCH", /\/checks\/7$/, 500, { detail: "boom" }],
+    ]);
+    render(<ChecksSection nodeId={3} />);
+    const sw = await screen.findByRole("switch", { name: /Alerts for TCP 10.0.0.5:22/ });
+    fireEvent.click(sw);
+    await waitFor(() => expect(calls(f, "PATCH", /checks\/7$/)).toHaveLength(1));
+    expect(JSON.parse(calls(f, "PATCH", /checks\/7$/)[0][1]!.body as string)).toEqual({ alert_enabled: true });
+    await screen.findByText(/Could not change alerts: boom/);
+    expect(screen.getByRole("switch", { name: /Alerts for TCP/ }).getAttribute("aria-checked")).toBe("false");
+  });
+
+  it("sends a test and lists each target result", async () => {
+    const f = mockFetch([
+      ["GET", /\/nodes\/3\/checks$/, 200, [check]],
+      [
+        "POST",
+        /\/checks\/7\/alert-test$/,
+        200,
+        [
+          { status: "sent", detail: "", target_id: 1, target_name: "Phone" },
+          { status: "failed", detail: "timeout", target_id: 2, target_name: "Mail" },
+        ],
+      ],
+    ]);
+    render(<ChecksSection nodeId={3} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Send test" }));
+    await screen.findByText("Phone: ok");
+    expect(screen.getByText("Mail: error, timeout")).toBeTruthy();
+    expect(calls(f, "POST", /alert-test$/)).toHaveLength(1);
+  });
+
+  it("says so when a test has no targets", async () => {
+    mockFetch([
+      ["GET", /\/nodes\/3\/checks$/, 200, [check]],
+      ["POST", /\/checks\/7\/alert-test$/, 200, []],
+    ]);
+    render(<ChecksSection nodeId={3} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Send test" }));
+    expect(await screen.findByText(/No targets to send to\./)).toBeTruthy();
+  });
+
+  it("saves alert settings from the editor and blocks invalid ones", async () => {
+    const f = mockFetch([
+      ["GET", /\/nodes\/3\/checks$/, 200, [check]],
+      ["GET", /\/alert-targets$/, 200, [{ id: 4, name: "Phone", kind: "ntfy", enabled: true }]],
+      ["PATCH", /\/checks\/7$/, 200, { ...check, alert_enabled: true }],
+    ]);
+    render(<ChecksSection nodeId={3} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Edit" }));
+    fireEvent.click(screen.getByRole("switch", { name: "Alert me" }));
+    fireEvent.change(screen.getByLabelText("Alert after N failed checks"), { target: { value: "21" } });
+    fireEvent.change(screen.getByLabelText("From"), { target: { value: "22:00" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save check" }));
+    expect(await screen.findByText("Enter a whole number from 1 to 20.")).toBeTruthy();
+    expect(screen.getByText("Set both quiet times, or neither.")).toBeTruthy();
+    expect(calls(f, "PATCH", /checks\/7$/)).toHaveLength(0);
+
+    fireEvent.change(screen.getByLabelText("Alert after N failed checks"), { target: { value: "5" } });
+    fireEvent.change(screen.getByLabelText("To"), { target: { value: "06:00" } });
+    fireEvent.change(screen.getByLabelText("Cooldown (minutes)"), { target: { value: "10" } });
+    fireEvent.click(screen.getByLabelText("Only these"));
+    fireEvent.click(await screen.findByLabelText("Phone"));
+    fireEvent.click(screen.getByRole("button", { name: "Save check" }));
+    await waitFor(() => expect(calls(f, "PATCH", /checks\/7$/)).toHaveLength(1));
+    expect(JSON.parse(calls(f, "PATCH", /checks\/7$/)[0][1]!.body as string)).toMatchObject({
+      alert_enabled: true,
+      alert_threshold: 5,
+      alert_cooldown_s: 600,
+      alert_quiet_start: "22:00",
+      alert_quiet_end: "06:00",
+      alert_target_ids: [4],
+    });
+  });
+
+  it("shows the paused notice in the editor when the master switch is off", async () => {
+    mockFetch([
+      ["GET", /\/nodes\/3\/checks$/, 200, [check]],
+      ["GET", /\/alerts\/master$/, 200, { enabled: false, source: "setting" }],
+    ]);
+    render(<ChecksSection nodeId={3} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Edit" }));
+    expect(await screen.findByText(/Alert sending is paused for everything/)).toBeTruthy();
   });
 });

@@ -88,12 +88,97 @@
   content: "\2713\00a0";
 }
 
+/* Bulk bar */
+.svc-bulk {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--s-2) var(--s-4);
+}
+
+.svc-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+}
+
+.svc-group__panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+  padding: var(--s-3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--g-alt);
+}
+
+.svc-group__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-2);
+}
+
+.svc-bar-sel {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-2);
+  font-size: var(--t-small);
+}
+
+.svc-bulk .svc-toggle:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.svc-live {
+  margin: 0;
+  font-size: var(--t-small);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (pointer: coarse) {
+  .svc-toggle,
+  .svc-field input,
+  .svc-field select {
+    min-height: 36px;
+  }
+}
+
 /* Table */
+.svc-scroll {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.svc-check {
+  text-align: center;
+}
+
+.svc-check input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+}
+
+
+.svc-alert__err {
+  display: block;
+  color: var(--down);
+  font-size: var(--t-label);
+  white-space: normal;
+}
+
+.svc-row[aria-selected="true"] td {
+  background: var(--g-alt);
+}
 .svc-table {
   width: 100%;
   border-collapse: separate;
   border-spacing: 0;
   table-layout: fixed;
+  min-width: 1060px;
   font-size: var(--t-small);
 }
 
@@ -113,12 +198,14 @@
   text-overflow: ellipsis;
 }
 
-.svc-table th:nth-child(1) { width: 112px; }
-.svc-table th:nth-child(3) { width: 96px; }
-.svc-table th:nth-child(5) { width: 112px; }
-.svc-table th:nth-child(6) { width: 208px; }
-.svc-table th:nth-child(7) { width: 152px; }
-.svc-table th:nth-child(8) { width: 48px; }
+.svc-table th:nth-child(1) { width: 40px; }
+.svc-table th:nth-child(2) { width: 112px; }
+.svc-table th:nth-child(4) { width: 96px; }
+.svc-table th:nth-child(6) { width: 112px; }
+.svc-table th:nth-child(7) { width: 208px; }
+.svc-table th:nth-child(8) { width: 152px; }
+.svc-table th:nth-child(9) { width: 112px; }
+.svc-table th:nth-child(10) { width: 48px; }
 
 .svc-table td {
   height: 56px;
@@ -296,6 +383,7 @@
   .svc-table,
   .svc-table tbody {
     display: block;
+    min-width: 0;
   }
   .svc-table thead {
     position: absolute;
@@ -306,13 +394,14 @@
   }
   .svc-row {
     display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-columns: auto auto minmax(0, 1fr) auto;
     grid-template-areas:
-      "status device actions"
-      "service target target"
-      "last last last"
-      "uptime uptime uptime"
-      "history history history";
+      "select status device actions"
+      "service service target target"
+      "last last last last"
+      "uptime uptime uptime uptime"
+      "history history history history"
+      "alert alert alert alert";
     gap: var(--s-2) var(--s-3);
     padding: var(--s-3);
     margin-bottom: var(--s-2);
@@ -330,6 +419,8 @@
     border: 0;
     min-width: 0;
   }
+  .svc-check { grid-area: select; align-self: center; }
+  .svc-alert { grid-area: alert; display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); }
   .svc-status { grid-area: status; align-self: center; }
   .svc-device { grid-area: device; }
   .svc-service { grid-area: service; display: flex; gap: var(--s-1); align-items: baseline; }
