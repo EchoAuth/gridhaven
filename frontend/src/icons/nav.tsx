@@ -206,3 +206,10 @@ export const HealthIcon = (p: SVGProps<SVGSVGElement>) => (
     <path d="M2.5 10.5h3.5l2-5 3 9 2-4h4.5" />
   </Icon>
 );
+
+export const AlertsIcon = (p: SVGProps<SVGSVGElement>) => (
+  <Icon {...p}>
+    <path d="M5 8a5 5 0 0 1 10 0c0 4 1.5 5 1.5 5h-13S5 12 5 8z" />
+    <path d="M8.5 16.5h3" />
+  </Icon>
+);

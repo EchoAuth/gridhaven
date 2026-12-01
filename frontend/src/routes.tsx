@@ -17,6 +17,7 @@ const Models = lazy(() => import("./pages/Models"));
 const ModelEditor = lazy(() => import("./pages/ModelEditor"));
 const Import = lazy(() => import("./pages/Import"));
 const Health = lazy(() => import("./pages/Health"));
+const Alerts = lazy(() => import("./pages/Alerts"));
 const Services = lazy(() => import("./pages/Services"));
 const Settings = lazy(() => import("./pages/Settings"));
 const ShareView = lazy(() => import("./pages/ShareView"));
@@ -52,6 +53,7 @@ const appChildren: RouteObject[] = [
   { path: "canvas/:id", element: <CanvasView /> },
   { path: "services", element: <Services /> },
   { path: "health", element: <Health /> },
+  { path: "alerts", element: <Alerts /> },
   { path: "discovery", element: <Discovery /> },
   { path: "import", element: <Import /> },
   { path: "docs", element: <Docs /> },

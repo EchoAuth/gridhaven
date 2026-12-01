@@ -21,6 +21,7 @@ import {
   MenuIcon,
   ServicesIcon,
   HealthIcon,
+  AlertsIcon,
   SettingsIcon,
 } from "../icons/nav";
 import {
@@ -42,6 +43,7 @@ const NAV = [
   { to: "/canvas", label: "Canvas", Icon: CanvasIcon },
   { to: "/services", label: "Services", Icon: ServicesIcon },
   { to: "/health", label: "Health", Icon: HealthIcon },
+  { to: "/alerts", label: "Alerts", Icon: AlertsIcon },
   { to: "/discovery", label: "Discovery", Icon: DiscoveryIcon },
   { to: "/import", label: "Import", Icon: ImportIcon },
   { to: "/docs", label: "Docs", Icon: DocsIcon },
@@ -209,6 +211,18 @@ function Shell() {
               label: "Health: problems only",
               group: "Navigate" as const,
               run: () => navigate("/health?problems=1"),
+            },
+            {
+              id: "alerts:go",
+              label: "Go to Alerts",
+              group: "Navigate" as const,
+              run: () => navigate("/alerts"),
+            },
+            {
+              id: "alerts:new-target",
+              label: "Alerts: add target",
+              group: "Navigate" as const,
+              run: () => navigate("/alerts?new-target=1"),
             },
             {
               id: "discovery:go",
