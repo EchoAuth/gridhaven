@@ -140,16 +140,50 @@
   gap: var(--s-1);
 }
 .ports__src {
+  display: inline-block;
   padding: 0 var(--s-2);
   border: 1px solid var(--line);
   border-radius: var(--r-sm);
   color: var(--muted);
   font-family: var(--font-mono);
   font-size: 12px;
+  line-height: 18px;
+  white-space: nowrap;
 }
+/* Each source differs by border style as well as text, so colour is never the only cue. */
 .ports__src--manual {
   border-color: var(--action);
   color: var(--ink);
+}
+.ports__src--cable {
+  border-color: var(--ink);
+  border-width: 2px;
+  line-height: 16px;
+  color: var(--ink);
+}
+.ports__src--lldp {
+  border-color: var(--muted);
+}
+.ports__src--cdp {
+  border-color: var(--muted);
+  border-style: dashed;
+}
+.ports__src--snmp {
+  border-color: var(--muted);
+  border-style: double;
+  border-width: 3px;
+  line-height: 14px;
+}
+.ports__src--mac {
+  border-color: var(--muted);
+  border-style: dotted;
+  border-width: 2px;
+  line-height: 16px;
+}
+.ports__src--arp {
+  border-color: var(--line);
+  border-style: dashed;
+  border-radius: 999px;
 }
 
 .ports__edit {
@@ -232,4 +266,159 @@
 .ports__trace-row td {
   padding: 0 var(--s-3);
   background: var(--g-sunk);
+}
+
+/* SNMP drawer section */
+.snmp {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+}
+.snmp .drawer__h {
+  margin: 0;
+}
+.snmp__flag {
+  padding: 0 var(--s-2);
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  font-size: 12px;
+  font-weight: 500;
+}
+.snmp__flag--off {
+  border-style: dashed;
+}
+.snmp__empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--s-2);
+}
+.snmp__summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: var(--s-2) var(--s-3);
+  margin: 0;
+  font-size: var(--t-label);
+}
+.snmp__summary dt {
+  color: var(--muted);
+}
+.snmp__summary dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+.snmp__mono {
+  font-family: var(--font-mono);
+}
+.snmp__actions,
+.snmp__confirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-2);
+  margin: 0;
+  font-size: var(--t-small);
+}
+.snmp__actions .btn,
+.snmp__confirm .btn {
+  min-height: 32px;
+}
+.snmp__remove {
+  color: var(--danger);
+}
+.snmp__remove:focus-visible {
+  outline: 2px solid var(--danger);
+}
+.snmp__actions .snmp__remove {
+  margin-left: auto;
+}
+.snmp__spin {
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--line);
+  border-top-color: var(--ink);
+  border-radius: 50%;
+  animation: snmp-spin 0.8s linear infinite;
+}
+@keyframes snmp-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.snmp__error,
+.snmp__result {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--s-2);
+  margin: 0;
+  font-size: var(--t-label);
+  overflow-wrap: anywhere;
+}
+.snmp__error {
+  color: var(--danger);
+}
+.snmp__result--bad {
+  color: var(--danger);
+}
+.snmp__tag {
+  padding: 0 var(--s-1);
+  border: 1px solid currentColor;
+  border-radius: var(--r-sm);
+  font-size: 12px;
+  font-weight: 600;
+}
+.snmp__line {
+  margin: 0;
+}
+.snmp__link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--action);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.snmp__link:focus-visible {
+  outline: 2px solid var(--selection);
+  outline-offset: 2px;
+}
+.snmp__form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+  padding: var(--s-3);
+  background: var(--g-alt);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+}
+.snmp__fields {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.snmp__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s-3);
+}
+.snmp__wide {
+  grid-column: 1 / -1;
+}
+@media (max-width: 480px) {
+  .snmp__grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .snmp__spin {
+    animation: none;
+  }
 }

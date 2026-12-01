@@ -38,13 +38,20 @@ describe("PortTable", () => {
   it("renders a chip per observation and the peer with its port", () => {
     setup();
     const row = screen.getAllByRole("row")[1];
-    expect(within(row).getByText("manual")).toBeTruthy();
-    expect(within(row).getByText("lldp")).toBeTruthy();
+    expect(within(row).getByText("Manual")).toBeTruthy();
+    expect(within(row).getByText("LLDP")).toBeTruthy();
     expect(within(row).getByText("nas-01")).toBeTruthy();
     expect(within(row).getByText("lan:2")).toBeTruthy();
     expect(within(row).getByText("10, 20+30")).toBeTruthy();
     expect(within(row).getByText("1G")).toBeTruthy();
-    expect(within(row).getByText("manual").getAttribute("title")).toBe("2m ago");
+    expect(within(row).getByText("Manual").getAttribute("title")).toBe("Manual, observed 2m ago");
+    expect(within(row).getByText("LLDP").className).toContain("ports__src--lldp");
+  });
+
+  it("renders the sources column as labelled chips", () => {
+    setup();
+    const cell = screen.getAllByRole("row")[1].querySelectorAll("td")[6];
+    expect(cell.innerHTML).toMatchSnapshot();
   });
 
   it("filters Down to rows whose state is down", () => {

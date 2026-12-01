@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { ApiError, api } from "../api/client";
 import { KIND_NAMES } from "../models/kinds";
-import type { DeviceKind, DeviceModelSummary, Node, NodeType, NodeUpdate } from "../api/types";
+import type { DeviceKind, DeviceModelSummary, Node, NodeCreate, NodeType, NodeUpdate } from "../api/types";
 import { nodeIcons } from "../icons/nodes";
 import Field from "./Field";
 import {
@@ -99,6 +99,17 @@ const fromNode = (n: Node): Draft => ({
   mgmt_url: metaText(n.meta, "mgmt_url"),
 });
 
+const fromPrefill = (p?: Partial<NodeCreate>): Draft => ({
+  ...EMPTY,
+  ...(p?.type ? { type: p.type } : {}),
+  label: p?.label ?? "",
+  hostname: p?.hostname ?? "",
+  ip: p?.ip ?? "",
+  mac: p?.mac ?? "",
+  notes: p?.notes ?? "",
+  model_slug: p?.model_slug ?? "",
+});
+
 const trimmed = (d: Draft): Draft => ({
   model_slug: d.model_slug,
   type: d.type,
@@ -117,6 +128,8 @@ interface NodeFormProps {
   canvasId: number;
   /** Absent for the create form. */
   node?: Node;
+  /** Starting values for a new device (create mode only). */
+  prefill?: Partial<NodeCreate>;
   /** Number of links that go with the device when it is deleted. */
   linkCount?: number;
   /** Where a new device lands, read at submit time. */
@@ -133,6 +146,7 @@ interface NodeFormProps {
 export default function NodeForm({
   canvasId,
   node,
+  prefill,
   linkCount = 0,
   getPosition,
   onCreated,
@@ -144,7 +158,7 @@ export default function NodeForm({
 }: NodeFormProps) {
   const editing = node !== undefined;
   const [baseline, setBaseline] = useState<Draft>(() =>
-    node ? fromNode(node) : EMPTY,
+    node ? fromNode(node) : fromPrefill(prefill),
   );
   const [draft, setDraft] = useState<Draft>(baseline);
   const [errors, setErrors] = useState<Errors<NodeField>>({});

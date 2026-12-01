@@ -55,6 +55,7 @@ import type {
   UnresolvedNeighbour,
   PortRow,
   PortUpdate,
+  ResolveResult,
   Node,
   NodeCreate,
   PageCreate,
@@ -299,6 +300,8 @@ export const api = {
   pollSnmp: (nodeId: number) => request<PollResult>("POST", `/nodes/${nodeId}/snmp/poll`),
   unresolvedNeighbours: (canvasId: number) =>
     request<UnresolvedNeighbour[]>("GET", `/canvases/${canvasId}/neighbours/unresolved`),
+  resolveNeighbours: (canvasId: number) =>
+    request<ResolveResult>("POST", `/canvases/${canvasId}/neighbours/resolve`),
   listCables: (canvasId: number) => request<Cable[]>("GET", `/canvases/${canvasId}/cables`),
   createCable: (canvasId: number, b: CableCreate) =>
     request<Cable>("POST", `/canvases/${canvasId}/cables`, b),

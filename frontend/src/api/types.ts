@@ -674,6 +674,11 @@ export interface UnresolvedNeighbour {
   observed_at: string;
 }
 
+export interface ResolveResult {
+  checked: number;
+  resolved: number;
+}
+
 export interface PortConnection {
   node_id: number;
   label: string;

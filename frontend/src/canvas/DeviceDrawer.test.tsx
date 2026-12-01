@@ -21,6 +21,7 @@ vi.mock("../api/client", async (importOriginal) => {
       createCable: vi.fn(),
       deleteCable: vi.fn(),
       traceCable: vi.fn(() => new Promise(() => {})),
+      getSnmp: vi.fn(() => new Promise(() => {})),
     }, };
 });
 vi.mock("../checks/ChecksSection", () => ({ default: () => <section aria-label="Checks stub" /> }));
@@ -294,6 +295,14 @@ describe("DeviceDrawer", () => {
     renderDrawer();
     expect(screen.queryByText("Ports")).toBeNull();
     expect(api.listPorts).not.toHaveBeenCalled();
+  });
+
+  it("shows the SNMP section for editors and hides it read-only", () => {
+    renderDrawer();
+    expect(screen.getByRole("heading", { name: /^SNMP/ })).toBeTruthy();
+    cleanup();
+    renderDrawer({ readOnly: true });
+    expect(screen.queryByRole("heading", { name: /^SNMP/ })).toBeNull();
   });
 
   describe("cabling", () => {

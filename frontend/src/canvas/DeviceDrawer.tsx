@@ -14,6 +14,7 @@ import FrontPanel, { type PortState as PanelPortState } from "../models/FrontPan
 import { useModel } from "../models/useModel";
 import PortEditForm from "../ports/PortEditForm";
 import PortTable from "../ports/PortTable";
+import SnmpSection from "../ports/SnmpSection";
 import { usePorts } from "../ports/usePorts";
 import { KIND_LABELS } from "./LinkForm";
 import { formatSpeed } from "./LinkEdge";
@@ -45,6 +46,8 @@ interface DeviceDrawerProps {
   onLinkCreated: (link: Link) => void;
   /** Fired after a cable is created or deleted so the canvas can refresh its links. */
   onCablesChanged: () => void;
+  /** Fired after an SNMP poll, so the canvas can refetch the unresolved list and links. */
+  onPolled?: () => void;
 }
 
 const seenBy = (n: Node): string => {
@@ -82,6 +85,7 @@ export default function DeviceDrawer({
   onSelectPeer,
   onLinkCreated,
   onCablesChanged,
+  onPolled,
 }: DeviceDrawerProps) {
   const now = useNow();
   const Glyph = nodeIcons[node.type] ?? nodeIcons.server;
@@ -235,6 +239,20 @@ export default function DeviceDrawer({
             />
           )}
         </section>
+      )}
+
+      {!readOnly && (
+        <SnmpSection
+          key={`snmp-${node.id}`}
+          nodeId={node.id}
+          nodeIp={node.ip}
+          readOnly={readOnly}
+          onPolled={() => {
+            ports.reload();
+            onPolled?.();
+          }}
+          onPickModel={onEdit}
+        />
       )}
 
       <div className="drawer__actions">

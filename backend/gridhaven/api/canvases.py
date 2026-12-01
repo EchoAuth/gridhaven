@@ -1,5 +1,6 @@
 import re
 from datetime import UTC, datetime
+from types import SimpleNamespace
 from typing import Annotated
 
 from fastapi import APIRouter, HTTPException, Query, Response
@@ -7,7 +8,7 @@ from sqlalchemy import func, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from gridhaven.api.deps import SessionDep, get_or_404, unprocessable
+from gridhaven.api.deps import SessionDep, UserDep, get_or_404, unprocessable
 from gridhaven.config import get_settings
 from gridhaven.models import (
     Canvas,
@@ -20,6 +21,7 @@ from gridhaven.models import (
     PortSource,
     ScanJob,
 )
+from gridhaven.neighbours import resolve
 from gridhaven.schemas import (
     CanvasCreate,
     CanvasDetail,
@@ -29,6 +31,7 @@ from gridhaven.schemas import (
     Layout,
     LayoutFile,
     NodeEventRead,
+    ResolveResult,
     UnresolvedNeighbour,
 )
 
@@ -210,11 +213,9 @@ def list_changes(
     )
 
 
-@router.get("/{canvas_id}/neighbours/unresolved", response_model=list[UnresolvedNeighbour])
-def unresolved_neighbours(canvas_id: int, session: SessionDep) -> list[UnresolvedNeighbour]:
-    get_or_404(session, Canvas, canvas_id)
+def _unresolved_rows(session: Session, canvas_id: int) -> list[tuple[NodePort, Node]]:
     rows = session.execute(
-        select(NodePort, Node.label)
+        select(NodePort, Node)
         .join(Node, Node.id == NodePort.node_id)
         .where(
             Node.canvas_id == canvas_id,
@@ -223,6 +224,17 @@ def unresolved_neighbours(canvas_id: int, session: SessionDep) -> list[Unresolve
         )
         .order_by(NodePort.observed_at.desc(), NodePort.id.desc())
     ).all()
+    return [
+        (r, n)
+        for r, n in rows
+        if r.remote_chassis_id or r.remote_name or r.remote_ip or r.remote_macs
+    ]
+
+
+@router.get("/{canvas_id}/neighbours/unresolved", response_model=list[UnresolvedNeighbour])
+def unresolved_neighbours(canvas_id: int, session: SessionDep) -> list[UnresolvedNeighbour]:
+    get_or_404(session, Canvas, canvas_id)
+    rows = [(r, n.label) for r, n in _unresolved_rows(session, canvas_id)]
     return [
         UnresolvedNeighbour(
             node_id=r.node_id,
@@ -237,8 +249,29 @@ def unresolved_neighbours(canvas_id: int, session: SessionDep) -> list[Unresolve
             observed_at=r.observed_at,
         )
         for r, label in rows
-        if r.remote_chassis_id or r.remote_name or r.remote_ip or r.remote_macs
     ]
+
+
+@router.post("/{canvas_id}/neighbours/resolve", response_model=ResolveResult)
+def resolve_neighbours(canvas_id: int, session: SessionDep, _user: UserDep) -> ResolveResult:
+    get_or_404(session, Canvas, canvas_id)
+    rows = _unresolved_rows(session, canvas_id)
+    resolved = 0
+    for row, node in rows:
+        item = SimpleNamespace(
+            chassis_id=row.remote_chassis_id,
+            port_id=row.remote_port_id,
+            name=row.remote_name,
+            ip=row.remote_ip,
+            macs=list(row.remote_macs or []),
+        )
+        peer_id, peer_key = resolve(session, node, item)
+        if peer_id is not None:
+            row.connected_node_id = peer_id
+            row.connected_port_key = peer_key
+            resolved += 1
+    session.commit()
+    return ResolveResult(checked=len(rows), resolved=resolved)
 
 
 @router.get("/{canvas_id}/summary", response_model=CanvasSummary)

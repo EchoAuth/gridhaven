@@ -2,6 +2,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { RouterProvider, createMemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { routes } from "../routes";
+import SnmpSection from "../ports/SnmpSection";
 import { mockApi, status, type Handler } from "./mockApi";
 import { expectNoA11yViolations } from "./a11y";
 
@@ -103,6 +104,34 @@ describe("accessibility", () => {
     await screen.findByRole("heading", { level: 1 });
     fireEvent.click(await screen.findByRole("button", { name: /^Add/ }));
     await screen.findByRole("complementary", { name: "Inspector" });
+    await expectNoA11yViolations(container);
+  });
+  it("/canvas/:id with the unresolved neighbours panel", async () => {
+    localStorage.setItem("gridhaven.unresolved.open", "1");
+    const row = {
+      node_id: 5,
+      node_label: "nas-01",
+      port_key: "lan:1",
+      source: "lldp",
+      chassis_id: "aa:bb:cc:00:11:22",
+      port_id: "eth0",
+      name: "printer",
+      ip: "10.0.0.9",
+      macs: ["aa:bb:cc:00:11:33"],
+      observed_at: new Date().toISOString(),
+    };
+    const { container } = mount("/canvas/1", {}, (url) =>
+      url === "/api/canvases/1/neighbours/unresolved" ? { body: [row] } : undefined,
+    );
+    await screen.findByRole("heading", { level: 1 });
+    await screen.findByText("printer");
+    await expectNoA11yViolations(container);
+  });
+  it("the SNMP drawer section, setup form open", async () => {
+    mockApi((url) => (url === "/api/nodes/5/snmp" ? { status: 404, body: { detail: "none" } } : undefined));
+    const { container } = render(<SnmpSection nodeId={5} nodeIp="10.0.0.5" readOnly={false} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Set up SNMP" }));
+    fireEvent.click(screen.getByLabelText("v3"));
     await expectNoA11yViolations(container);
   });
   it("/discovery", async () => {

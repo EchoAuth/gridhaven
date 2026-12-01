@@ -92,6 +92,7 @@ Errors are JSON with a `detail` field: `{"detail": "..."}`.
 - `GET /api/checks/{check_id}/results` - list recent results.
 - `GET /api/canvases/{canvas_id}/status` - current check state for every node on a canvas.
 - `GET /api/canvases/{canvas_id}/neighbours/unresolved` - non-manual port observations on the canvas with no resolved neighbour but some remote identity (`chassis_id`, `name`, `ip` or `macs`), newest first: `{node_id, node_label, port_key, source, chassis_id, port_id, name, ip, macs, observed_at}`.
+- `POST /api/canvases/{canvas_id}/neighbours/resolve` - re-runs neighbour resolution over those unresolved rows (call it after adding a device) and returns `{checked, resolved}`. Needs a real user; a share key gets 401/403.
 - `GET /api/canvases/{canvas_id}/summary` - node counts by state, link count and the last finished scan.
 - `GET /api/canvases/{canvas_id}/changes` - newest device events (created, down, up, IP changed, deleted); `limit` 1-100, default 20.
 

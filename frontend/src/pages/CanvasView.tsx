@@ -32,7 +32,7 @@ import { downloadJson, exportCanvasImage, parseLayoutFile, slug } from "../canva
 import CanvasSearch, { type CanvasSearchHandle } from "../canvas/CanvasSearch";
 import { TopbarActions } from "../app/TopbarActions";
 import { ApiError, api } from "../api/client";
-import type { CanvasDetail, CanvasPattern, Layout, Link as ApiLink, Node as ApiNode } from "../api/types";
+import type { CanvasDetail, CanvasPattern, Layout, Link as ApiLink, Node as ApiNode, NodeCreate } from "../api/types";
 import type { Theme } from "../themes";
 import { getTheme, resolveTheme } from "../theme";
 import { getCanvasPattern } from "../canvas/canvasPattern";
@@ -47,6 +47,7 @@ import NodeForm from "../canvas/NodeForm";
 import DeviceDrawer from "../canvas/DeviceDrawer";
 import MapHeader from "../canvas/MapHeader";
 import RecentChanges from "../canvas/RecentChanges";
+import UnresolvedNeighbours from "../canvas/UnresolvedNeighbours";
 import { useCanvasActivity } from "../canvas/useCanvasActivity";
 import { backgroundProps, useResolvedPattern } from "../canvas/canvasPattern";
 import { autoLayout } from "../canvas/autoLayout";
@@ -95,7 +96,7 @@ const MULTI_KEYS = ["Shift", "Meta", "Control"];
 
 type PanelState =
   | { mode: "closed" }
-  | { mode: "create-node" }
+  | { mode: "create-node"; prefill?: Partial<NodeCreate> }
   | { mode: "node"; id: number }
 | { mode: "edit-node"; id: number }
   | { mode: "link"; id: number };
@@ -234,6 +235,8 @@ function Editor({
     const p = panelRef.current;
     if (p.mode === "node" && p.id === ev.node_id) setChecksTick((n) => n + 1);
   }, []);
+  const [neighboursTick, setNeighboursTick] = useState(0);
+  const [createdTick, setCreatedTick] = useState(0);
   const activity = useCanvasActivity(detail.id);
   const { refresh: refreshActivity } = activity;
   const { statuses, lastSeen, connection, refreshStatus } = useLiveStatus(
@@ -692,6 +695,7 @@ function Editor({
       setNodes((ns) => [...ns, nodeToFlow(n, [])]);
       forceClose();
       refreshActivity();
+      setCreatedTick((n) => n + 1);
     },
     [setNodes, forceClose, refreshActivity],
   );
@@ -1302,7 +1306,19 @@ function Editor({
         <MiniMap pannable zoomable nodeClassName={miniMapClass} nodeColor={miniMapColor} position="bottom-right" style={{ width: 160, height: 112 }} />
       </ReactFlow>
 
-      <RecentChanges state={activity.changes} onRetry={activity.retryChanges} onPick={goToDevice} />
+      <div className="canvas-dock">
+        {!readOnly && (
+          <UnresolvedNeighbours
+            canvasId={detail.id}
+            onPick={goToDevice}
+            onAdd={(prefill) => requestPanel({ mode: "create-node", prefill })}
+            refreshToken={neighboursTick}
+            createdToken={createdTick}
+            onResolved={onCablesChanged}
+          />
+        )}
+        <RecentChanges state={activity.changes} onRetry={activity.retryChanges} onPick={goToDevice} />
+      </div>
 
       {alignError && (
         <div className="canvas-notice">
@@ -1350,7 +1366,8 @@ function Editor({
       {!readOnly && panel.mode === "create-node" && (
         <EditorPanel title="New device" onClose={closePanel}>
           <NodeForm
-            key="new"
+            key={panel.prefill ? `new-${JSON.stringify(panel.prefill)}` : "new"}
+            prefill={panel.prefill}
             canvasId={detail.id}
             getPosition={getNewPosition}
             onCreated={onNodeCreated}
@@ -1378,6 +1395,10 @@ function Editor({
               onSelectPeer={goToDevice}
               onLinkCreated={onLinkCreated}
               onCablesChanged={onCablesChanged}
+              onPolled={() => {
+                setNeighboursTick((n) => n + 1);
+                onCablesChanged();
+              }}
             />
           ) : (
             <Gone what="device" onClose={closePanel} />

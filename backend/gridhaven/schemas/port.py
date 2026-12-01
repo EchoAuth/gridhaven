@@ -145,3 +145,8 @@ class UnresolvedNeighbour(BaseModel):
     @classmethod
     def _utc(cls, value: datetime) -> datetime:
         return value.replace(tzinfo=UTC) if value.tzinfo is None else value
+
+
+class ResolveResult(BaseModel):
+    checked: int
+    resolved: int

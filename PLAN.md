@@ -69,7 +69,7 @@ Each milestone is one coding session and leaves `main` green (lint + tests + bui
 - [x] 31d3b. Bonds UI (split from 31d3): Map edge shows one link with member-count badge, drawer lists bonds with members, create bond from selected cables in the cable list, rename/delete, empty/loading/error states
 - [x] 31d4. Observation ingest (split from 31d): `POST /api/nodes/{id}/ports/observations` bulk upsert for lldp/cdp/mac/arp, neighbour resolution by MAC/IP/hostname/chassis to nodes, stale observation expiry, pytest
 - [x] 31d5. SNMP polling backend (split from 31d): optional read-only v2c/v3 per device, credentials encrypted at rest (key from app secret, never echoed), IF-MIB/LLDP-MIB/BRIDGE-MIB/POWER-ETHERNET-MIB to observations, scheduler, mocked pytest
-- [ ] 31d6. Sources UI (split from 31d): SNMP settings per device in the drawer (test, poll now, last poll), source chips for lldp/cdp/mac/arp/snmp/cable, unresolved neighbours list with "add as device"
+- [~] 31d6. Sources UI (split from 31d): SNMP settings per device in the drawer (test, poll now, last poll), source chips for lldp/cdp/mac/arp/snmp/cable, unresolved neighbours list with "add as device"
 - [ ] 32a. Services page: all checks table, uptime windows, history strip, filters
 - [ ] 32b. Health page: certificates, pools, PSUs, sensors, disks, container health, problems-only toggle
 - [ ] 32c. Alerts backend, PER SERVICE opt-in (per-check alert switch, default off, per-check threshold/cooldown/quiet hours/targets, no global alerting; see BRIEF 'Alerts are per service'): alert engine with root-cause folding, cooldown, quiet hours, rules, targets (webhook, Discord, Slack, Telegram, ntfy, Gotify, SMTP, log), retry queue, pytest

@@ -1,8 +1,8 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import type { PortRow } from "../api/types";
-import { formatAgo } from "../canvas/relativeTime";
 import TracePath from "../cables/TracePath";
 import { speedText } from "../models/FrontPanel";
+import SourceChip from "./SourceChip";
 import "./ports.css";
 
 type Filter = "all" | "up" | "down" | "unidentified";
@@ -158,13 +158,7 @@ export default function PortTable({ rows, selectedKey, onSelect, onEdit, readOnl
                     ) : (
                       <span className="ports__sources">
                         {r.sources.map((s) => (
-                          <span
-                            key={s.source}
-                            className={`ports__src ports__src--${s.source}`}
-                            title={formatAgo(s.observed_at)}
-                          >
-                            {s.source}
-                          </span>
+                          <SourceChip key={s.source} source={s.source} observedAt={s.observed_at} />
                         ))}
                       </span>
                     )}

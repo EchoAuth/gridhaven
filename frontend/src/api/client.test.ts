@@ -261,6 +261,13 @@ describe("system, tokens and share", () => {
     });
   });
 
+  it("calls the neighbour resolve endpoint", async () => {
+    expect(await call(200, () => api.resolveNeighbours(2))).toMatchObject({
+      url: "/api/canvases/2/neighbours/resolve",
+      method: "POST",
+    });
+  });
+
   it("calls the snmp endpoints", async () => {
     const put = await call(200, () => api.putSnmp(4, { version: "2c", community: "x" }));
     expect(put).toMatchObject({ url: "/api/nodes/4/snmp", method: "PUT" });

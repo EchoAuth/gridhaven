@@ -45,6 +45,7 @@ from gridhaven.schemas.port import (
     PortConnection,
     PortRow,
     PortUpdate,
+    ResolveResult,
     UnresolvedNeighbour,
 )
 
@@ -64,6 +65,7 @@ __all__ = [
     "ObservationBatch",
     "ObservationIn",
     "UnresolvedNeighbour",
+    "ResolveResult",
     "Observation",
     "PortConnection",
     "PortRow",

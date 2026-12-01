@@ -135,3 +135,27 @@ def test_purge_expires_observations_only(client: TestClient) -> None:
         purge_old(s, now, 14, 24)
     assert count(PortSource.lldp) == 1
     assert count(PortSource.manual) == 1
+
+
+def test_resolve_after_node_created(client: TestClient) -> None:
+    cid, sw, _ = setup(client)
+    mac = "aa:bb:cc:00:11:22"
+    post(client, sw["id"], [{"port": "lan:1", "name": "new-box", "macs": [mac]}])
+    assert len(client.get(f"/api/canvases/{cid}/neighbours/unresolved").json()) == 1
+    res = client.post(f"/api/canvases/{cid}/neighbours/resolve")
+    assert res.status_code == 200 and res.json() == {"checked": 1, "resolved": 0}
+    made = node(client, cid, "other-name", mac=mac)
+    res = client.post(f"/api/canvases/{cid}/neighbours/resolve")
+    assert res.json() == {"checked": 1, "resolved": 1}
+    assert client.get(f"/api/canvases/{cid}/neighbours/unresolved").json() == []
+    row = client.get(f"/api/nodes/{sw['id']}/ports").json()["ports"][0]
+    assert row["connected"]["node_id"] == made["id"]
+
+
+def test_resolve_errors_and_share(client: TestClient) -> None:
+    cid, _, _ = setup(client)
+    assert client.post("/api/canvases/9999/neighbours/resolve").status_code == 404
+    key = client.post("/api/share").json()["key"]
+    client.cookies.clear()
+    res = client.post(f"/api/canvases/{cid}/neighbours/resolve", headers={"X-Share-Key": key})
+    assert res.status_code in (401, 403)
