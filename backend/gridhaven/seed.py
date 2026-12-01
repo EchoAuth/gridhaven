@@ -115,9 +115,36 @@ def seed_demo(session: Session) -> bool:
         session.add(n)
         return n
 
-    gw = node(NodeType.router, "edge-gw", core, 0, 0, ip="192.168.1.1", mac="52:54:00:00:01:01")
-    sw = node(NodeType.switch, "core-sw", core, 0, 0, ip="192.168.1.2", mac="52:54:00:00:01:02")
-    ap = node(NodeType.ap, "ap-hall", core, 0, 0, ip="192.168.1.3", mac="52:54:00:00:01:03")
+    gw = node(
+        NodeType.router,
+        "edge-gw",
+        core,
+        0,
+        0,
+        ip="192.168.1.1",
+        mac="52:54:00:00:01:01",
+        model_slug="ubiquiti-udm-pro",
+    )
+    sw = node(
+        NodeType.switch,
+        "core-sw",
+        core,
+        0,
+        0,
+        ip="192.168.1.2",
+        mac="52:54:00:00:01:02",
+        model_slug="mikrotik-crs326-24g-2s",
+    )
+    ap = node(
+        NodeType.ap,
+        "ap-hall",
+        core,
+        0,
+        0,
+        ip="192.168.1.3",
+        mac="52:54:00:00:01:03",
+        model_slug="ubiquiti-u6-lite",
+    )
     pve = node(
         NodeType.server,
         "pve-01",
@@ -140,6 +167,7 @@ def seed_demo(session: Session) -> bool:
         0,
         0,
         ip="192.168.20.20",
+        model_slug="synology-ds920",
         meta_json={"services": [{"name": "SSH", "port": 22}, {"name": "SMB", "port": 445}]},
     )
     plug = node(NodeType.iot, "plug-office", iot, 0, 0, ip="192.168.30.31")

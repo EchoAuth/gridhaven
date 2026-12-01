@@ -4,6 +4,8 @@ import type { CheckState, Link, LinkKind, Node } from "../api/types";
 import ChecksSection from "../checks/ChecksSection";
 import NodeDocsButton from "../docs/NodeDocsButton";
 import { nodeIcons } from "../icons/nodes";
+import FrontPanel from "../models/FrontPanel";
+import { useModel } from "../models/useModel";
 import { KIND_LABELS, LINK_KINDS } from "./LinkForm";
 import { formatSpeed } from "./LinkEdge";
 import { mgmtUrl } from "./mgmtUrl";
@@ -72,7 +74,9 @@ export default function DeviceDrawer({
   const now = useNow();
   const Glyph = nodeIcons[node.type] ?? nodeIcons.server;
   const state = statuses.get(node.id);
-  const model = metaText(node, "model");
+  const catalog = useModel(node.model_slug);
+  const catalogModel = catalog.state?.status === "ready" ? catalog.state.model : null;
+  const model = catalogModel ? `${catalogModel.vendor} ${catalogModel.name}` : metaText(node, "model");
   const manage = mgmtUrl(node);
   const seen = lastSeen.get(node.id) ?? null;
   const byId = useMemo(() => new Map(nodes.map((n) => [n.id, n])), [nodes]);
@@ -114,6 +118,27 @@ export default function DeviceDrawer({
           </p>
         </div>
       </header>
+
+      {node.model_slug && (
+        <section className="drawer__section" aria-labelledby={`panel-${node.id}`}>
+          <h4 className="drawer__h" id={`panel-${node.id}`}>
+            Front panel
+            {catalogModel && <span className="drawer__panel-model">{model}</span>}
+          </h4>
+          {catalog.state?.status === "ready" && <FrontPanel model={catalog.state.model} compact />}
+          {catalog.state?.status === "loading" && (
+            <div className="drawer__panel-skeleton" role="status" aria-label="Loading front panel" />
+          )}
+          {catalog.state?.status === "error" && (
+            <p className="drawer__panel-error" role="alert">
+              <span>Model unavailable</span>
+              <button type="button" className="btn btn--secondary" onClick={catalog.retry}>
+                Retry
+              </button>
+            </p>
+          )}
+        </section>
+      )}
 
       <div className="drawer__actions">
         {!readOnly && (

@@ -3,10 +3,12 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { ApiError, api } from "../api/client";
 import type { CheckState, Link, Node } from "../api/types";
 import DeviceDrawer from "./DeviceDrawer";
+import { clearModelCache } from "../models/useModel";
+import { poe24 } from "../models/panelLayout.fixtures";
 
 vi.mock("../api/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../api/client")>();
-  return { ...actual, api: { links: { create: vi.fn() } } };
+  return { ...actual, api: { links: { create: vi.fn() }, models: { get: vi.fn() } } };
 });
 vi.mock("../checks/ChecksSection", () => ({ default: () => <section aria-label="Checks stub" /> }));
 vi.mock("../docs/NodeDocsButton", () => ({
@@ -68,6 +70,7 @@ function renderDrawer(over: Partial<Parameters<typeof DeviceDrawer>[0]> = {}) {
 }
 
 afterEach(() => {
+  clearModelCache();
   cleanup();
   vi.clearAllMocks();
   vi.useRealTimers();
@@ -183,5 +186,30 @@ describe("DeviceDrawer", () => {
     fireEvent.change(screen.getByLabelText("Connect to"), { target: { value: "2" } });
     fireEvent.click(screen.getByRole("button", { name: "Create" }));
     expect((await screen.findByRole("alert")).textContent).toBe("Already connected");
+  });
+
+  it("shows a Front panel section for a catalog model and prefers its name in the header", async () => {
+    vi.mocked(api.models.get).mockResolvedValue({ ...poe24, vendor: "Mikrotik", name: "CRS326" });
+    renderDrawer({ node: { ...pve, model_slug: "sw-24" } });
+    expect(screen.getByRole("status", { name: "Loading front panel" })).toBeTruthy();
+    const section = await screen.findByRole("region", { name: /Front panel/ });
+    expect(section.querySelector("svg.front-panel__svg")).not.toBeNull();
+    expect(screen.getAllByText("Mikrotik CRS326").length).toBeGreaterThan(0);
+    expect(screen.queryByText("MS-01")).toBeNull();
+  });
+
+  it("shows Model unavailable with a working Retry", async () => {
+    vi.mocked(api.models.get).mockRejectedValueOnce(new Error("boom")).mockResolvedValue(poe24);
+    renderDrawer({ node: { ...pve, model_slug: "sw-24" } });
+    expect(await screen.findByText("Model unavailable")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    await waitFor(() => expect(document.querySelector("svg.front-panel__svg")).not.toBeNull());
+    expect(screen.queryByText("Model unavailable")).toBeNull();
+  });
+
+  it("has no Front panel section without a model slug", () => {
+    renderDrawer();
+    expect(screen.queryByText("Front panel")).toBeNull();
+    expect(api.models.get).not.toHaveBeenCalled();
   });
 });

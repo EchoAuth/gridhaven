@@ -16,6 +16,7 @@ import {
   CommandIcon,
   DiscoveryIcon,
   DocsIcon,
+  ModelsIcon,
   ImportIcon,
   MenuIcon,
   SettingsIcon,
@@ -40,6 +41,7 @@ const NAV = [
   { to: "/discovery", label: "Discovery", Icon: DiscoveryIcon },
   { to: "/import", label: "Import", Icon: ImportIcon },
   { to: "/docs", label: "Docs", Icon: DocsIcon },
+  { to: "/models", label: "Models", Icon: ModelsIcon },
   { to: "/settings", label: "Settings", Icon: SettingsIcon },
 ];
 
@@ -197,6 +199,12 @@ function Shell() {
               label: "Import from Proxmox",
               group: "Devices" as const,
               run: () => navigate("/discovery", { state: { focusProxmox: stamp() } }),
+            },
+            {
+              id: "models:go",
+              label: "Go to Models",
+              group: "Navigate" as const,
+              run: () => navigate("/models"),
             },
             {
               id: "import:go",

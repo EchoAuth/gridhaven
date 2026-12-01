@@ -309,7 +309,7 @@ describe("CanvasView editor panel", () => {
       .mockImplementation((url: string, init?: RequestInit) => {
         const custom = handler?.(url, init);
         if (custom) return Promise.resolve(custom);
-        if (url === "/api/canvases") return Promise.resolve(ok([]));
+        if (url === "/api/canvases" || String(url).startsWith("/api/models")) return Promise.resolve(ok([]));
         return Promise.resolve(ok(body));
       });
     vi.stubGlobal("fetch", fetchMock);

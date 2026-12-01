@@ -24,6 +24,13 @@ export const DocsIcon = (p: SVGProps<SVGSVGElement>) => (
   </Icon>
 );
 
+export const ModelsIcon = (p: SVGProps<SVGSVGElement>) => (
+  <Icon {...p}>
+    <rect x="2.5" y="6" width="15" height="8" rx="1.5" />
+    <path d="M5.5 9h1.5v2H5.5zM9.25 9h1.5v2h-1.5zM13 9h1.5v2H13z" />
+  </Icon>
+);
+
 export const SettingsIcon = (p: SVGProps<SVGSVGElement>) => (
   <Icon {...p}>
     <path d="M3 5.5h8M15 5.5h2M3 14.5h2M9 14.5h8" />

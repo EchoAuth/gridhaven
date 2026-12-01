@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { ApiError, api } from "../api/client";
-import type { Node, NodeType, NodeUpdate } from "../api/types";
+import { KIND_NAMES } from "../models/kinds";
+import type { DeviceKind, DeviceModelSummary, Node, NodeType, NodeUpdate } from "../api/types";
 import { nodeIcons } from "../icons/nodes";
 import Field from "./Field";
 import {
@@ -68,7 +69,10 @@ const mergeMeta = (base: Meta | undefined, d: NodeDraft): Meta => {
   return next;
 };
 
-const EMPTY: NodeDraft = {
+type Draft = NodeDraft & { model_slug: string };
+
+const EMPTY: Draft = {
+  model_slug: "",
   type: "server",
   label: "",
   hostname: "",
@@ -81,7 +85,8 @@ const EMPTY: NodeDraft = {
   mgmt_url: "",
 };
 
-const fromNode = (n: Node): NodeDraft => ({
+const fromNode = (n: Node): Draft => ({
+  model_slug: n.model_slug ?? "",
   type: n.type,
   label: n.label,
   hostname: n.hostname,
@@ -94,7 +99,8 @@ const fromNode = (n: Node): NodeDraft => ({
   mgmt_url: metaText(n.meta, "mgmt_url"),
 });
 
-const trimmed = (d: NodeDraft): NodeDraft => ({
+const trimmed = (d: Draft): Draft => ({
+  model_slug: d.model_slug,
   type: d.type,
   label: d.label.trim(),
   hostname: d.hostname.trim(),
@@ -137,10 +143,10 @@ export default function NodeForm({
   onDirtyChange,
 }: NodeFormProps) {
   const editing = node !== undefined;
-  const [baseline, setBaseline] = useState<NodeDraft>(() =>
+  const [baseline, setBaseline] = useState<Draft>(() =>
     node ? fromNode(node) : EMPTY,
   );
-  const [draft, setDraft] = useState<NodeDraft>(baseline);
+  const [draft, setDraft] = useState<Draft>(baseline);
   const [errors, setErrors] = useState<Errors<NodeField>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [busy, setBusy] = useState<"save" | "delete" | null>(null);
@@ -149,7 +155,7 @@ export default function NodeForm({
   const dirty = useMemo(() => {
     const a = trimmed(draft);
     const b = trimmed(baseline);
-    return KEYS.some((k) => a[k] !== b[k]) || META_KEYS.some((k) => a[k] !== b[k]);
+    return a.model_slug !== b.model_slug || KEYS.some((k) => a[k] !== b[k]) || META_KEYS.some((k) => a[k] !== b[k]);
   }, [draft, baseline]);
 
   useEffect(() => {
@@ -162,9 +168,9 @@ export default function NodeForm({
 
   useEffect(() => () => onDirtyChange?.(false), [onDirtyChange]);
 
-  const set = (k: NodeField) => (v: string) => {
+  const set = (k: NodeField | "model_slug") => (v: string) => {
     setDraft((d) => ({ ...d, [k]: v }));
-    setErrors((e) => (e[k] ? { ...e, [k]: undefined } : e));
+    if (k !== "model_slug") setErrors((e) => (e[k] ? { ...e, [k]: undefined } : e));
   };
 
   const fail = (err: unknown) => {
@@ -191,6 +197,7 @@ export default function NodeForm({
         const base = trimmed(baseline);
         const body: Record<string, unknown> = {};
         for (const k of KEYS) if (values[k] !== base[k]) body[k] = values[k];
+        if (values.model_slug !== base.model_slug) body.model_slug = values.model_slug || null;
         if (META_KEYS.some((k) => values[k] !== base[k])) body.meta = mergeMeta(node.meta, values);
         const saved = await api.nodes.update(node.id, body as NodeUpdate);
         setBaseline(fromNode(saved));
@@ -209,6 +216,7 @@ export default function NodeForm({
           x: Math.round(pos.x),
           y: Math.round(pos.y),
           ...(Object.keys(meta).length > 0 ? { meta } : {}),
+          ...(values.model_slug ? { model_slug: values.model_slug } : {}),
         });
         onCreated?.(created);
       }
@@ -310,7 +318,8 @@ export default function NodeForm({
             />
           )}
         </Field>
-        <Field id="node-model" label="Model" error={errors.model}>
+        <ModelPicker value={draft.model_slug} onChange={set("model_slug")} />
+        <Field id="node-model" label="Model (free text)" error={errors.model}>
           {(p) => (
             <input
               {...p}
@@ -427,5 +436,93 @@ export default function NodeForm({
         )}
       </div>
     </form>
+  );
+}
+
+function ModelPicker({ value, onChange }: { value: string; onChange: (slug: string) => void }) {
+  const [q, setQ] = useState("");
+  const [tries, setTries] = useState(0);
+  const [state, setState] = useState<
+    { status: "loading" } | { status: "error"; message: string } | { status: "ready"; models: DeviceModelSummary[] }
+  >({ status: "loading" });
+  const [known, setKnown] = useState<Record<string, DeviceModelSummary>>({});
+
+  useEffect(() => {
+    let live = true;
+    const t = window.setTimeout(
+      () => {
+        setState({ status: "loading" });
+        api.models
+          .list(q.trim() ? { q: q.trim() } : undefined)
+          .then((models) => {
+            if (!live) return;
+            setKnown((k) => ({ ...k, ...Object.fromEntries(models.map((m) => [m.slug, m])) }));
+            setState({ status: "ready", models });
+          })
+          .catch((e: unknown) => {
+            if (live) setState({ status: "error", message: e instanceof Error ? e.message : "Request failed" });
+          });
+      },
+      q ? 200 : 0,
+    );
+    return () => {
+      live = false;
+      window.clearTimeout(t);
+    };
+  }, [q, tries]);
+
+  const models = useMemo(() => (state.status === "ready" ? state.models : []), [state]);
+  const groups = useMemo(() => {
+    const by = new Map<DeviceKind, DeviceModelSummary[]>();
+    for (const m of models) by.set(m.kind, [...(by.get(m.kind) ?? []), m]);
+    return [...by.entries()].sort((a, b) => KIND_NAMES[a[0]].localeCompare(KIND_NAMES[b[0]]));
+  }, [models]);
+  const selected = value && !models.some((m) => m.slug === value) ? known[value] : undefined;
+
+  return (
+    <Field
+      id="node-device-model"
+      label="Device model"
+      hint={
+        state.status === "loading" ? (
+          "Loading models..."
+        ) : state.status === "error" ? (
+          <>
+            Could not load models.{" "}
+            <button type="button" className="btn btn--secondary" onClick={() => setTries((n) => n + 1)}>
+              Retry
+            </button>
+          </>
+        ) : undefined
+      }
+    >
+      {(p) => (
+        <>
+          <input
+            type="search"
+            className="input"
+            aria-label="Search device models"
+            placeholder="Search models"
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+          />
+          <select {...p} className="select" value={value} onChange={(e) => onChange(e.target.value)}>
+            <option value="">None</option>
+            {value && !models.some((m) => m.slug === value) && (
+              <option value={value}>{selected ? `${selected.vendor} ${selected.name}` : value}</option>
+            )}
+            {groups.map(([kind, list]) => (
+              <optgroup key={kind} label={KIND_NAMES[kind]}>
+                {list.map((m) => (
+                  <option key={m.slug} value={m.slug}>
+                    {m.vendor} {m.name}
+                  </option>
+                ))}
+              </optgroup>
+            ))}
+          </select>
+        </>
+      )}
+    </Field>
   );
 }

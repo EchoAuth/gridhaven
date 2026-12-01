@@ -38,6 +38,16 @@ def test_seed_content(session: Session) -> None:
     assert {link.kind for link in canvas.links} == set(LinkKind)
     gw = session.scalar(select(Node).where(Node.label == "edge-gw"))
     assert gw.ip == "192.168.1.1"
+    slugs = {
+        n.label: n.model_slug
+        for n in session.scalars(select(Node).where(Node.model_slug.is_not(None)))
+    }
+    assert slugs == {
+        "edge-gw": "ubiquiti-udm-pro",
+        "core-sw": "mikrotik-crs326-24g-2s",
+        "ap-hall": "ubiquiti-u6-lite",
+        "nas-01": "synology-ds920",
+    }
     pve = session.scalar(select(Node).where(Node.label == "pve-01"))
     vms = session.scalars(select(Node.label).where(Node.parent_id == pve.id)).all()
     assert set(vms) == {"vm-docker", "vm-ha", "ct-pihole"}

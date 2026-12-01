@@ -1,0 +1,231 @@
+import { useCallback, useEffect, useState } from "react";
+import { Link, useParams, useSearchParams } from "react-router";
+import { api } from "../api/client";
+import type { DeviceKind, DeviceModel, DeviceModelSummary, PortGroup } from "../api/types";
+import FrontPanel, { TYPE_NAMES, speedText } from "../models/FrontPanel";
+import { KINDS, KIND_LABELS, KIND_NAMES } from "../models/kinds";
+import { useModel } from "../models/useModel";
+import "./models.css";
+
+type ListState =
+  | { status: "loading" }
+  | { status: "error"; message: string }
+  | { status: "ready"; models: DeviceModelSummary[] };
+
+const NUMBERING: Record<PortGroup["numbering"], string> = {
+  sequential: "Sequential",
+  odd_top: "Odd on top",
+};
+
+const messageOf = (e: unknown) => (e instanceof Error ? e.message : "Request failed");
+
+export default function Models() {
+  const { slug } = useParams();
+  const [params, setParams] = useSearchParams();
+  const q = params.get("q") ?? "";
+  const kindParam = params.get("kind");
+  const kind = KINDS.includes(kindParam as DeviceKind) ? (kindParam as DeviceKind) : null;
+  const [list, setList] = useState<ListState>({ status: "loading" });
+  const [tries, setTries] = useState(0);
+
+  const update = useCallback(
+    (patch: { q?: string; kind?: DeviceKind | null }) =>
+      setParams(
+        (prev) => {
+          const next = new URLSearchParams(prev);
+          for (const [k, v] of Object.entries(patch)) {
+            if (v) next.set(k, v);
+            else next.delete(k);
+          }
+          return next;
+        },
+        { replace: true },
+      ),
+    [setParams],
+  );
+
+  useEffect(() => {
+    let live = true;
+    const t = window.setTimeout(
+      () => {
+        setList({ status: "loading" });
+        api.models
+          .list({ ...(kind ? { kind } : {}), ...(q.trim() ? { q: q.trim() } : {}) })
+          .then((models) => live && setList({ status: "ready", models }))
+          .catch((e: unknown) => live && setList({ status: "error", message: messageOf(e) }));
+      },
+      q ? 200 : 0,
+    );
+    return () => {
+      live = false;
+      window.clearTimeout(t);
+    };
+  }, [q, kind, tries]);
+
+  const search = params.toString() ? `?${params.toString()}` : "";
+
+  return (
+    <div className="models">
+      <header className="models__head">
+        <h1 className="models__title">Models</h1>
+        <p className="models__lede">Device catalog. Each model draws its real front panel.</p>
+      </header>
+      <div className={`models__body${slug ? " models__body--detail" : ""}`}>
+        <section className="models__list" aria-label="Catalog">
+          <input
+            type="search"
+            className="models__search"
+            aria-label="Search models"
+            placeholder="Search vendor or name"
+            value={q}
+            onChange={(e) => update({ q: e.target.value })}
+          />
+          <div className="models__chips" role="group" aria-label="Filter by kind">
+            <button
+              type="button"
+              className="models__chip"
+              aria-pressed={kind === null}
+              onClick={() => update({ kind: null })}
+            >
+              All
+            </button>
+            {KINDS.map((k) => (
+              <button
+                key={k}
+                type="button"
+                className="models__chip"
+                aria-pressed={kind === k}
+                onClick={() => update({ kind: kind === k ? null : k })}
+              >
+                {KIND_NAMES[k]}
+              </button>
+            ))}
+          </div>
+          {list.status === "loading" && (
+            <div className="models__skeletons" role="status" aria-label="Loading models">
+              {Array.from({ length: 6 }, (_, i) => (
+                <div key={i} className="models__skeleton" />
+              ))}
+            </div>
+          )}
+          {list.status === "error" && (
+            <div className="models__note" role="alert">
+              <p>{list.message}</p>
+              <button type="button" className="btn btn--secondary" onClick={() => setTries((n) => n + 1)}>
+                Retry
+              </button>
+            </div>
+          )}
+          {list.status === "ready" && list.models.length === 0 && (
+            <div className="models__note">
+              <p>{q || kind ? `No models match "${q.trim() || KIND_NAMES[kind as DeviceKind]}"` : "The catalog is empty"}</p>
+              {(q || kind) && (
+                <button
+                  type="button"
+                  className="btn btn--secondary"
+                  onClick={() => setParams({}, { replace: true })}
+                >
+                  Clear filters
+                </button>
+              )}
+            </div>
+          )}
+          {list.status === "ready" && list.models.length > 0 && (
+            <ul className="models__rows">
+              {list.models.map((m) => (
+                <li key={m.slug}>
+                  <Link
+                    to={`/models/${encodeURIComponent(m.slug)}${search}`}
+                    className="models__row"
+                    aria-current={m.slug === slug ? "true" : undefined}
+                  >
+                    <span className="models__row-main">
+                      <span className="models__row-name">
+                        <span className="models__row-vendor">{m.vendor}</span> {m.name}
+                      </span>
+                      <span className="models__row-kind">{KIND_LABELS[m.kind]}</span>
+                    </span>
+                    <span className="models__row-side">
+                      <span className="models__mono" aria-label={`${m.port_count} ports`}>
+                        {m.port_count}
+                      </span>
+                      {m.builtin && <span className="models__tag">Built-in</span>}
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+        <section className="models__detail" aria-label="Model detail">
+          {slug ? <Detail key={slug} slug={slug} /> : <p className="models__empty">Select a model to see its front panel</p>}
+        </section>
+      </div>
+    </div>
+  );
+}
+
+function Detail({ slug }: { slug: string }) {
+  const { state, retry } = useModel(slug);
+  if (!state || state.status === "loading")
+    return <div className="models__skeleton models__skeleton--detail" role="status" aria-label="Loading model" />;
+  if (state.status === "error")
+    return (
+      <div className="models__note" role="alert">
+        <p>{state.message}</p>
+        <button type="button" className="btn btn--secondary" onClick={retry}>
+          Retry
+        </button>
+      </div>
+    );
+  return <ModelDetail model={state.model} />;
+}
+
+function ModelDetail({ model }: { model: DeviceModel }) {
+  return (
+    <>
+      <div className="models__detail-head">
+        <h2 className="models__detail-name">
+          {model.vendor} {model.name}
+        </h2>
+        <p className="models__detail-meta">
+          {KIND_LABELS[model.kind]}
+          {model.builtin && <span className="models__tag">Built-in</span>}
+        </p>
+      </div>
+      <FrontPanel model={model} />
+      <p className="models__count">
+        <span className="models__mono">{model.port_count}</span> ports in{" "}
+        <span className="models__mono">{model.groups.length}</span> {model.groups.length === 1 ? "group" : "groups"}
+      </p>
+      <div className="models__table-wrap" tabIndex={0} role="group" aria-label="Port groups, scrolls sideways">
+        <table className="models__table">
+          <thead>
+            <tr>
+              <th scope="col">Group</th>
+              <th scope="col">Type</th>
+              <th scope="col" className="models__num">Count</th>
+              <th scope="col" className="models__num">Start</th>
+              <th scope="col">Numbering</th>
+              <th scope="col">Speed</th>
+              <th scope="col">PoE</th>
+            </tr>
+          </thead>
+          <tbody>
+            {model.groups.map((g) => (
+              <tr key={g.id}>
+                <th scope="row" className="models__mono">{g.id}</th>
+                <td>{TYPE_NAMES[g.type]}</td>
+                <td className="models__num models__mono">{g.count}</td>
+                <td className="models__num models__mono">{g.start}</td>
+                <td>{NUMBERING[g.numbering]}</td>
+                <td className="models__mono">{speedText(g.speed_mbps) || "-"}</td>
+                <td className="models__mono">{g.poe || "-"}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </>
+  );
+}

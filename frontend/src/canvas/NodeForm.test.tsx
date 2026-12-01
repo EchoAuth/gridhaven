@@ -1,16 +1,21 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError, api } from "../api/client";
-import type { Node } from "../api/types";
+import type { DeviceModelSummary, Node } from "../api/types";
 import NodeForm from "./NodeForm";
 
 vi.mock("../api/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../api/client")>();
   return {
     ...actual,
-    api: { nodes: { create: vi.fn(), update: vi.fn(), remove: vi.fn() } },
+    api: { nodes: { create: vi.fn(), update: vi.fn(), remove: vi.fn() }, models: { list: vi.fn() } },
   };
 });
+
+const summaries: DeviceModelSummary[] = [
+  { slug: "mt-24", vendor: "Mikrotik", name: "CRS326", kind: "switch", height_u: 1, port_count: 26, builtin: true },
+  { slug: "ubnt-udm", vendor: "Ubiquiti", name: "UDM-Pro", kind: "firewall", height_u: 1, port_count: 10, builtin: true },
+];
 
 const stamp = { created_at: "", updated_at: "" };
 const existing: Node = {
@@ -29,6 +34,10 @@ const existing: Node = {
   meta: {},
   ...stamp,
 };
+
+beforeEach(() => {
+  vi.mocked(api.models.list).mockResolvedValue(summaries);
+});
 
 afterEach(() => {
   cleanup();
@@ -155,8 +164,8 @@ describe("NodeForm optional meta fields", () => {
     const node = { ...existing, meta: { proxmox: { key: "node/pve" }, model: "old" } };
     vi.mocked(api.nodes.update).mockResolvedValue(node);
     render(<NodeForm canvasId={1} node={node} onCancel={() => {}} />);
-    expect((screen.getByLabelText("Model") as HTMLInputElement).value).toBe("old");
-    type("Model", "MS-01");
+    expect((screen.getByLabelText("Model (free text)") as HTMLInputElement).value).toBe("old");
+    type("Model (free text)", "MS-01");
     type("OS", "Proxmox 8");
     type("Serial", "SN123");
     type("Management URL", "https://10.0.1.1:8006");
@@ -177,7 +186,7 @@ describe("NodeForm optional meta fields", () => {
     const node = { ...existing, meta: { keep: 1, model: "old" } };
     vi.mocked(api.nodes.update).mockResolvedValue(node);
     render(<NodeForm canvasId={1} node={node} onCancel={() => {}} />);
-    type("Model", "");
+    type("Model (free text)", "");
     fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
     await waitFor(() => expect(api.nodes.update).toHaveBeenCalledWith(5, { meta: { keep: 1 } }));
   });
@@ -188,5 +197,44 @@ describe("NodeForm optional meta fields", () => {
     fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
     expect(screen.getByText("Use a full http:// or https:// address")).toBeTruthy();
     expect(api.nodes.update).toHaveBeenCalledTimes(0);
+  });
+});
+
+describe("NodeForm device model", () => {
+  it("sends model_slug when a model is chosen and null for None", async () => {
+    vi.mocked(api.nodes.update).mockResolvedValue({ ...existing, model_slug: "mt-24" });
+    render(<NodeForm canvasId={1} node={existing} onCancel={() => {}} />);
+    await screen.findByRole("option", { name: "Mikrotik CRS326" });
+    expect(screen.getByRole("group", { name: "Switches" })).toBeTruthy();
+    type("Device model", "mt-24");
+    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    await waitFor(() => expect(api.nodes.update).toHaveBeenCalledWith(5, { model_slug: "mt-24" }));
+
+    vi.mocked(api.nodes.update).mockClear();
+    vi.mocked(api.nodes.update).mockResolvedValue({ ...existing, model_slug: null });
+    type("Device model", "");
+    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    await waitFor(() => expect(api.nodes.update).toHaveBeenCalledWith(5, { model_slug: null }));
+  });
+
+  it("includes model_slug on create and searches the catalog", async () => {
+    vi.mocked(api.nodes.create).mockResolvedValue({ ...existing, id: 9 });
+    render(<NodeForm canvasId={1} onCancel={() => {}} />);
+    await screen.findByRole("option", { name: "Ubiquiti UDM-Pro" });
+    fireEvent.change(screen.getByLabelText("Search device models"), { target: { value: "udm" } });
+    await waitFor(() => expect(api.models.list).toHaveBeenCalledWith({ q: "udm" }));
+    type("Label", "gw");
+    type("Device model", "ubnt-udm");
+    fireEvent.click(screen.getByRole("button", { name: "Add device" }));
+    await waitFor(() => expect(api.nodes.create).toHaveBeenCalled());
+    expect(vi.mocked(api.nodes.create).mock.calls[0][1]).toMatchObject({ model_slug: "ubnt-udm" });
+  });
+
+  it("shows a retry when the catalog fails", async () => {
+    vi.mocked(api.models.list).mockRejectedValueOnce(new Error("down"));
+    render(<NodeForm canvasId={1} onCancel={() => {}} />);
+    expect(await screen.findByText(/Could not load models/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    await screen.findByRole("option", { name: "Mikrotik CRS326" });
   });
 });

@@ -13,6 +13,7 @@ const CanvasView = lazy(() => import("./pages/CanvasView"));
 const CanvasHome = lazy(() => import("./pages/CanvasHome"));
 const Discovery = lazy(() => import("./pages/Discovery"));
 const Docs = lazy(() => import("./pages/Docs"));
+const Models = lazy(() => import("./pages/Models"));
 const Import = lazy(() => import("./pages/Import"));
 const Settings = lazy(() => import("./pages/Settings"));
 const ShareView = lazy(() => import("./pages/ShareView"));
@@ -50,6 +51,8 @@ const appChildren: RouteObject[] = [
   { path: "import", element: <Import /> },
   { path: "docs", element: <Docs /> },
   { path: "docs/:slug", element: <Docs /> },
+  { path: "models", element: <Models /> },
+  { path: "models/:slug", element: <Models /> },
   { path: "settings", element: <Settings /> },
   ...devChildren,
   { path: "*", element: <NotFound /> },
