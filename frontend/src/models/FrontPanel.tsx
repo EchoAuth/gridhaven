@@ -8,7 +8,10 @@ interface FrontPanelProps {
   model: DeviceModel;
   states?: Record<string, PortState>;
   compact?: boolean;
-  onPortClick?: (label: string) => void;
+  /** Keyed by "<group>:<number>"; wins over `states` because labels can repeat across groups. */
+  stateByKey?: Record<string, PortState>;
+  selectedKey?: string;
+  onPortClick?: (label: string, key: string) => void;
 }
 
 export const TYPE_NAMES: Record<PortType, string> = {
@@ -75,7 +78,7 @@ function Shape({ port }: { port: PanelPort }) {
   return <path className="fp-shape" d={d} />;
 }
 
-export default function FrontPanel({ model, states, compact, onPortClick }: FrontPanelProps) {
+export default function FrontPanel({ model, states, stateByKey, selectedKey, compact, onPortClick }: FrontPanelProps) {
   const layout = panelLayout(model);
   const stacked = layout.ports.some((p) => p.labelY > p.y);
   return (
@@ -91,7 +94,9 @@ export default function FrontPanel({ model, states, compact, onPortClick }: Fron
         >
           <rect className="fp-chassis" x={0.5} y={0.5} width={layout.width - 1} height={layout.height - 1} rx={4} />
           {layout.ports.map((p) => {
-            const state = states?.[p.label] ?? "nolink";
+            const key = `${p.group}:${p.number}`;
+            const state = stateByKey?.[key] ?? states?.[p.label] ?? "nolink";
+            const selected = selectedKey === key;
             const interactive = onPortClick !== undefined;
             const above = p.labelY < p.y;
             const bolt = p.poe
@@ -102,19 +107,21 @@ export default function FrontPanel({ model, states, compact, onPortClick }: Fron
             return (
               <g
                 key={`${p.group}:${p.label}`}
-                className={`fp-port fp-port--${state}${interactive ? " fp-port--click" : ""}`}
+                className={`fp-port fp-port--${state}${interactive ? " fp-port--click" : ""}${selected ? " fp-port--selected" : ""}`}
                 data-state={state}
                 data-port={p.label}
+                data-key={key}
                 {...(interactive
                   ? {
                       role: "button",
                       tabIndex: 0,
                       "aria-label": portTitle(model, p, state),
-                      onClick: () => onPortClick(p.label),
+                      "aria-pressed": selected,
+                      onClick: () => onPortClick(p.label, key),
                       onKeyDown: (e: React.KeyboardEvent) => {
                         if (e.key === "Enter" || e.key === " ") {
                           e.preventDefault();
-                          onPortClick(p.label);
+                          onPortClick(p.label, key);
                         }
                       },
                     }

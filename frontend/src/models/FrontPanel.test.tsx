@@ -54,8 +54,36 @@ describe("FrontPanel", () => {
     );
     expect(queryByLabelText("Legend")).not.toBeNull();
     fireEvent.click(container.querySelector('g[data-port="4"]')!);
-    expect(onPortClick).toHaveBeenCalledWith("4");
+    expect(onPortClick).toHaveBeenCalledWith("4", "lan:4");
     rerender(<FrontPanel model={eight} compact />);
     expect(queryByLabelText("Legend")).toBeNull();
+  });
+
+  it("colours by group:number key, ahead of label-keyed states", () => {
+    const { container } = render(
+      <FrontPanel
+        model={udm}
+        states={{ "9": "unidentified" }}
+        stateByKey={{ "wan:9": "known" }}
+        selectedKey="wan:9"
+        onPortClick={() => {}}
+      />,
+    );
+    const wan = container.querySelector('g[data-key="wan:9"]')!;
+    expect(wan.getAttribute("data-state")).toBe("known");
+    expect(wan.getAttribute("class")).toContain("fp-port--selected");
+    expect(wan.getAttribute("aria-pressed")).toBe("true");
+    const other = container.querySelector('g[data-key="sfp-lan:9"]')!;
+    expect(other.getAttribute("data-state")).toBe("unidentified");
+    expect(other.getAttribute("aria-pressed")).toBe("false");
+  });
+
+  it("passes the group-qualified key on click", () => {
+    const onPortClick = vi.fn();
+    const { container } = render(
+      <FrontPanel model={udm} stateByKey={{ "wan:9": "known" }} onPortClick={onPortClick} />,
+    );
+    fireEvent.click(container.querySelector('g[data-key="wan:9"]')!);
+    expect(onPortClick).toHaveBeenCalledWith("9", "wan:9");
   });
 });

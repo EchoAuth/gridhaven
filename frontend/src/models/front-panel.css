@@ -97,3 +97,11 @@
   align-items: center;
   gap: var(--s-1);
 }
+
+.fp-port--selected .fp-shape {
+  stroke: var(--selection);
+  stroke-width: 2.5;
+}
+.fp-port--selected .fp-num {
+  fill: var(--selection);
+}

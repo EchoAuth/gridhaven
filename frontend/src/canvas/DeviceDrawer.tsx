@@ -1,11 +1,15 @@
 import { useId, useMemo, useState, type FormEvent } from "react";
+import { Link as RouterLink, useInRouterContext } from "react-router";
 import { ApiError, api } from "../api/client";
-import type { CheckState, Link, LinkKind, Node } from "../api/types";
+import type { CheckState, Link, LinkKind, Node, PortRow } from "../api/types";
 import ChecksSection from "../checks/ChecksSection";
 import NodeDocsButton from "../docs/NodeDocsButton";
 import { nodeIcons } from "../icons/nodes";
-import FrontPanel from "../models/FrontPanel";
+import FrontPanel, { type PortState as PanelPortState } from "../models/FrontPanel";
 import { useModel } from "../models/useModel";
+import PortEditForm from "../ports/PortEditForm";
+import PortTable from "../ports/PortTable";
+import { usePorts } from "../ports/usePorts";
 import { KIND_LABELS, LINK_KINDS } from "./LinkForm";
 import { formatSpeed } from "./LinkEdge";
 import { mgmtUrl } from "./mgmtUrl";
@@ -81,6 +85,22 @@ export default function DeviceDrawer({
   const seen = lastSeen.get(node.id) ?? null;
   const byId = useMemo(() => new Map(nodes.map((n) => [n.id, n])), [nodes]);
   const [cabling, setCabling] = useState(false);
+  const [pick, setPick] = useState<{ nodeId: number; key?: string; editing?: string }>({ nodeId: node.id });
+  const ports = usePorts(node.id, !!node.model_slug);
+  const portRows = ports.state.status === "ready" ? ports.state.data.ports : null;
+  const selectedKey = pick.nodeId === node.id ? pick.key : undefined;
+  const editingRow =
+    !readOnly && pick.nodeId === node.id && pick.editing
+      ? (portRows?.find((r) => r.key === pick.editing) ?? null)
+      : null;
+  const stateByKey = useMemo(
+    () =>
+      portRows
+        ? (Object.fromEntries(portRows.map((r) => [r.key, r.panel_state])) as Record<string, PanelPortState>)
+        : undefined,
+    [portRows],
+  );
+  const selectPort = (key: string) => setPick({ nodeId: node.id, key });
 
   const mine = links.filter((l) => l.source_id === node.id || l.target_id === node.id);
   const connected = new Set(mine.map((l) => (l.source_id === node.id ? l.target_id : l.source_id)));
@@ -125,7 +145,15 @@ export default function DeviceDrawer({
             Front panel
             {catalogModel && <span className="drawer__panel-model">{model}</span>}
           </h4>
-          {catalog.state?.status === "ready" && <FrontPanel model={catalog.state.model} compact />}
+          {catalog.state?.status === "ready" && (
+            <FrontPanel
+              model={catalog.state.model}
+              compact
+              stateByKey={stateByKey}
+              selectedKey={selectedKey}
+              onPortClick={(_label, key) => selectPort(key)}
+            />
+          )}
           {catalog.state?.status === "loading" && (
             <div className="drawer__panel-skeleton" role="status" aria-label="Loading front panel" />
           )}
@@ -136,6 +164,57 @@ export default function DeviceDrawer({
                 Retry
               </button>
             </p>
+          )}
+        </section>
+      )}
+
+      {node.model_slug && (
+        <section className="drawer__section" aria-labelledby={`ports-${node.id}`}>
+          <h4 className="drawer__h" id={`ports-${node.id}`}>
+            Ports
+            {portRows && <span className="num drawer__count">{portRows.length}</span>}
+          </h4>
+          {ports.state.status === "loading" && (
+            <div className="ports__skeleton" role="status" aria-label="Loading ports">
+              {[0, 1, 2, 3].map((i) => (
+                <div key={i} className="ports__skeleton-row" />
+              ))}
+            </div>
+          )}
+          {ports.state.status === "error" && (
+            <p className="ports__error" role="alert">
+              <span>Ports unavailable</span>
+              <button type="button" className="btn btn--secondary" onClick={ports.retry}>
+                Retry
+              </button>
+            </p>
+          )}
+          {portRows && portRows.length === 0 && (
+            <p className="drawer__empty">
+              No ports in this model <ModelLink slug={node.model_slug} />
+            </p>
+          )}
+          {portRows && portRows.length > 0 && editingRow && (
+            <PortEditForm
+              key={editingRow.key}
+              nodeId={node.id}
+              row={editingRow}
+              nodes={nodes}
+              onSaved={() => {
+                setPick({ nodeId: node.id, key: editingRow.key });
+                ports.reload();
+              }}
+              onCancel={() => setPick({ nodeId: node.id, key: editingRow.key })}
+            />
+          )}
+          {portRows && portRows.length > 0 && !editingRow && (
+            <PortTable
+              rows={portRows}
+              selectedKey={selectedKey}
+              onSelect={selectPort}
+              onEdit={(r: PortRow) => setPick({ nodeId: node.id, key: r.key, editing: r.key })}
+              readOnly={readOnly}
+            />
           )}
         </section>
       )}
@@ -244,6 +323,12 @@ export default function DeviceDrawer({
       />
     </div>
   );
+}
+
+function ModelLink({ slug }: { slug: string }) {
+  const inRouter = useInRouterContext();
+  const to = `/models/${encodeURIComponent(slug)}`;
+  return inRouter ? <RouterLink to={to}>Open the model</RouterLink> : <a href={to}>Open the model</a>;
 }
 
 function AddCable({

@@ -5,10 +5,17 @@ import type { CheckState, Link, Node } from "../api/types";
 import DeviceDrawer from "./DeviceDrawer";
 import { clearModelCache } from "../models/useModel";
 import { poe24 } from "../models/panelLayout.fixtures";
+import { obs, portRow } from "../ports/fixtures";
 
 vi.mock("../api/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../api/client")>();
-  return { ...actual, api: { links: { create: vi.fn() }, models: { get: vi.fn() } } };
+  return { ...actual, api: {
+      links: { create: vi.fn() },
+      models: { get: vi.fn() },
+      listPorts: vi.fn(() => new Promise(() => {})),
+      putPort: vi.fn(),
+      deletePort: vi.fn(),
+    }, };
 });
 vi.mock("../checks/ChecksSection", () => ({ default: () => <section aria-label="Checks stub" /> }));
 vi.mock("../docs/NodeDocsButton", () => ({
@@ -211,5 +218,74 @@ describe("DeviceDrawer", () => {
     renderDrawer();
     expect(screen.queryByText("Front panel")).toBeNull();
     expect(api.models.get).not.toHaveBeenCalled();
+  });
+
+  const ports = (rows = [
+    portRow({ key: "lan:1", number: 1, label: "1", state: "up", panel_state: "known", sources: [obs({ source: "manual" })] }),
+    portRow({ key: "lan:2", number: 2, label: "2", state: "down", panel_state: "unidentified", sources: [obs({ source: "mac" })] }),
+    portRow({ key: "sfp:25", group: "sfp", number: 25, label: "25", type: "sfp_plus" }),
+  ]) => ({ node_id: 1, model_slug: "sw-24", ports: rows });
+  const withModel = { ...pve, model_slug: "sw-24" };
+
+  it("colours the panel from port state and links a panel click to its table row", async () => {
+    vi.mocked(api.models.get).mockResolvedValue(poe24);
+    vi.mocked(api.listPorts).mockResolvedValue(ports());
+    renderDrawer({ node: withModel });
+    expect(screen.getByRole("status", { name: "Loading ports" })).toBeTruthy();
+    await screen.findByRole("table");
+    await waitFor(() => expect(document.querySelector('g[data-key="lan:1"]')?.getAttribute("data-state")).toBe("known"));
+    expect(document.querySelector('g[data-key="lan:2"]')!.getAttribute("data-state")).toBe("unidentified");
+    fireEvent.click(document.querySelector('g[data-key="lan:2"]')!);
+    const row = screen.getAllByRole("row")[2];
+    expect(row.getAttribute("aria-selected")).toBe("true");
+    expect(document.activeElement).toBe(row);
+    expect(document.querySelector('g[data-key="lan:2"]')!.getAttribute("aria-pressed")).toBe("true");
+  });
+
+  it("shows Ports unavailable and Retry refetches", async () => {
+    vi.mocked(api.models.get).mockResolvedValue(poe24);
+    vi.mocked(api.listPorts).mockRejectedValueOnce(new Error("boom")).mockResolvedValue(ports());
+    renderDrawer({ node: withModel });
+    expect((await screen.findByText("Ports unavailable")).closest("[role=alert]")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    await screen.findByRole("table");
+    expect(api.listPorts).toHaveBeenCalledTimes(2);
+  });
+
+  it("explains a model without ports and links to it", async () => {
+    vi.mocked(api.models.get).mockResolvedValue(poe24);
+    vi.mocked(api.listPorts).mockResolvedValue(ports([]));
+    renderDrawer({ node: withModel });
+    await screen.findByText(/No ports in this model/);
+    expect(screen.getByRole("link", { name: "Open the model" }).getAttribute("href")).toBe("/models/sw-24");
+  });
+
+  it("edits a port, saves and reloads the ports", async () => {
+    vi.mocked(api.models.get).mockResolvedValue(poe24);
+    vi.mocked(api.listPorts).mockResolvedValue(ports());
+    vi.mocked(api.putPort).mockResolvedValue(portRow());
+    renderDrawer({ node: withModel });
+    await screen.findByRole("table");
+    fireEvent.click(screen.getByRole("button", { name: "Edit port 1 (lan)" }));
+    fireEvent.change(screen.getByLabelText("Description"), { target: { value: "uplink" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(api.listPorts).toHaveBeenCalledTimes(2));
+    expect(api.putPort).toHaveBeenCalledWith(1, "lan", 1, { description: "uplink" });
+    expect(await screen.findByRole("table")).toBeTruthy();
+  });
+
+  it("has no Edit buttons or form in read-only mode", async () => {
+    vi.mocked(api.models.get).mockResolvedValue(poe24);
+    vi.mocked(api.listPorts).mockResolvedValue(ports());
+    renderDrawer({ node: withModel, readOnly: true });
+    await screen.findByRole("table");
+    expect(screen.queryByRole("button", { name: /Edit port/ })).toBeNull();
+    expect(screen.queryByRole("form")).toBeNull();
+  });
+
+  it("has no Ports section without a model slug", () => {
+    renderDrawer();
+    expect(screen.queryByText("Ports")).toBeNull();
+    expect(api.listPorts).not.toHaveBeenCalled();
   });
 });
