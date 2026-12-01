@@ -72,7 +72,7 @@ Each milestone is one coding session and leaves `main` green (lint + tests + bui
 - [x] 31d6. Sources UI (split from 31d): SNMP settings per device in the drawer (test, poll now, last poll), source chips for lldp/cdp/mac/arp/snmp/cable, unresolved neighbours list with "add as device"
 - [x] 32a. Services page: all checks table, uptime windows, history strip, filters
 - [x] 32b1. Health backend (split from 32b): `health_items` table (cert, pool, psu, sensor, disk, container per device), state ok/warn/degraded computed from values + thresholds, `/api/health-items` CRUD + manual entry + bulk observation ingest for plugins, cert expiry captured by HTTPS checks, grouped-by-device summary, typed client, pytest
-- [~] 32b2. Health page UI (split from 32b): `/health` grouped by device, ok / needs a look / degraded, problems-only toggle, manual add/edit/delete form, sidebar + palette entries, empty/loading/error states
+- [x] 32b2. Health page UI (split from 32b): `/health` grouped by device, ok / needs a look / degraded, problems-only toggle, manual add/edit/delete form, sidebar + palette entries, empty/loading/error states
 - [ ] 32c. Alerts backend, PER SERVICE opt-in (per-check alert switch, default off, per-check threshold/cooldown/quiet hours/targets, no global alerting; see BRIEF 'Alerts are per service'): alert engine with root-cause folding, cooldown, quiet hours, rules, targets (webhook, Discord, Slack, Telegram, ntfy, Gotify, SMTP, log), retry queue, pytest
 - [ ] 32d. Alerts page and per-service switches (check row, check editor, bulk enable by selection/zone/tag): open/history/rules/targets, Send test, YAML export
 - [ ] 33a. Racks and floor plans
