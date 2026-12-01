@@ -129,3 +129,62 @@ def test_node_model_slug(client: TestClient) -> None:
         f"/api/canvases/{cid}/nodes", json={"type": "vm", "label": "x", "model_slug": "ghost-model"}
     )
     assert res.status_code == 422
+
+
+def test_export_yaml_round_trip(client: TestClient) -> None:
+    import yaml
+
+    res = client.get("/api/models/mikrotik-crs326-24g-2s/yaml")
+    assert res.status_code == 200
+    assert res.headers["content-type"] == "text/yaml; charset=utf-8"
+    assert (
+        res.headers["content-disposition"] == 'attachment; filename="mikrotik-crs326-24g-2s.yaml"'
+    )
+    original = client.get("/api/models/mikrotik-crs326-24g-2s").json()
+    text = res.text.replace("slug: mikrotik-crs326-24g-2s", "slug: my-copy")
+    created = client.post("/api/models/import", json={"yaml": text})
+    assert created.status_code == 201, created.text
+    assert created.json()["builtin"] is False
+    assert created.json()["groups"] == original["groups"]
+    assert created.json()["ports"] == original["ports"]
+    again = client.get("/api/models/my-copy/yaml")
+    assert again.status_code == 200 and yaml.safe_load(again.text)["slug"] == "my-copy"
+    assert client.get("/api/models/nope-nope/yaml").status_code == 404
+
+
+def test_import_errors(client: TestClient) -> None:
+    def imp(text: str, **kw):
+        return client.post("/api/models/import", json={"yaml": text, **kw})
+
+    assert imp("a: [unclosed").status_code == 422
+    res = imp("- just\n- a list\n")
+    assert res.status_code == 422 and "mapping" in res.json()["detail"]
+    res = imp("slug: bad slug\nvendor: A\nname: B\nkind: switch\n")
+    assert res.status_code == 422 and "slug" in res.json()["detail"]
+    res = imp("slug: no-ports\nvendor: A\nname: B\nkind: switch\ngroups: []\n")
+    assert res.status_code == 422 and "ports" in res.json()["detail"]
+    assert imp("!!python/object/apply:os.system ['true']").status_code == 422
+    assert imp("x: !!python/name:os.system\n").status_code == 422
+    assert imp("# " + "x" * 70_000).status_code in (413, 422)
+
+
+def test_import_conflicts(client: TestClient) -> None:
+    import yaml
+
+    def text(slug: str, name: str = "Box") -> str:
+        return yaml.safe_dump(body(slug, name=name))
+
+    res = client.post("/api/models/import", json={"yaml": text("tplink-tl-sg108e")})
+    assert res.status_code == 403
+    assert client.post("/api/models/import", json={"yaml": text("imp-box")}).status_code == 201
+    dup = client.post("/api/models/import", json={"yaml": text("imp-box", "Other")})
+    assert dup.status_code == 409
+    over = client.post(
+        "/api/models/import", json={"yaml": text("imp-box", "Other"), "overwrite": True}
+    )
+    assert over.status_code == 200 and over.json()["name"] == "Other"
+    assert client.get("/api/models/imp-box").json()["name"] == "Other"
+
+
+def test_import_requires_auth(anon_client: TestClient) -> None:
+    assert anon_client.post("/api/models/import", json={"yaml": "a: 1"}).status_code == 401

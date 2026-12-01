@@ -1,7 +1,8 @@
 from typing import Annotated
 
+import yaml
 from fastapi import APIRouter, HTTPException, Query, Response
-from pydantic import ValidationError
+from pydantic import BaseModel, ValidationError
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
@@ -16,6 +17,22 @@ from gridhaven.catalog.schema import (
 from gridhaven.models import DeviceModel, Node
 
 router = APIRouter(prefix="/models", tags=["models"])
+
+MAX_YAML_BYTES = 64 * 1024
+
+
+class ImportBody(BaseModel):
+    yaml: str
+    overwrite: bool = False
+
+
+def _readable(exc: ValidationError) -> str:
+    parts = []
+    for err in exc.errors():
+        where = ".".join(str(p) for p in err["loc"])
+        msg = str(err["msg"]).removeprefix("Value error, ")
+        parts.append(f"{where}: {msg}" if where else msg)
+    return "; ".join(parts)
 
 
 def _summary(model: ModelDefinition, builtin: bool) -> DeviceModelSummary:
@@ -108,6 +125,48 @@ def list_models(
 @router.post("", response_model=DeviceModelRead, status_code=201)
 def create_model(body: ModelDefinition, session: SessionDep, _user: UserDep) -> DeviceModelRead:
     return _create(session, body)
+
+
+@router.post("/import", response_model=DeviceModelRead, status_code=201)
+def import_model(
+    body: ImportBody, response: Response, session: SessionDep, _user: UserDep
+) -> DeviceModelRead:
+    if len(body.yaml.encode()) > MAX_YAML_BYTES:
+        raise HTTPException(status_code=413, detail="YAML is larger than 64 KiB")
+    try:
+        data = yaml.safe_load(body.yaml)
+    except yaml.YAMLError as exc:
+        raise HTTPException(status_code=422, detail=f"Invalid YAML: {exc}") from exc
+    if not isinstance(data, dict):
+        raise HTTPException(status_code=422, detail="YAML must be a mapping of model fields")
+    try:
+        model = ModelDefinition.model_validate(data)
+    except ValidationError as exc:
+        raise HTTPException(status_code=422, detail=_readable(exc)) from exc
+    if model.slug in load_builtin():
+        raise HTTPException(status_code=403, detail="Built-in models are read-only")
+    row = session.scalar(select(DeviceModel).where(DeviceModel.slug == model.slug))
+    if row is None:
+        return _create(session, model)
+    if not body.overwrite:
+        raise HTTPException(status_code=409, detail=f"Slug {model.slug!r} is already taken")
+    row.vendor, row.name, row.kind = model.vendor, model.name, model.kind
+    row.height_u = model.height_u
+    row.layout_json = _store(model)
+    session.commit()
+    response.status_code = 200
+    return _read(model, False)
+
+
+@router.get("/{slug}/yaml")
+def export_yaml(slug: str, session: SessionDep) -> Response:
+    model, _, _ = _find(session, slug)
+    text = yaml.safe_dump(model.model_dump(), sort_keys=False)
+    return Response(
+        content=text,
+        media_type="text/yaml; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="{model.slug}.yaml"'},
+    )
 
 
 @router.get("/{slug}", response_model=DeviceModelRead)

@@ -207,6 +207,12 @@ function Shell() {
               run: () => navigate("/models"),
             },
             {
+              id: "models:import",
+              label: "Models: import YAML",
+              group: "Devices" as const,
+              run: () => navigate("/models", { state: { importYaml: stamp() } }),
+            },
+            {
               id: "import:go",
               label: "Go to Import",
               group: "Navigate" as const,

@@ -8,8 +8,26 @@
 
 .models__head {
   display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--s-2) var(--s-4);
+}
+.models__head-text {
+  display: flex;
   flex-direction: column;
   gap: var(--s-1);
+}
+.models__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+  margin-top: var(--s-1);
+}
+.models__error {
+  margin: 0;
+  font-size: var(--t-small);
+  color: var(--danger);
 }
 .models__title {
   margin: 0;

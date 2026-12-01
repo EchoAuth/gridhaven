@@ -1,0 +1,80 @@
+.mdialog-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: var(--s-7) var(--s-3) var(--s-3);
+  background: color-mix(in srgb, var(--g-sunk) 70%, transparent);
+  overflow-y: auto;
+}
+.mdialog {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+  width: min(480px, 100%);
+  box-sizing: border-box;
+  padding: var(--s-4);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--g-main);
+  color: var(--ink);
+}
+.mdialog__title {
+  margin: 0;
+  font-size: var(--t-h2);
+  font-weight: 600;
+}
+.mdialog__form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+}
+.mdialog__field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-1);
+  font-size: var(--t-label);
+  color: var(--muted);
+}
+.mdialog__input {
+  width: 100%;
+  min-height: 32px;
+  padding: var(--s-1) var(--s-2);
+  box-sizing: border-box;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--g-alt);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--t-small);
+}
+.mdialog__mono {
+  font-family: var(--font-mono);
+}
+.mdialog__text {
+  resize: vertical;
+  min-height: 160px;
+}
+.mdialog__hint,
+.mdialog__error {
+  margin: 0;
+  font-size: var(--t-label);
+  color: var(--danger);
+}
+.mdialog__check {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  font-size: var(--t-small);
+}
+.mdialog__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--s-2);
+}
+.mdialog .btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}

@@ -112,14 +112,16 @@ export function eventsUrl(): string {
   return shareKey ? `/api/events?share=${encodeURIComponent(shareKey)}` : "/api/events";
 }
 
-export async function request<T>(
+async function send(
   method: string,
   path: string,
-  body?: unknown,
+  body: unknown,
+  accept: string | null,
   onResponse?: (res: Response) => void,
-): Promise<T> {
+): Promise<Response> {
   const headers: Record<string, string> = {};
   if (shareKey) headers["X-Share-Key"] = shareKey;
+  if (accept) headers["Accept"] = accept;
   const init: RequestInit = { method, credentials: "same-origin", headers };
   if (body !== undefined) {
     init.body = JSON.stringify(body);
@@ -127,25 +129,38 @@ export async function request<T>(
   }
   const res = await fetch(`/api${path}`, init);
   onResponse?.(res);
-  if (res.status === 204) return undefined as T;
-  if (!res.ok) {
-    if (res.status === 401 && !path.startsWith("/auth/")) unauthorizedCb?.();
-    let detail: unknown;
-    let raw: unknown;
-    try {
-      raw = await res.json();
-      detail = (raw as { detail?: unknown } | null)?.detail;
-    } catch {
-      detail = undefined;
-    }
-    throw new ApiError(
-      res.status,
-      describeDetail(detail, res.statusText || `Request failed (${res.status})`),
-      detail,
-      raw,
-    );
+  if (res.ok) return res;
+  if (res.status === 401 && !path.startsWith("/auth/")) unauthorizedCb?.();
+  let detail: unknown;
+  let raw: unknown;
+  try {
+    raw = await res.json();
+    detail = (raw as { detail?: unknown } | null)?.detail;
+  } catch {
+    detail = undefined;
   }
+  throw new ApiError(
+    res.status,
+    describeDetail(detail, res.statusText || `Request failed (${res.status})`),
+    detail,
+    raw,
+  );
+}
+
+export async function request<T>(
+  method: string,
+  path: string,
+  body?: unknown,
+  onResponse?: (res: Response) => void,
+): Promise<T> {
+  const res = await send(method, path, body, null, onResponse);
+  if (res.status === 204) return undefined as T;
   return (await res.json()) as T;
+}
+
+/** Like `request`, but resolves the response body as text (YAML export). */
+export async function requestText(method: string, path: string): Promise<string> {
+  return (await send(method, path, undefined, "text/yaml, text/plain", undefined)).text();
 }
 
 function children<T, C, U>(plural: string) {
@@ -248,6 +263,9 @@ export const api = {
     remove: (slug: string) => request<void>("DELETE", `/models/${encodeURIComponent(slug)}`),
     clone: (slug: string, b: { slug: string; name: string }) =>
       request<DeviceModel>("POST", `/models/${encodeURIComponent(slug)}/clone`, b),
+    exportYaml: (slug: string) => requestText("GET", `/models/${encodeURIComponent(slug)}/yaml`),
+    importYaml: (b: { yaml: string; overwrite?: boolean }) =>
+      request<DeviceModel>("POST", "/models/import", { yaml: b.yaml, overwrite: b.overwrite ?? false }),
   },
   zones: children<Zone, ZoneCreate, ZoneUpdate>("zones"),
   nodes: children<Node, NodeCreate, NodeUpdate>("nodes"),

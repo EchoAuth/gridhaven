@@ -1,10 +1,13 @@
 import { useCallback, useEffect, useState } from "react";
-import { Link, useParams, useSearchParams } from "react-router";
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router";
 import { api } from "../api/client";
 import type { DeviceKind, DeviceModel, DeviceModelSummary, PortGroup } from "../api/types";
 import FrontPanel, { TYPE_NAMES, speedText } from "../models/FrontPanel";
 import { KINDS, KIND_LABELS, KIND_NAMES } from "../models/kinds";
-import { useModel } from "../models/useModel";
+import { clearModelCache, useModel } from "../models/useModel";
+import CloneDialog from "../models/CloneDialog";
+import ImportDialog from "../models/ImportDialog";
+import { downloadText } from "../models/download";
 import "./models.css";
 
 type ListState =
@@ -27,6 +30,16 @@ export default function Models() {
   const kind = KINDS.includes(kindParam as DeviceKind) ? (kindParam as DeviceKind) : null;
   const [list, setList] = useState<ListState>({ status: "loading" });
   const [tries, setTries] = useState(0);
+  const [manualImport, setManualImport] = useState(false);
+  const [closedToken, setClosedToken] = useState<number | undefined>();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const importToken = (location.state as { importYaml?: number } | null)?.importYaml;
+  const importing = manualImport || (!!importToken && importToken !== closedToken);
+  const closeImport = () => {
+    setManualImport(false);
+    setClosedToken(importToken);
+  };
 
   const update = useCallback(
     (patch: { q?: string; kind?: DeviceKind | null }) =>
@@ -67,9 +80,25 @@ export default function Models() {
   return (
     <div className="models">
       <header className="models__head">
-        <h1 className="models__title">Models</h1>
-        <p className="models__lede">Device catalog. Each model draws its real front panel.</p>
+        <div className="models__head-text">
+          <h1 className="models__title">Models</h1>
+          <p className="models__lede">Device catalog. Each model draws its real front panel.</p>
+        </div>
+        <button type="button" className="btn btn--secondary" onClick={() => setManualImport(true)}>
+          Import YAML
+        </button>
       </header>
+      {importing && (
+        <ImportDialog
+          onClose={closeImport}
+          onImported={(m) => {
+            clearModelCache(m.slug);
+            closeImport();
+            setTries((n) => n + 1);
+            void navigate(`/models/${encodeURIComponent(m.slug)}`);
+          }}
+        />
+      )}
       <div className={`models__body${slug ? " models__body--detail" : ""}`}>
         <section className="models__list" aria-label="Catalog">
           <input
@@ -158,14 +187,14 @@ export default function Models() {
           )}
         </section>
         <section className="models__detail" aria-label="Model detail">
-          {slug ? <Detail key={slug} slug={slug} /> : <p className="models__empty">Select a model to see its front panel</p>}
+          {slug ? <Detail key={slug} slug={slug} onChanged={() => setTries((n) => n + 1)} /> : <p className="models__empty">Select a model to see its front panel</p>}
         </section>
       </div>
     </div>
   );
 }
 
-function Detail({ slug }: { slug: string }) {
+function Detail({ slug, onChanged }: { slug: string; onChanged: () => void }) {
   const { state, retry } = useModel(slug);
   if (!state || state.status === "loading")
     return <div className="models__skeleton models__skeleton--detail" role="status" aria-label="Loading model" />;
@@ -178,10 +207,36 @@ function Detail({ slug }: { slug: string }) {
         </button>
       </div>
     );
-  return <ModelDetail model={state.model} />;
+  return <ModelDetail model={state.model} onChanged={onChanged} />;
 }
 
-function ModelDetail({ model }: { model: DeviceModel }) {
+function ModelDetail({ model, onChanged }: { model: DeviceModel; onChanged: () => void }) {
+  const navigate = useNavigate();
+  const [cloning, setCloning] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
+
+  async function exportYaml() {
+    setActionError(null);
+    try {
+      downloadText(`${model.slug}.yaml`, await api.models.exportYaml(model.slug));
+    } catch (e) {
+      setActionError(messageOf(e));
+    }
+  }
+
+  async function remove() {
+    if (!window.confirm(`Delete ${model.vendor} ${model.name}?`)) return;
+    setActionError(null);
+    try {
+      await api.models.remove(model.slug);
+      clearModelCache(model.slug);
+      onChanged();
+      void navigate("/models");
+    } catch (e) {
+      setActionError(messageOf(e));
+    }
+  }
+
   return (
     <>
       <div className="models__detail-head">
@@ -192,7 +247,32 @@ function ModelDetail({ model }: { model: DeviceModel }) {
           {KIND_LABELS[model.kind]}
           {model.builtin && <span className="models__tag">Built-in</span>}
         </p>
+        <div className="models__actions">
+          {model.builtin ? (
+            <button type="button" className="btn btn--primary" onClick={() => setCloning(true)}>
+              Clone to edit
+            </button>
+          ) : (
+            <Link className="btn btn--primary" to={`/models/${encodeURIComponent(model.slug)}/edit`}>
+              Edit
+            </Link>
+          )}
+          <button type="button" className="btn btn--secondary" onClick={() => void exportYaml()}>
+            Export YAML
+          </button>
+          {!model.builtin && (
+            <button type="button" className="btn btn--secondary" onClick={() => void remove()}>
+              Delete
+            </button>
+          )}
+        </div>
+        {actionError && (
+          <p className="models__error" role="alert">
+            {actionError}
+          </p>
+        )}
       </div>
+      {cloning && <CloneDialog source={model} onClose={() => setCloning(false)} />}
       <FrontPanel model={model} />
       <p className="models__count">
         <span className="models__mono">{model.port_count}</span> ports in{" "}

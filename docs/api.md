@@ -157,6 +157,8 @@ Built-in models ship as YAML front-panel hints; custom models live in the databa
 - `PUT /api/models/{slug}` - replace a custom model; the body slug must equal the path. Built-ins return 403.
 - `DELETE /api/models/{slug}` - delete a custom model. Built-ins return 403; a model used by nodes returns 409 with the node count.
 - `POST /api/models/{slug}/clone` - copy any model into a new custom one from `{slug, name}`; returns 201.
+- `GET /api/models/{slug}/yaml` - download a model (built-in or custom) as `<slug>.yaml` (`text/yaml`); 404 when unknown.
+- `POST /api/models/import` - create a custom model from `{yaml, overwrite}` (YAML up to 64 KiB, parsed with `safe_load`). 201 on create, 200 when `overwrite` replaces an existing custom model; 403 for a built-in slug, 409 when the custom slug exists and `overwrite` is false, 413 when too large, 422 with a readable message for bad YAML or an invalid model.
 
 A port group has `id`, `type` (`rj45`, `sfp`, `sfp_plus`, `sfp28`, `qsfp`, `console`, `mgmt`, `usb`), `count`, `start`, `rows` (1 to 4), `numbering` (`sequential` or `odd_top`), `speed_mbps` and `poe` (a range list such as `1-4,7`). A model holds 1 to 96 ports in total.
 

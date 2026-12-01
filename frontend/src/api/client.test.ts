@@ -291,4 +291,24 @@ describe("device models", () => {
     expect(cloned).toMatchObject({ url: "/api/models/my-box/clone", method: "POST" });
     expect(JSON.parse(cloned.body as string)).toEqual({ slug: "copy-box", name: "Copy" });
   });
+
+  it("exports YAML as text and imports with the overwrite flag", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response("slug: my-box\n", { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+    expect(await api.models.exportYaml("my-box")).toBe("slug: my-box\n");
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe("/api/models/my-box/yaml");
+    expect(init.method).toBe("GET");
+
+    const imp = await call(201, () => api.models.importYaml({ yaml: "slug: x" }));
+    expect(imp).toMatchObject({ url: "/api/models/import", method: "POST" });
+    expect(JSON.parse(imp.body as string)).toEqual({ yaml: "slug: x", overwrite: false });
+    const over = await call(200, () => api.models.importYaml({ yaml: "slug: x", overwrite: true }));
+    expect(JSON.parse(over.body as string)).toEqual({ yaml: "slug: x", overwrite: true });
+  });
+
+  it("surfaces a text request failure as ApiError", async () => {
+    vi.stubGlobal("fetch", respond(404, { detail: "Device model 'x' not found" }));
+    await expect(api.models.exportYaml("x")).rejects.toMatchObject({ status: 404 });
+  });
 });

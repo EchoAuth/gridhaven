@@ -1,6 +1,6 @@
 // Screenshots of the /models catalog and the core-sw drawer front panel, in Graphite and Paper.
-// Writes docs/screenshots/models-catalog.png and drawer-front-panel.png (Graphite) plus
-// *-paper.png variants. Run `npm run build` first. Env: CHROMIUM_PATH (default /usr/bin/chromium).
+// Writes docs/screenshots/models-catalog.png, model-editor.png and drawer-front-panel.png (Graphite)
+// plus *-paper.png variants. The editor is also opened at 390 px and must not scroll sideways. Run `npm run build` first. Env: CHROMIUM_PATH (default /usr/bin/chromium).
 import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
 import { chromium } from "playwright-core";
@@ -31,6 +31,7 @@ try {
     try {
       await context.addInitScript((id) => localStorage.setItem("gridhaven.theme", id), t.id);
       const page = await context.newPage();
+      page.on("dialog", (d) => void d.accept());
       await signIn(page);
       const put = await page.request.put(`${BASE}/api/settings/ui`, { data: { theme: t.id } });
       if (!put.ok()) throw new Error(`PUT /api/settings/ui failed: ${put.status()}`);
@@ -40,6 +41,31 @@ try {
       await page.waitForTimeout(500);
       await page.screenshot({ path: join(outDir, `models-catalog${t.suffix}.png`) });
       console.log(`wrote docs/screenshots/models-catalog${t.suffix}.png`);
+
+      const cloned = await page.request.post(`${BASE}/api/models/mikrotik-crs326-24g-2s/clone`, {
+        data: { slug: "shot-crs326-custom", name: "CRS326 lab copy" },
+      });
+      if (!cloned.ok() && cloned.status() !== 409) throw new Error(`clone failed: ${cloned.status()}`);
+      const editUrl = `${BASE}/models/shot-crs326-custom/edit`;
+      /* global document, window */
+      const noSideScroll = async (label) => {
+        const over = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+        if (over > 0) throw new Error(`model editor scrolls sideways at ${label} (${over}px)`);
+      };
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.goto(editUrl, { waitUntil: "networkidle" });
+      await page.getByRole("heading", { name: "Edit model" }).waitFor({ state: "visible", timeout: 15_000 });
+      await noSideScroll("390px");
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await page.goto(editUrl, { waitUntil: "networkidle" });
+      await page.locator("svg.front-panel__svg").first().waitFor({ state: "visible", timeout: 15_000 });
+      await noSideScroll("1440px");
+      await page.getByLabel("Count").first().fill("20");
+      await page.waitForTimeout(500);
+      await page.screenshot({ path: join(outDir, `model-editor${t.suffix}.png`) });
+      console.log(`wrote docs/screenshots/model-editor${t.suffix}.png`);
+      // Leave the page clean so the next navigation is not held by the unsaved-changes guard.
+      await page.goto(`${BASE}/models`, { waitUntil: "networkidle" }).catch(() => {});
 
       const canvases = await (await page.request.get(`${BASE}/api/canvases`)).json();
       await page.goto(`${BASE}/canvas/${canvases[0].id}`, { waitUntil: "networkidle" });
