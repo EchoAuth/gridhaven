@@ -16,6 +16,8 @@ vi.mock("../api/client", async (importOriginal) => {
       putPort: vi.fn(),
       deletePort: vi.fn(),
       listCables: vi.fn(() => new Promise(() => {})),
+      listBonds: vi.fn(() => new Promise(() => {})),
+      createBond: vi.fn(),
       createCable: vi.fn(),
       deleteCable: vi.fn(),
       traceCable: vi.fn(() => new Promise(() => {})),
@@ -324,6 +326,24 @@ describe("DeviceDrawer", () => {
       expect(api.deleteCable).toHaveBeenCalledWith(5);
       await waitFor(() => expect(api.listPorts).toHaveBeenCalledTimes(2));
       expect(api.listCables).toHaveBeenCalledTimes(2);
+    });
+
+    it("refetches cables and bonds and signals the canvas after a bond is created", async () => {
+      vi.mocked(api.listCables).mockResolvedValue([cable(), cable({ id: 6, a: { node_id: 1, node_label: "pve-01", port_key: "lan:3", side: "front" }, b: { node_id: 2, node_label: "nas-01", port_key: "lan:4", side: "front" } })]);
+      vi.mocked(api.listBonds).mockResolvedValue([]);
+      vi.mocked(api.createBond).mockResolvedValue({ id: 1 } as never);
+      const p = renderDrawer({ node: withModel });
+      await screen.findAllByRole("checkbox");
+      const boxes = screen.getAllByRole("checkbox");
+      fireEvent.click(boxes[0]);
+      fireEvent.click(boxes[1]);
+      fireEvent.click(screen.getByRole("button", { name: "Bond selected (2)" }));
+      fireEvent.change(screen.getByLabelText("Bond name"), { target: { value: " lag0 " } });
+      fireEvent.click(screen.getByRole("button", { name: "Create bond" }));
+      await waitFor(() => expect(p.onCablesChanged).toHaveBeenCalledTimes(1));
+      expect(api.createBond).toHaveBeenCalledWith(1, { name: "lag0", mode: "lacp", cable_ids: [5, 6] });
+      await waitFor(() => expect(api.listCables).toHaveBeenCalledTimes(2));
+      expect(api.listBonds).toHaveBeenCalledTimes(2);
     });
 
     it("hides cable actions when read-only and shows the empty text", async () => {

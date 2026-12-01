@@ -154,3 +154,18 @@ describe("LinkEdge", () => {
     expect(d(new Map([["n-1", { x: 20, y: 15, w: 60, h: 20 }]]))).toContain("C");
   });
 });
+
+describe("LinkEdge bond badge", () => {
+  it("shows x3 with its label, even with labels hidden, and a thicker stroke", () => {
+    const { getByLabelText, container } = edge({ bondMembers: 3 }, { showLabels: false });
+    const badge = getByLabelText("Bond of 3 links");
+    expect(badge.textContent).toBe("\u00d73");
+    const path = container.querySelector("path.react-flow__edge-path") as SVGPathElement;
+    expect(path.style.strokeWidth).toBe("3.5");
+  });
+  it("has no badge without bondMembers or with one member", () => {
+    expect(edge({}).container.querySelector(".flow-bond")).toBeNull();
+    cleanup();
+    expect(edge({ bondMembers: 1 }).container.querySelector(".flow-bond")).toBeNull();
+  });
+});

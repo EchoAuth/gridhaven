@@ -55,6 +55,9 @@ export default function LinkEdge(props: EdgeProps<LinkFlowEdge>) {
   const Glyph = linkGlyphs[kind];
   const visible = active || (showLabels && !!placed);
   const size = labelSize(label, speed);
+  const bondMembers = data?.bondMembers ?? 0;
+  const bonded = bondMembers >= 2;
+  const baseWidth = selected ? 2 : 1.5;
 
   return (
     <>
@@ -66,7 +69,7 @@ export default function LinkEdge(props: EdgeProps<LinkFlowEdge>) {
           className={data?.flow ? "link-edge--flow" : undefined}
           style={{
             stroke,
-            strokeWidth: selected ? 2 : 1.5,
+            strokeWidth: bonded ? baseWidth + 2 : baseWidth,
             strokeDasharray: DASH[kind],
             ["--flow-period" as string]: PERIOD[kind],
             strokeLinecap: kind === "virtual" ? "round" : "butt",
@@ -74,6 +77,20 @@ export default function LinkEdge(props: EdgeProps<LinkFlowEdge>) {
           }}
         />
       </g>
+      {bonded && (
+        <EdgeLabelRenderer>
+          <div
+            className="flow-bond"
+            role="img"
+            aria-label={`Bond of ${bondMembers} links`}
+            style={{
+              transform: `translate(-50%, -50%) translate(${labelX}px, ${labelY - ((label || speed) && visible ? 18 : 0)}px)`,
+            }}
+          >
+            <span className="num">{"×"}{bondMembers}</span>
+          </div>
+        </EdgeLabelRenderer>
+      )}
       {(label || speed) && visible && (
         <EdgeLabelRenderer>
           <div

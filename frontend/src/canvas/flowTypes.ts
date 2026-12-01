@@ -36,6 +36,8 @@ export interface LinkEdgeData extends Record<string, unknown> {
   flow?: boolean;
   /** Set on links re-anchored to a collapsed zone: how many real links it stands for. */
   count?: number;
+  /** Members of the bond this edge stands for (2 or more draws the badge). */
+  bondMembers?: number;
   /** Flow ids of the real links behind a re-anchored edge. */
   memberIds?: string[];
 }

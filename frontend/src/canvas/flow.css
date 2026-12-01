@@ -189,6 +189,27 @@
 .flow-pill[data-kind="vlan"] {
   color: var(--action);
 }
+/* Bond badge: sits on the label point, above the pill; accent fill, ink flips with the theme. */
+.flow-bond {
+  position: absolute;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  height: 24px;
+  box-sizing: border-box;
+  padding: 0 var(--s-1);
+  border-radius: 999px;
+  background: var(--action);
+  color: var(--action-ink);
+  border: 2px solid var(--g-alt);
+  font-size: 12px;
+  line-height: 1;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+  z-index: 1;
+}
 .flow-pill__speed {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;

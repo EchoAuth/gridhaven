@@ -199,3 +199,14 @@ describe("assignParallel", () => {
     expect([out[0].data?.parallelIndex, out[0].data?.parallelCount]).toEqual([0, 1]);
   });
 });
+
+describe("bond edges", () => {
+  const base = { id: 1, canvas_id: 1, source_id: 1, target_id: 2, kind: "ethernet" as const, label: "", vlan_id: null, speed_mbps: null, created_at: "", updated_at: "" };
+  it("maps member_count to bondMembers when bonded", () => {
+    expect(linkToEdge({ ...base, bond_id: 5, member_count: 2 }).data?.bondMembers).toBe(2);
+  });
+  it("leaves bondMembers unset for a plain link", () => {
+    expect(linkToEdge({ ...base, bond_id: null, member_count: 1 }).data?.bondMembers).toBeUndefined();
+    expect(linkToEdge(base).data?.bondMembers).toBeUndefined();
+  });
+});

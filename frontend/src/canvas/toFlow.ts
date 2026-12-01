@@ -15,6 +15,7 @@ export function linkToEdge(l: Link): LinkFlowEdge {
       speedMbps: l.speed_mbps,
       parallelIndex: 0,
       parallelCount: 1,
+      ...(l.bond_id != null && l.member_count != null ? { bondMembers: l.member_count } : {}),
     },
     zIndex: 0,
   };

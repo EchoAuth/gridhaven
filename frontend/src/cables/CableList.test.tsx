@@ -6,7 +6,7 @@ import CableList from "./CableList";
 
 vi.mock("../api/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../api/client")>();
-  return { ...actual, api: { deleteCable: vi.fn() } };
+  return { ...actual, api: { deleteCable: vi.fn(), createBond: vi.fn() } };
 });
 
 const node = { id: 1, label: "sw-core" } as Node;
@@ -113,5 +113,40 @@ describe("CableList", () => {
       <CableList node={node} state={{ status: "ready", data: [] }} readOnly onRetry={vi.fn()} onSelectPeer={vi.fn()} onDeleted={vi.fn()} />,
     );
     expect(screen.getByText("No cables")).toBeTruthy();
+  });
+
+  describe("bond selection", () => {
+    const other = (id: number, peer: number) =>
+      mk(id, { b: { node_id: peer, node_label: `p${peer}`, port_key: "e:1", side: "front" } });
+    const btn = () => screen.getByRole("button", { name: /Bond selected/ }) as HTMLButtonElement;
+
+    it("enables Bond selected for 2 cables to the same peer", () => {
+      render_({ canvasId: 1, state: { status: "ready", data: [mk(5), mk(6)] } });
+      expect(btn().disabled).toBe(true);
+      const boxes = screen.getAllByRole("checkbox");
+      fireEvent.click(boxes[0]);
+      fireEvent.click(boxes[1]);
+      expect(btn().textContent).toBe("Bond selected (2)");
+      expect(btn().disabled).toBe(false);
+    });
+
+    it("disables it with a reason for different peers", () => {
+      render_({ canvasId: 1, state: { status: "ready", data: [other(5, 2), other(6, 3)] } });
+      screen.getAllByRole("checkbox").forEach((b) => fireEvent.click(b));
+      expect(btn().disabled).toBe(true);
+      const why = document.getElementById(btn().getAttribute("aria-describedby") ?? "");
+      expect(why?.textContent).toMatch(/same device/);
+    });
+
+    it("gives bonded cables a chip and no checkbox, and hides selection when read-only", () => {
+      const bonds = [{ id: 9, name: "lag0" }] as never;
+      render_({ canvasId: 1, bonds, state: { status: "ready", data: [mk(5, { bond_id: 9 }), mk(6)] } });
+      expect(screen.getAllByRole("checkbox")).toHaveLength(1);
+      expect(screen.getByText("in lag0")).toBeTruthy();
+      cleanup();
+      render_({ canvasId: 1, readOnly: true });
+      expect(screen.queryByRole("checkbox")).toBeNull();
+      expect(screen.queryByRole("button", { name: /Bond selected/ })).toBeNull();
+    });
   });
 });

@@ -251,3 +251,98 @@
     transition: none;
   }
 }
+
+/* Bonds */
+.cables__check {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--action);
+}
+.cables__check:focus-visible {
+  outline: 2px solid var(--selection);
+  outline-offset: 2px;
+}
+.bonds__chip {
+  display: inline-block;
+  max-width: 100%;
+  padding: 0 var(--s-2);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--g-alt);
+  color: var(--muted);
+  font-size: var(--t-label);
+  line-height: 20px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.bonds__item {
+  flex-direction: column;
+  align-items: stretch;
+}
+.bonds__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-1) var(--s-2);
+  min-width: 0;
+}
+.bonds__name {
+  min-width: 0;
+  max-width: 100%;
+  font-weight: 600;
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.bonds__members {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.bonds__member {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-2);
+  min-width: 0;
+  color: var(--muted);
+}
+.bonds__ports {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.bonds__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+}
+.bonds__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-1) var(--s-2);
+  margin-top: var(--s-2);
+}
+.bonds__why {
+  min-width: 0;
+  font-size: var(--t-label);
+  color: var(--muted);
+}
+.bonds__form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+  margin-top: var(--s-2);
+  padding: var(--s-3);
+  background: var(--g-alt);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  min-width: 0;
+}

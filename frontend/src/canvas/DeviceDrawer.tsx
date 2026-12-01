@@ -1,9 +1,11 @@
 import { useMemo, useState } from "react";
 import { Link as RouterLink, useInRouterContext } from "react-router";
 import type { CheckState, Link, Node, PortRow } from "../api/types";
+import BondList from "../cables/BondList";
 import CableComposer from "../cables/CableComposer";
 import CableList from "../cables/CableList";
 import LinkOnlyForm from "../cables/LinkOnlyForm";
+import { useBonds } from "../cables/useBonds";
 import { useCables } from "../cables/useCables";
 import ChecksSection from "../checks/ChecksSection";
 import NodeDocsButton from "../docs/NodeDocsButton";
@@ -95,8 +97,10 @@ export default function DeviceDrawer({
   const ports = usePorts(node.id, !!node.model_slug);
   const cables = useCables(canvasId);
   const cableData = cables.state.status === "ready" ? cables.state.data : [];
+  const bonds = useBonds(canvasId);
   const cablesChanged = () => {
     cables.reload();
+    bonds.reload();
     ports.reload();
     onCablesChanged();
   };
@@ -297,6 +301,24 @@ export default function DeviceDrawer({
           onRetry={cables.retry}
           onSelectPeer={onSelectPeer}
           onDeleted={cablesChanged}
+          canvasId={canvasId}
+          bonds={bonds.state.status === "ready" ? bonds.state.data : []}
+          onBonded={cablesChanged}
+        />
+      </section>
+
+      <section className="drawer__section" aria-labelledby={`bonds-${node.id}`}>
+        <h4 className="drawer__h" id={`bonds-${node.id}`}>
+          Bonds
+        </h4>
+        <BondList
+          node={node}
+          bonds={bonds.state}
+          cables={cableData}
+          readOnly={readOnly}
+          onRetry={bonds.retry}
+          onSelectPeer={onSelectPeer}
+          onChanged={cablesChanged}
         />
       </section>
 
