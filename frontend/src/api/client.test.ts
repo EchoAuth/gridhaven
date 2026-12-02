@@ -904,3 +904,60 @@ describe("backups, power, updates", () => {
     ]);
   });
 });
+
+describe("configs and logs", () => {
+  it("calls every endpoint with the right path and verb", async () => {
+    const f = respond(200, []);
+    vi.stubGlobal("fetch", f);
+    await api.listConfigs();
+    await api.listConfigs({ canvas_id: 4, node_id: 2, name: "running" });
+    await api.getConfig(7);
+    await api.createConfig(2, { name: "running", content: "a" });
+    await api.uploadConfig(2, new Blob(["a"]), "nginx");
+    await api.updateConfig(7, { notes: "n" });
+    await api.deleteConfig(7);
+    await api.diffConfigs(7, 8);
+    await api.listLogs();
+    await api.listLogs({
+      canvas_id: 4,
+      node_id: 2,
+      severity_max: 3,
+      q: "disk",
+      app: "smartd",
+      before_id: 90,
+      limit: 50,
+    });
+    await api.ingestLogs(2, { source: "agent", entries: [{ message: "x" }] });
+    await api.clearLogs(2);
+    const calls = f.mock.calls.map((c) => [c[0], c[1]?.method]);
+    expect(calls).toEqual([
+      ["/api/configs", "GET"],
+      ["/api/configs?canvas_id=4&node_id=2&name=running", "GET"],
+      ["/api/configs/7", "GET"],
+      ["/api/nodes/2/configs", "POST"],
+      ["/api/nodes/2/configs/upload", "POST"],
+      ["/api/configs/7", "PATCH"],
+      ["/api/configs/7", "DELETE"],
+      ["/api/configs/diff?a=7&b=8", "GET"],
+      ["/api/logs", "GET"],
+      [
+        "/api/logs?canvas_id=4&node_id=2&severity_max=3&q=disk&app=smartd&before_id=90&limit=50",
+        "GET",
+      ],
+      ["/api/nodes/2/logs", "POST"],
+      ["/api/nodes/2/logs", "DELETE"],
+    ]);
+  });
+
+  it("uploads as multipart without a content type header", async () => {
+    const f = respond(201, { created: true });
+    vi.stubGlobal("fetch", f);
+    await api.uploadConfig(2, new Blob(["a"]), "nginx");
+    const init = f.mock.calls[0][1];
+    expect(init?.body).toBeInstanceOf(FormData);
+    expect((init?.body as FormData).get("name")).toBe("nginx");
+    expect(init?.headers as Record<string, string>).not.toHaveProperty(
+      "Content-Type",
+    );
+  });
+});

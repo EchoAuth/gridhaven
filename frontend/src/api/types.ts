@@ -1597,3 +1597,92 @@ export interface OpsFilter {
   canvas_id?: number;
   node_id?: number;
 }
+
+export interface ConfigSnapshotOut {
+  id: number;
+  node_id: number;
+  node_label: string;
+  name: string;
+  sha256: string;
+  size_bytes: number;
+  source: string;
+  notes: string;
+  created_at: string;
+}
+
+export interface ConfigSnapshotDetail extends ConfigSnapshotOut {
+  content: string;
+}
+
+export interface ConfigCreateBody {
+  name: string;
+  content: string;
+  notes?: string;
+  source?: string;
+}
+
+export interface ConfigSnapshotUpdate {
+  name?: string;
+  notes?: string;
+}
+
+export interface ConfigCreateResult {
+  snapshot: ConfigSnapshotOut;
+  created: boolean;
+}
+
+export interface ConfigDiff {
+  a: ConfigSnapshotOut;
+  b: ConfigSnapshotOut;
+  diff: string;
+  added: number;
+  removed: number;
+  identical: boolean;
+}
+
+export interface ConfigFilter extends OpsFilter {
+  name?: string;
+}
+
+/** Syslog severity: 0 emergency down to 7 debug. */
+export interface LogEntryOut {
+  id: number;
+  node_id: number;
+  node_label: string;
+  ts: string;
+  received_at: string;
+  severity: number;
+  facility: string;
+  app: string;
+  host: string;
+  message: string;
+  source: string;
+}
+
+export interface LogLine {
+  ts?: string;
+  severity?: number;
+  facility?: string;
+  app?: string;
+  host?: string;
+  message: string;
+}
+
+export interface LogBatch {
+  source: string;
+  entries: LogLine[];
+}
+
+export interface LogIngestResult {
+  accepted: number;
+  pruned: number;
+}
+
+export interface LogFilter extends OpsFilter {
+  severity_max?: number;
+  q?: string;
+  app?: string;
+  since?: string;
+  before_id?: number;
+  limit?: number;
+}

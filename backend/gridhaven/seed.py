@@ -1,4 +1,5 @@
-from datetime import timedelta
+import hashlib
+from datetime import datetime, timedelta
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -12,6 +13,7 @@ from gridhaven.models import (
     Canvas,
     Check,
     CheckKind,
+    ConfigSnapshot,
     DnsRecord,
     Domain,
     Exposure,
@@ -19,6 +21,7 @@ from gridhaven.models import (
     HealthKind,
     Link,
     LinkKind,
+    LogEntry,
     Node,
     NodePort,
     NodeType,
@@ -74,6 +77,75 @@ Storage host on VLAN 20, reachable at 192.168.20.20.
 [[pve-01]] writes a full backup to `backups` every night. Keep two weeks of history.
 See [[network-overview]] for where this host sits.
 """
+
+
+GW_CONFIG = """hostname edge-gw
+interface wan
+  dhcp
+interface lan
+  address 192.168.1.1/24
+firewall
+  allow lan -> wan
+  deny wan -> lan
+dns
+  upstream 192.168.20.53
+ntp
+  server pool.ntp.org
+"""
+
+NAS_LOGS = (
+    (6, "daemon", "smbd", "connection from 192.168.20.31 accepted"),
+    (6, "daemon", "smbd", "session opened for user media"),
+    (5, "daemon", "snmpd", "Connection from UDP: [192.168.20.2]:41231"),
+    (6, "cron", "cron", "(root) CMD (/usr/local/bin/restic-nightly)"),
+    (4, "kern", "kernel", "ata2: link is slow to respond, please be patient"),
+    (3, "kern", "kernel", "ata2.00: failed command: READ FPDMA QUEUED"),
+    (4, "kern", "kernel", "sd 2:0:0:0: [sdb] tag#14 timing out command"),
+    (2, "kern", "smartd", "Device: /dev/sdb [SAT], 48 Currently unreadable sectors"),
+    (6, "authpriv", "sshd", "Accepted publickey for admin from 192.168.1.40 port 52222"),
+    (5, "authpriv", "sshd", "pam_unix(sshd:session): session opened for user admin"),
+    (4, "authpriv", "sshd", "Failed password for invalid user test from 203.0.113.9"),
+    (6, "daemon", "smbd", "session closed for user media"),
+    (7, "daemon", "nfsd", "nfsd: starting 8 threads"),
+    (6, "cron", "cron", "(root) CMD (run-parts /etc/cron.hourly)"),
+    (3, "daemon", "restic", "offsite: unable to open repository at b2:gridhaven-offsite"),
+    (6, "daemon", "restic", "nightly-restic: snapshot 4f9a1c2e saved"),
+    (5, "daemon", "systemd", "Started Daily apt download activities."),
+    (6, "daemon", "systemd", "Finished Daily apt upgrade and clean activities."),
+    (1, "kern", "kernel", "md0: raid5 array degraded, 1 of 2 devices failed"),
+    (6, "daemon", "smbd", "connection from 192.168.20.31 closed"),
+)
+
+
+def _seed_configs_logs(session: Session, router: Node, nas: Node, now: datetime) -> None:
+    second = GW_CONFIG.replace("192.168.20.53", "192.168.20.54").replace(
+        "deny wan -> lan", "deny wan -> any"
+    )
+    for age, content in ((timedelta(days=9), GW_CONFIG), (timedelta(days=1), second)):
+        session.add(
+            ConfigSnapshot(
+                node_id=router.id,
+                name="running",
+                content=content,
+                sha256=hashlib.sha256(content.encode()).hexdigest(),
+                size_bytes=len(content.encode()),
+                created_at=now - age,
+            )
+        )
+    for i, (severity, facility, app, message) in enumerate(NAS_LOGS):
+        session.add(
+            LogEntry(
+                node_id=nas.id,
+                ts=now - timedelta(minutes=(len(NAS_LOGS) - i) * 7),
+                received_at=now,
+                severity=severity,
+                facility=facility,
+                app=app,
+                host="nas-01",
+                message=message,
+                source="syslog",
+            )
+        )
 
 
 def seed_demo(session: Session) -> bool:
@@ -391,6 +463,8 @@ def seed_demo(session: Session) -> bool:
             ),
         ]
     )
+
+    _seed_configs_logs(session, gw, nas, now)
 
     vlans = {
         vid: Vlan(canvas_id=canvas.id, vid=vid, name=name)

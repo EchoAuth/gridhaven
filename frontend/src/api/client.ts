@@ -111,6 +111,17 @@ import type {
   UpsCreate,
   UpsOut,
   UpsUpdate,
+  ConfigCreateBody,
+  ConfigCreateResult,
+  ConfigDiff,
+  ConfigFilter,
+  ConfigSnapshotDetail,
+  ConfigSnapshotOut,
+  ConfigSnapshotUpdate,
+  LogBatch,
+  LogEntryOut,
+  LogFilter,
+  LogIngestResult,
   Exposure,
   ExposureCreate,
   ExposureUpdate,
@@ -215,7 +226,7 @@ async function send(
   body: unknown,
   accept: string | null,
   onResponse?: (res: Response) => void,
-  rawBody?: Blob,
+  rawBody?: Blob | FormData,
 ): Promise<Response> {
   const headers: Record<string, string> = {};
   if (shareKey) headers["X-Share-Key"] = shareKey;
@@ -223,7 +234,8 @@ async function send(
   const init: RequestInit = { method, credentials: "same-origin", headers };
   if (rawBody !== undefined) {
     init.body = rawBody;
-    headers["Content-Type"] = rawBody.type;
+    // A FormData body needs no header: the browser adds the multipart boundary.
+    if (rawBody instanceof Blob) headers["Content-Type"] = rawBody.type;
   } else if (body !== undefined) {
     init.body = JSON.stringify(body);
     headers["Content-Type"] = "application/json";
@@ -588,6 +600,54 @@ export const api = {
       "GET",
       `/updates/summary${opsQuery({ canvas_id: canvasId })}`,
     ),
+  listConfigs: (f: ConfigFilter = {}) =>
+    request<ConfigSnapshotOut[]>(
+      "GET",
+      `/configs${opsQuery(f, f.name !== undefined ? { name: f.name } : {})}`,
+    ),
+  getConfig: (id: number) =>
+    request<ConfigSnapshotDetail>("GET", `/configs/${id}`),
+  createConfig: (nodeId: number, b: ConfigCreateBody) =>
+    request<ConfigCreateResult>("POST", `/nodes/${nodeId}/configs`, b),
+  uploadConfig: async (
+    nodeId: number,
+    file: Blob,
+    name: string,
+  ): Promise<ConfigCreateResult> => {
+    const form = new FormData();
+    form.append("file", file);
+    form.append("name", name);
+    return (await (
+      await send(
+        "POST",
+        `/nodes/${nodeId}/configs/upload`,
+        undefined,
+        null,
+        undefined,
+        form,
+      )
+    ).json()) as ConfigCreateResult;
+  },
+  updateConfig: (id: number, b: ConfigSnapshotUpdate) =>
+    request<ConfigSnapshotOut>("PATCH", `/configs/${id}`, b),
+  deleteConfig: (id: number) => request<void>("DELETE", `/configs/${id}`),
+  diffConfigs: (a: number, b: number) =>
+    request<ConfigDiff>("GET", `/configs/diff?a=${a}&b=${b}`),
+  listLogs: (f: LogFilter = {}) => {
+    const extra: Record<string, string> = {};
+    if (f.severity_max !== undefined)
+      extra.severity_max = String(f.severity_max);
+    if (f.q) extra.q = f.q;
+    if (f.app) extra.app = f.app;
+    if (f.since) extra.since = f.since;
+    if (f.before_id !== undefined) extra.before_id = String(f.before_id);
+    if (f.limit !== undefined) extra.limit = String(f.limit);
+    return request<LogEntryOut[]>("GET", `/logs${opsQuery(f, extra)}`);
+  },
+  ingestLogs: (nodeId: number, b: LogBatch) =>
+    request<LogIngestResult>("POST", `/nodes/${nodeId}/logs`, b),
+  clearLogs: (nodeId: number) =>
+    request<void>("DELETE", `/nodes/${nodeId}/logs`),
   listDomains: (canvasId: number) =>
     request<Domain[]>("GET", `/domains?canvas_id=${canvasId}`),
   getDomain: (id: number) => request<Domain>("GET", `/domains/${id}`),

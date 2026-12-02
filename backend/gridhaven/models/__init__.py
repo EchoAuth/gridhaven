@@ -14,6 +14,7 @@ from gridhaven.models.bond import Bond
 from gridhaven.models.cable import Cable
 from gridhaven.models.canvas import Canvas, Link, LinkKind, Node, NodeType, Zone, ZoneKind
 from gridhaven.models.check import Check, CheckKind, CheckResult, CheckState
+from gridhaven.models.configlogs import ConfigSnapshot, LogEntry
 from gridhaven.models.device_model import DeviceModel
 from gridhaven.models.discovery import DiscoveredHost, ScanJob
 from gridhaven.models.docs import Page, PageRevision
@@ -42,6 +43,7 @@ __all__ = [
     "BackupJob",
     "Bond",
     "Cable",
+    "ConfigSnapshot",
     "Canvas",
     "Check",
     "CheckKind",
@@ -61,6 +63,7 @@ __all__ = [
     "IpLease",
     "Link",
     "LinkKind",
+    "LogEntry",
     "Node",
     "NodeEvent",
     "NodePort",

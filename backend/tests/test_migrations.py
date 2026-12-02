@@ -47,6 +47,8 @@ EXPECTED = {
     "domains",
     "dns_records",
     "exposures",
+    "config_snapshots",
+    "log_entries",
 }
 
 

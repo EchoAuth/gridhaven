@@ -368,6 +368,21 @@ Three table-first Monitoring pages. Every row belongs to a node (404 for an unkn
 - `GET /api/updates/summary?canvas_id=` - per node `total`, `security_count` and `state` (`security`, `pending`, `ok`).
 - Plugin ingest: `POST /api/nodes/{node_id}/backups/observations`, `POST /api/nodes/{node_id}/ups/observations` and `POST /api/nodes/{node_id}/updates/observations` take `{source, items}` (up to 500 items) and return `created`, `updated` and `removed`. A blank or `manual` source returns 422. Items upsert by the unique key within the node and source. For updates the batch is the full list: rows of that node and source missing from it are deleted and counted in `removed`. Manual rows are never touched.
 
+## Configs and Logs
+
+Config snapshots and log lines belong to a node (404 for an unknown one). Both lists filter by `canvas_id` and `node_id`.
+
+- `GET /api/configs?canvas_id=&node_id=&name=` - snapshots newest first with `node_label`, `name`, `sha256`, `size_bytes`, `source` and `notes`, but no content. `GET /api/configs/{config_id}` adds `content`.
+- `POST /api/nodes/{node_id}/configs` - `{name, content, notes, source}` (`name` defaults to `running`, `source` to `manual`). Returns 201 `{snapshot, created: true}`. When the newest snapshot of that node and `name` has the same sha256, nothing is stored and it returns 200 with the existing one and `created: false`. Content over `GRIDHAVEN_CONFIG_MAX_BYTES` (1 MiB) returns 413; content with a NUL byte or not valid UTF-8 returns 422.
+- `POST /api/nodes/{node_id}/configs/upload` - multipart with `file` and form field `name`; the same results as above.
+- `PATCH /api/configs/{config_id}` changes `name` and `notes`; `DELETE /api/configs/{config_id}` returns 204.
+- `GET /api/configs/diff?a=&b=` - `{a, b, diff, added, removed, identical}` with a unified diff from `a` to `b`. The two snapshots may belong to different nodes; an unknown id returns 404.
+- `GET /api/logs?canvas_id=&node_id=&severity_max=&q=&app=&since=&before_id=&limit=` - lines newest first. `severity_max=3` returns severities 0 to 3 (syslog: 0 emergency to 7 debug; outside 0 to 7 returns 422). `q` is a case-insensitive substring of the message, `app` an exact match, `since` an ISO time. For the next page pass the lowest `id` you have as `before_id`. `limit` defaults to 200, at most 1000 (422 above).
+- `POST /api/nodes/{node_id}/logs` - `{source, entries}` with up to 2000 entries of `{ts, severity, facility, app, host, message}`. `ts` defaults to now, `severity` to 6; an empty message returns 422. The source must not be blank or `manual`. Returns `accepted` and `pruned`.
+- `POST /api/nodes/{node_id}/logs/raw?source=` - a `text/plain` body of RFC 3164 or 5424 syslog lines (up to 2000; `source` defaults to `syslog`). The `<PRI>` becomes facility and severity, and the timestamp, host and app are read when present. A line that does not parse is kept whole at severity 6.
+- `DELETE /api/nodes/{node_id}/logs` clears one node's lines (204).
+- Retention: after each ingest and in the hourly sweep, lines older than `GRIDHAVEN_LOG_RETENTION_DAYS` (30) go, then each node keeps at most `GRIDHAVEN_LOG_MAX_ROWS_PER_NODE` (50000) lines, oldest first.
+
 ## Live events (SSE)
 
 `GET /api/events` keeps the connection open and sends frames in the form

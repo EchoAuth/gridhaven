@@ -13,6 +13,7 @@ from gridhaven.alerts.dispatch import dispatch_due
 from gridhaven.checks import events
 from gridhaven.checks.probes import ProbeResult, run_probe
 from gridhaven.config import Settings
+from gridhaven.configlogs.retention import prune_logs
 from gridhaven.db import SessionLocal, get_engine, utcnow
 from gridhaven.health import upsert_cert
 from gridhaven.models import Check, CheckResult, CheckState, NodeEvent, NodePort, PortSource
@@ -188,6 +189,7 @@ async def scheduler_loop(settings: Settings) -> None:
                             settings.check_retention_days,
                             settings.observation_ttl_hours,
                         )
+                        prune_logs(session, now)
                     last_purge = now
             except asyncio.CancelledError:
                 raise
