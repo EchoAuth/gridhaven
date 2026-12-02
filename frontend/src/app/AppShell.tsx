@@ -10,31 +10,7 @@ import {
   setLinkStyle,
   syncLinkStyleFromServer,
 } from "../canvas/linkStyle";
-import {
-  CanvasIcon,
-  CloseIcon,
-  CommandIcon,
-  DiscoveryIcon,
-  DocsIcon,
-  ModelsIcon,
-  ImportIcon,
-  MenuIcon,
-  ServicesIcon,
-  HealthIcon,
-  BackupsIcon,
-  PowerIcon,
-  UpdatesIcon,
-  ConfigsIcon,
-  LogsIcon,
-  MediaIcon,
-  RackIcon,
-  FloorPlanIcon,
-  IpIcon,
-  DomainsIcon,
-  ExposureIcon,
-  AlertsIcon,
-  SettingsIcon,
-} from "../icons/nav";
+import { CloseIcon, CommandIcon, MenuIcon } from "../icons/nav";
 import {
   THEME_CHOICES,
   applyTheme,
@@ -44,38 +20,14 @@ import {
 } from "../theme";
 import { CommandsProvider, useCommands, useRegisterCommands } from "./commands";
 import { useHotkeys } from "./hotkeys";
+import { NAV, NAV_GROUPS, SHARE_NAV } from "./nav";
 import PageLoading from "./PageLoading";
 import ThemeSwitcher, { themeLabel } from "./ThemeSwitcher";
 import { ActionsSlotContext } from "./TopbarActions";
 import type { Canvas } from "../api/types";
 import "./shell.css";
 
-const NAV = [
-  { to: "/canvas", label: "Canvas", Icon: CanvasIcon },
-  { to: "/services", label: "Services", Icon: ServicesIcon },
-  { to: "/health", label: "Health", Icon: HealthIcon },
-  { to: "/backups", label: "Backups", Icon: BackupsIcon },
-  { to: "/power", label: "Power", Icon: PowerIcon },
-  { to: "/updates", label: "Updates", Icon: UpdatesIcon },
-  { to: "/configs", label: "Configs", Icon: ConfigsIcon },
-  { to: "/logs", label: "Logs", Icon: LogsIcon },
-  { to: "/media", label: "Media", Icon: MediaIcon },
-  { to: "/racks", label: "Racks", Icon: RackIcon },
-  { to: "/floor-plans", label: "Floor plans", Icon: FloorPlanIcon },
-  { to: "/ip", label: "IP addresses", Icon: IpIcon },
-  { to: "/domains", label: "Domains", Icon: DomainsIcon },
-  { to: "/exposure", label: "Exposure", Icon: ExposureIcon },
-  { to: "/alerts", label: "Alerts", Icon: AlertsIcon },
-  { to: "/discovery", label: "Discovery", Icon: DiscoveryIcon },
-  { to: "/import", label: "Import", Icon: ImportIcon },
-  { to: "/docs", label: "Docs", Icon: DocsIcon },
-  { to: "/models", label: "Models", Icon: ModelsIcon },
-  { to: "/settings", label: "Settings", Icon: SettingsIcon },
-];
-
 const stamp = () => Date.now();
-
-const SHARE_NAV = new Set(["/canvas", "/docs"]);
 
 export default function AppShell() {
   return (
@@ -169,10 +121,11 @@ function Shell() {
   }, [menuOpen]);
 
   const appName = meta?.app_name ?? "Gridhaven";
-  const nav = (readOnly ? NAV.filter((n) => SHARE_NAV.has(n.to)) : NAV).map((n) => ({
-    ...n,
-    href: `${base}${n.to}`,
-  }));
+  const groups = NAV_GROUPS.map((g) => ({
+    ...g,
+    items: readOnly ? g.items.filter((n) => SHARE_NAV.has(n.to)) : g.items,
+  })).filter((g) => g.items.length > 0);
+  const nav = groups.flatMap((g) => g.items.map((n) => ({ ...n, group: g.label, href: `${base}${n.to}` })));
   const inner = base && location.pathname.startsWith(base) ? location.pathname.slice(base.length) : location.pathname;
   const current = NAV.find((n) => inner.startsWith(n.to));
   const title = current?.label ?? (import.meta.env.DEV && inner === "/dev/faceplates" ? "Faceplates" : "Not found");
@@ -199,6 +152,7 @@ function Shell() {
         label: `Navigate to ${n.label}`,
         group: "Navigate" as const,
         hint: n.to === "/canvas" ? "G C" : undefined,
+        keywords: [n.group, ...(n.keywords ?? [])],
         run: () => navigate(n.href),
       })),
       ...canvases.map((c) => ({
@@ -211,34 +165,16 @@ function Shell() {
         ? []
         : [
             {
-              id: "services:go",
-              label: "Go to Services",
-              group: "Navigate" as const,
-              run: () => navigate("/services"),
-            },
-            {
               id: "services:down",
               label: "Services: only down",
               group: "Navigate" as const,
               run: () => navigate("/services?down=1"),
             },
             {
-              id: "health:go",
-              label: "Go to Health",
-              group: "Navigate" as const,
-              run: () => navigate("/health"),
-            },
-            {
               id: "health:problems",
               label: "Health: problems only",
               group: "Navigate" as const,
               run: () => navigate("/health?problems=1"),
-            },
-            {
-              id: "backups:go",
-              label: "Go to Backups",
-              group: "Navigate" as const,
-              run: () => navigate("/backups"),
             },
             {
               id: "backups:new",
@@ -253,22 +189,10 @@ function Shell() {
               run: () => navigate("/backups?problems=1"),
             },
             {
-              id: "power:go",
-              label: "Go to Power",
-              group: "Navigate" as const,
-              run: () => navigate("/power"),
-            },
-            {
               id: "power:new",
               label: "New UPS",
               group: "Navigate" as const,
               run: () => navigate("/power?new=1"),
-            },
-            {
-              id: "updates:go",
-              label: "Go to Updates",
-              group: "Navigate" as const,
-              run: () => navigate("/updates"),
             },
             {
               id: "updates:security",
@@ -277,22 +201,10 @@ function Shell() {
               run: () => navigate("/updates?security=1"),
             },
             {
-              id: "configs:go",
-              label: "Go to Configs",
-              group: "Navigate" as const,
-              run: () => navigate("/configs"),
-            },
-            {
               id: "configs:new",
               label: "New config snapshot",
               group: "Navigate" as const,
               run: () => navigate("/configs?new=1"),
-            },
-            {
-              id: "logs:go",
-              label: "Go to Logs",
-              group: "Navigate" as const,
-              run: () => navigate("/logs"),
             },
             {
               id: "logs:errors",
@@ -301,22 +213,10 @@ function Shell() {
               run: () => navigate("/logs?severity=3"),
             },
             {
-              id: "media:go",
-              label: "Go to Media",
-              group: "Navigate" as const,
-              run: () => navigate("/media"),
-            },
-            {
               id: "media:upload",
               label: "Upload media",
               group: "Navigate" as const,
               run: () => navigate("/media?upload=1"),
-            },
-            {
-              id: "racks:go",
-              label: "Go to Racks",
-              group: "Navigate" as const,
-              run: () => navigate("/racks"),
             },
             {
               id: "racks:new",
@@ -325,22 +225,10 @@ function Shell() {
               run: () => navigate("/racks?new=1"),
             },
             {
-              id: "floorplans:go",
-              label: "Go to Floor plans",
-              group: "Navigate" as const,
-              run: () => navigate("/floor-plans"),
-            },
-            {
               id: "floorplans:new",
               label: "New floor plan",
               group: "Navigate" as const,
               run: () => navigate("/floor-plans?new=1"),
-            },
-            {
-              id: "ip:go",
-              label: "Go to IP addresses",
-              group: "Navigate" as const,
-              run: () => navigate("/ip"),
             },
             {
               id: "ip:new-subnet",
@@ -355,22 +243,10 @@ function Shell() {
               run: () => navigate("/ip?import=1"),
             },
             {
-              id: "domains:go",
-              label: "Go to Domains",
-              group: "Navigate" as const,
-              run: () => navigate("/domains"),
-            },
-            {
               id: "domains:new",
               label: "New domain",
               group: "Navigate" as const,
               run: () => navigate("/domains?new=1"),
-            },
-            {
-              id: "exposure:go",
-              label: "Go to Exposure",
-              group: "Navigate" as const,
-              run: () => navigate("/exposure"),
             },
             {
               id: "exposure:new",
@@ -385,22 +261,10 @@ function Shell() {
               run: () => navigate("/exposure?import=1"),
             },
             {
-              id: "alerts:go",
-              label: "Go to Alerts",
-              group: "Navigate" as const,
-              run: () => navigate("/alerts"),
-            },
-            {
               id: "alerts:new-target",
               label: "Alerts: add target",
               group: "Navigate" as const,
               run: () => navigate("/alerts?new-target=1"),
-            },
-            {
-              id: "discovery:go",
-              label: "Go to Discovery",
-              group: "Navigate" as const,
-              run: () => navigate("/discovery"),
             },
             {
               id: "discovery:scan",
@@ -415,22 +279,10 @@ function Shell() {
               run: () => navigate("/discovery", { state: { focusProxmox: stamp() } }),
             },
             {
-              id: "models:go",
-              label: "Go to Models",
-              group: "Navigate" as const,
-              run: () => navigate("/models"),
-            },
-            {
               id: "models:import",
               label: "Models: import YAML",
               group: "Devices" as const,
               run: () => navigate("/models", { state: { importYaml: stamp() } }),
-            },
-            {
-              id: "import:go",
-              label: "Go to Import",
-              group: "Navigate" as const,
-              run: () => navigate("/import"),
             },
             {
               id: "import:file",
@@ -537,11 +389,18 @@ function Shell() {
       <aside className={`sidebar${menuOpen ? " is-open" : ""}`} id="primary-nav">
         <div className="sidebar__brand">{appName}</div>
         <nav aria-label="Primary" className="sidebar__nav">
-          {nav.map(({ to, href, label, Icon }) => (
-            <NavLink key={to} to={href} className="navlink" title={label} onClick={() => setMenuOpen(false)}>
-              <Icon />
-              <span className="navlink__label">{label}</span>
-            </NavLink>
+          {groups.map((g) => (
+            <div key={g.id} role="group" aria-labelledby={`nav-group-${g.id}`} className="sidebar__section">
+              <h2 className="sidebar__group" id={`nav-group-${g.id}`}>
+                {g.label}
+              </h2>
+              {g.items.map(({ to, label, Icon }) => (
+                <NavLink key={to} to={`${base}${to}`} className="navlink" title={label} onClick={() => setMenuOpen(false)}>
+                  <Icon />
+                  <span className="navlink__label">{label}</span>
+                </NavLink>
+              ))}
+            </div>
           ))}
         </nav>
         <div className="sidebar__foot num">{meta ? `v${meta.version}` : ""}</div>

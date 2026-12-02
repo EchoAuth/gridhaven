@@ -32,7 +32,7 @@ export default function CommandPalette({
   }, []);
 
   const shown = useMemo(() => {
-    const ranked = rank(query, commands, (c) => c.label);
+    const ranked = rank(query, commands, (c) => (c.keywords?.length ? `${c.label} ${c.keywords.join(" ")}` : c.label));
     return GROUPS.flatMap((g) => ranked.filter((c) => c.group === g));
   }, [query, commands]);
 

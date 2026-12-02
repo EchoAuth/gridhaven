@@ -16,6 +16,7 @@ export type Command = {
   label: string;
   group: "Navigate" | "Canvas" | "Devices" | "Docs" | "App";
   hint?: string;
+  keywords?: string[];
   run: () => void;
 };
 

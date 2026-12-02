@@ -44,11 +44,17 @@ afterEach(() => {
 });
 
 describe("AppShell", () => {
-  it("has twenty nav links with the active one marked", async () => {
+  it("has twenty nav links in six headed groups with the active one marked", async () => {
     await mount("/docs");
     const nav = screen.getByRole("navigation", { name: "Primary" });
     const links = nav.querySelectorAll("a");
     expect(links.length).toBe(20);
+    const headings = [...nav.querySelectorAll("h2.sidebar__group")].map((h) => h.textContent);
+    expect(headings).toEqual(["Map", "Monitor", "Inventory", "Network", "Knowledge", "System"]);
+    for (const g of nav.querySelectorAll('[role="group"]')) {
+      const h = g.querySelector("h2");
+      expect(g.getAttribute("aria-labelledby")).toBe(h?.id);
+    }
     const active = nav.querySelector('[aria-current="page"]');
     expect(active?.textContent).toBe("Docs");
     expect(await screen.findByText("v1.2.3")).toBeTruthy();
@@ -169,7 +175,7 @@ describe("AppShell", () => {
   it("offers Services commands in the palette", async () => {
     const { router } = await mount("/docs");
     fireEvent.keyDown(document.body, { key: "k", ctrlKey: true });
-    fireEvent.click(await screen.findByRole("option", { name: /Go to Services/ }));
+    fireEvent.click(await screen.findByRole("option", { name: /Navigate to Services/ }));
     expect(router.state.location.pathname).toBe("/services");
     fireEvent.keyDown(document.body, { key: "k", ctrlKey: true });
     fireEvent.click(await screen.findByRole("option", { name: /Services: only down/ }));
@@ -181,7 +187,7 @@ describe("AppShell", () => {
     const { router } = await mount("/docs");
     expect(screen.getAllByRole("link", { name: "Health" }).length).toBeGreaterThan(0);
     fireEvent.keyDown(document.body, { key: "k", ctrlKey: true });
-    fireEvent.click(await screen.findByRole("option", { name: /Go to Health/ }));
+    fireEvent.click(await screen.findByRole("option", { name: /Navigate to Health/ }));
     expect(router.state.location.pathname).toBe("/health");
     fireEvent.keyDown(document.body, { key: "k", ctrlKey: true });
     fireEvent.click(await screen.findByRole("option", { name: /Health: problems only/ }));
@@ -192,7 +198,7 @@ describe("AppShell", () => {
     const { router } = await mount("/docs");
     expect(screen.getAllByRole("link", { name: "Racks" }).length).toBeGreaterThan(0);
     fireEvent.keyDown(document.body, { key: "k", ctrlKey: true });
-    fireEvent.click(await screen.findByRole("option", { name: /Go to Racks/ }));
+    fireEvent.click(await screen.findByRole("option", { name: /Navigate to Racks/ }));
     expect(router.state.location.pathname).toBe("/racks");
     fireEvent.keyDown(document.body, { key: "k", ctrlKey: true });
     fireEvent.click(await screen.findByRole("option", { name: /New rack/ }));
@@ -203,7 +209,7 @@ describe("AppShell", () => {
     const { router } = await mount("/docs");
     expect(screen.getAllByRole("link", { name: "Floor plans" }).length).toBeGreaterThan(0);
     fireEvent.keyDown(document.body, { key: "k", ctrlKey: true });
-    fireEvent.click(await screen.findByRole("option", { name: /Go to Floor plans/ }));
+    fireEvent.click(await screen.findByRole("option", { name: /Navigate to Floor plans/ }));
     expect(router.state.location.pathname).toBe("/floor-plans");
     fireEvent.keyDown(document.body, { key: "k", ctrlKey: true });
     fireEvent.click(await screen.findByRole("option", { name: /New floor plan/ }));
@@ -214,7 +220,7 @@ describe("AppShell", () => {
     const { router } = await mount("/docs");
     expect(screen.getAllByRole("link", { name: "IP addresses" }).length).toBeGreaterThan(0);
     fireEvent.keyDown(document.body, { key: "k", ctrlKey: true });
-    fireEvent.click(await screen.findByRole("option", { name: /Go to IP addresses/ }));
+    fireEvent.click(await screen.findByRole("option", { name: /Navigate to IP addresses/ }));
     expect(router.state.location.pathname).toBe("/ip");
     fireEvent.keyDown(document.body, { key: "k", ctrlKey: true });
     fireEvent.click(await screen.findByRole("option", { name: /New subnet/ }));
@@ -232,11 +238,11 @@ describe("AppShell", () => {
       fireEvent.keyDown(document.body, { key: "k", ctrlKey: true });
       fireEvent.click(await screen.findByRole("option", { name }));
     };
-    await run(/Go to Domains/);
+    await run(/Navigate to Domains/);
     expect(router.state.location.pathname).toBe("/domains");
     await run(/New domain/);
     expect(router.state.location.pathname + router.state.location.search).toBe("/domains?new=1");
-    await run(/Go to Exposure/);
+    await run(/Navigate to Exposure/);
     expect(router.state.location.pathname).toBe("/exposure");
     await run(/New exposure/);
     expect(router.state.location.search).toBe("?new=1");
@@ -253,12 +259,12 @@ describe("AppShell", () => {
       fireEvent.click(await screen.findByRole("option", { name }));
       return router.state.location.pathname + router.state.location.search;
     };
-    expect(await run(/Go to Backups/)).toBe("/backups");
+    expect(await run(/Navigate to Backups/)).toBe("/backups");
     expect(await run(/New backup job/)).toBe("/backups?new=1");
     expect(await run(/Backups: problems only/)).toBe("/backups?problems=1");
-    expect(await run(/Go to Power/)).toBe("/power");
+    expect(await run(/Navigate to Power/)).toBe("/power");
     expect(await run(/New UPS/)).toBe("/power?new=1");
-    expect(await run(/Go to Updates/)).toBe("/updates");
+    expect(await run(/Navigate to Updates/)).toBe("/updates");
     expect(await run(/Updates: security only/)).toBe("/updates?security=1");
   });
 
@@ -271,23 +277,23 @@ describe("AppShell", () => {
       fireEvent.click(await screen.findByRole("option", { name }));
       return router.state.location.pathname + router.state.location.search;
     };
-    expect(await run(/Go to Configs/)).toBe("/configs");
+    expect(await run(/Navigate to Configs/)).toBe("/configs");
     expect(await run(/New config snapshot/)).toBe("/configs?new=1");
-    expect(await run(/Go to Logs/)).toBe("/logs");
+    expect(await run(/Navigate to Logs/)).toBe("/logs");
     expect(await run(/Logs: errors only/)).toBe("/logs?severity=3");
   });
 
-  it("shows Media in the sidebar after Logs and offers its commands", async () => {
+  it("shows Media in the sidebar after Configs and offers its commands", async () => {
     const { router } = await mount("/docs");
     const nav = screen.getByRole("navigation", { name: "Primary" });
     const labels = [...nav.querySelectorAll("a")].map((a) => a.textContent);
-    expect(labels.indexOf("Media")).toBe(labels.indexOf("Logs") + 1);
+    expect(labels.indexOf("Media")).toBe(labels.indexOf("Configs") + 1);
     const run = async (name: RegExp) => {
       fireEvent.keyDown(document.body, { key: "k", ctrlKey: true });
       fireEvent.click(await screen.findByRole("option", { name }));
       return router.state.location.pathname + router.state.location.search;
     };
-    expect(await run(/Go to Media/)).toBe("/media");
+    expect(await run(/Navigate to Media/)).toBe("/media");
     expect(await run(/Upload media/)).toBe("/media?upload=1");
   });
 
@@ -295,10 +301,44 @@ describe("AppShell", () => {
     const { router } = await mount("/docs");
     expect(screen.getAllByRole("link", { name: "Alerts" }).length).toBeGreaterThan(0);
     fireEvent.keyDown(document.body, { key: "k", ctrlKey: true });
-    fireEvent.click(await screen.findByRole("option", { name: /Go to Alerts/ }));
+    fireEvent.click(await screen.findByRole("option", { name: /Navigate to Alerts/ }));
     expect(router.state.location.pathname).toBe("/alerts");
     fireEvent.keyDown(document.body, { key: "k", ctrlKey: true });
     fireEvent.click(await screen.findByRole("option", { name: /Alerts: add target/ }));
     expect(router.state.location.search).toBe("?new-target=1");
+  });
+
+  it("lists one Navigate command per nav item and no Go to commands", async () => {
+    await mount("/docs");
+    fireEvent.keyDown(document.body, { key: "k", ctrlKey: true });
+    const input = await screen.findByRole("combobox");
+    const labels = screen.getAllByRole("option").map((o) => o.textContent ?? "");
+    expect(labels.filter((l) => l.startsWith("Navigate to ")).length).toBe(20);
+    expect(labels.some((l) => l.startsWith("Go to "))).toBe(false);
+    fireEvent.change(input, { target: { value: "monitor" } });
+    const hits = screen.getAllByRole("option").map((o) => o.textContent ?? "");
+    for (const n of ["Services", "Health", "Alerts", "Logs"])
+      expect(hits.some((l) => l.includes(`Navigate to ${n}`))).toBe(true);
+  });
+
+  it("renders only Map and Knowledge groups in share mode", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockImplementation((url: string) =>
+        Promise.resolve({
+          ok: true,
+          status: 200,
+          statusText: "",
+          json: () =>
+            Promise.resolve(url.endsWith("/api/auth/status") ? { ...AUTHED, authenticated: false, share: true } : []),
+        }),
+      ),
+    );
+    const router = createMemoryRouter(routes, { initialEntries: ["/share/abc/canvas"] });
+    render(<RouterProvider router={router} />);
+    const nav = await screen.findByRole("navigation", { name: "Primary" });
+    const headings = [...nav.querySelectorAll("h2.sidebar__group")].map((h) => h.textContent);
+    expect(headings).toEqual(["Map", "Knowledge"]);
+    expect(nav.querySelectorAll("a").length).toBe(2);
   });
 });

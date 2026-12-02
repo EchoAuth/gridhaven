@@ -58,7 +58,7 @@ const devChildren: RouteObject[] =
       ]
     : [];
 
-const appChildren: RouteObject[] = [
+export const appChildren: RouteObject[] = [
   { index: true, element: <Navigate to="/canvas" replace /> },
   { path: "canvas", element: <CanvasHome /> },
   { path: "canvas/:id", element: <CanvasView /> },

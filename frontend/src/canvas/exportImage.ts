@@ -1,5 +1,4 @@
 import { getNodesBounds, getViewportForBounds, type Node as RFNode } from "@xyflow/react";
-import { getFontEmbedCSS, toPng, toSvg } from "html-to-image";
 import type { CanvasPattern, LayoutFile } from "../api/types";
 import type { Theme } from "../themes";
 import { resolvePattern } from "./canvasPattern";
@@ -120,7 +119,7 @@ let fontCss: Promise<string> | null = null;
 /** Geist and Geist Mono as embedded CSS, built once per session. */
 function fonts(target: HTMLElement): Promise<string> {
   if (!fontCss) {
-    fontCss = getFontEmbedCSS(target).catch(() => {
+    fontCss = import("html-to-image").then((m) => m.getFontEmbedCSS(target)).catch(() => {
       fontCss = null;
       return "";
     });
@@ -197,6 +196,7 @@ export async function exportCanvasImage(
   const lod = el.getAttribute("data-lod");
   el.setAttribute("data-lod", "mid");
   try {
+    const { toPng, toSvg } = await import("html-to-image");
     url = kind === "png" ? await toPng(target, options) : tagSvg(await toSvg(target, options), theme.id);
   } catch {
     throw new Error("Could not render the canvas image");

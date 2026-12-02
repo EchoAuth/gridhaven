@@ -80,6 +80,28 @@
   flex-direction: column;
   gap: var(--s-1);
   padding: var(--s-2);
+  overflow-y: auto;
+  min-height: 0;
+}
+
+.sidebar__section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-1);
+}
+
+.sidebar__group {
+  margin: var(--s-4) 0 var(--s-1);
+  padding: 0 var(--s-3);
+  font-size: var(--t-label);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: none;
+  color: var(--muted);
+}
+
+.sidebar__section:first-child .sidebar__group {
+  margin-top: var(--s-2);
 }
 
 .navlink {
@@ -147,6 +169,20 @@
     justify-content: center;
     padding: 0;
   }
+  .sidebar__group {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .sidebar__section + .sidebar__section {
+    margin-top: var(--s-2);
+    padding-top: var(--s-2);
+    border-top: 1px solid var(--line);
+  }
   .navlink__label {
     position: absolute;
     width: 1px;
@@ -204,6 +240,23 @@
   }
   .sidebar__brand {
     display: none;
+  }
+  .sidebar__group {
+    position: static;
+    width: auto;
+    height: auto;
+    margin: var(--s-4) 0 var(--s-1);
+    padding: 0 var(--s-3);
+    overflow: visible;
+    clip-path: none;
+  }
+  .sidebar__section:first-child .sidebar__group {
+    margin-top: var(--s-2);
+  }
+  .sidebar__section + .sidebar__section {
+    margin-top: 0;
+    padding-top: 0;
+    border-top: 0;
   }
   .navlink {
     justify-content: flex-start;
