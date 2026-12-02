@@ -20,6 +20,8 @@ const Health = lazy(() => import("./pages/Health"));
 const Racks = lazy(() => import("./pages/Racks"));
 const FloorPlans = lazy(() => import("./pages/FloorPlans"));
 const Ip = lazy(() => import("./pages/Ip"));
+const Domains = lazy(() => import("./pages/Domains"));
+const Exposure = lazy(() => import("./pages/Exposure"));
 const Alerts = lazy(() => import("./pages/Alerts"));
 const Services = lazy(() => import("./pages/Services"));
 const Settings = lazy(() => import("./pages/Settings"));
@@ -62,6 +64,9 @@ const appChildren: RouteObject[] = [
   { path: "floor-plans/:id", element: <FloorPlans /> },
   { path: "ip", element: <Ip /> },
   { path: "ip/subnets/:id", element: <Ip /> },
+  { path: "domains", element: <Domains /> },
+  { path: "domains/:id", element: <Domains /> },
+  { path: "exposure", element: <Exposure /> },
   { path: "alerts", element: <Alerts /> },
   { path: "discovery", element: <Discovery /> },
   { path: "import", element: <Import /> },

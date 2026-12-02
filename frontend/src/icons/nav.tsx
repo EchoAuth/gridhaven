@@ -236,3 +236,24 @@ export const IpIcon = (p: SVGProps<SVGSVGElement>) => (
     <path d="M5.5 5.75h2M5.5 14.25h2M10.5 8v4M13.5 8v4" />
   </Icon>
 );
+
+export const DomainsIcon = (p: SVGProps<SVGSVGElement>) => (
+  <Icon {...p}>
+    <circle cx="10" cy="10" r="7.5" />
+    <path d="M2.5 10h15M10 2.5c2.2 2.2 3.2 4.7 3.2 7.5S12.2 15.3 10 17.5C7.8 15.3 6.8 12.8 6.8 10S7.8 4.7 10 2.5Z" />
+  </Icon>
+);
+
+export const ExposureIcon = (p: SVGProps<SVGSVGElement>) => (
+  <Icon {...p}>
+    <rect x="2.5" y="11" width="15" height="6" rx="1" />
+    <path d="M5.5 14h2M10 11V4.5M6.8 7.2 10 4l3.2 3.2" />
+  </Icon>
+);
+
+export const WarningIcon = (p: SVGProps<SVGSVGElement>) => (
+  <Icon {...p}>
+    <path d="M10 3 17.5 16.5h-15L10 3Z" />
+    <path d="M10 8.5v3.5M10 14.25v.01" />
+  </Icon>
+);

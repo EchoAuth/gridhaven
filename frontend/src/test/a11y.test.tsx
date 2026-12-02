@@ -228,6 +228,39 @@ describe("accessibility", () => {
     await screen.findByText("nas-01");
     await expectNoA11yViolations(one.container);
   });
+  it("/domains, /domains/:id and /exposure", async () => {
+    const dom = {
+      id: 1, canvas_id: 1, name: "example.net", registrar: "Gandi", expires_at: "2027-03-01T00:00:00Z", auto_renew: true,
+      notes: "", days_left: 5, expiry_state: "critical", record_count: 1,
+    };
+    const rec = {
+      id: 5, domain_id: 1, name: "nas", fqdn: "nas.example.net", type: "A", value: "10.0.0.5", ttl: 300, proxied: false,
+      node_id: 5, node_label: "nas-01", notes: "",
+    };
+    const exp = {
+      id: 1, canvas_id: 1, kind: "port_forward", hostname: "", external_port: 8443, protocol: "tcp", node_id: 5,
+      node_label: "nas-01", internal_port: 8443, intended: false, source: "check", notes: "", last_seen_at: null,
+      flags: ["unintended", "admin_port"], flagged: true,
+    };
+    const extra: Handler = (url) => {
+      if (url.startsWith("/api/domains?")) return { body: [dom] };
+      if (url === "/api/domains/1") return { body: dom };
+      if (url === "/api/domains/1/records") return { body: [rec] };
+      if (url.startsWith("/api/exposures?")) return { body: [exp] };
+      return undefined;
+    };
+    const list = mount("/domains", {}, extra);
+    await screen.findByText("5 days left", { exact: false });
+    await expectNoA11yViolations(list.container);
+    cleanup();
+    const one = mount("/domains/1", {}, extra);
+    await screen.findByText("nas.example.net");
+    await expectNoA11yViolations(one.container);
+    cleanup();
+    const ex = mount("/exposure", {}, extra);
+    await screen.findByText("Admin port");
+    await expectNoA11yViolations(ex.container);
+  });
   it("/settings", async () => {
     const { container } = mount("/settings");
     await screen.findByRole("heading", { level: 1, name: "Settings" });

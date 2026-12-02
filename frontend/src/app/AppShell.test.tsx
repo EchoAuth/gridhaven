@@ -44,11 +44,11 @@ afterEach(() => {
 });
 
 describe("AppShell", () => {
-  it("has twelve nav links with the active one marked", async () => {
+  it("has fourteen nav links with the active one marked", async () => {
     await mount("/docs");
     const nav = screen.getByRole("navigation", { name: "Primary" });
     const links = nav.querySelectorAll("a");
-    expect(links.length).toBe(12);
+    expect(links.length).toBe(14);
     const active = nav.querySelector('[aria-current="page"]');
     expect(active?.textContent).toBe("Docs");
     expect(await screen.findByText("v1.2.3")).toBeTruthy();
@@ -222,6 +222,26 @@ describe("AppShell", () => {
     fireEvent.keyDown(document.body, { key: "k", ctrlKey: true });
     fireEvent.click(await screen.findByRole("option", { name: /Import DHCP leases/ }));
     expect(router.state.location.search).toBe("?import=1");
+  });
+
+  it("shows Domains and Exposure in the sidebar and offers their commands", async () => {
+    const { router } = await mount("/docs");
+    expect(screen.getAllByRole("link", { name: "Domains" }).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole("link", { name: "Exposure" }).length).toBeGreaterThan(0);
+    const run = async (name: RegExp) => {
+      fireEvent.keyDown(document.body, { key: "k", ctrlKey: true });
+      fireEvent.click(await screen.findByRole("option", { name }));
+    };
+    await run(/Go to Domains/);
+    expect(router.state.location.pathname).toBe("/domains");
+    await run(/New domain/);
+    expect(router.state.location.pathname + router.state.location.search).toBe("/domains?new=1");
+    await run(/Go to Exposure/);
+    expect(router.state.location.pathname).toBe("/exposure");
+    await run(/New exposure/);
+    expect(router.state.location.search).toBe("?new=1");
+    await run(/Import tunnel ingress/);
+    expect(router.state.location.pathname + router.state.location.search).toBe("/exposure?import=1");
   });
 
   it("shows Alerts in the sidebar and offers Alerts commands", async () => {
