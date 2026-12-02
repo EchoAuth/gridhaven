@@ -44,11 +44,11 @@ afterEach(() => {
 });
 
 describe("AppShell", () => {
-  it("has nineteen nav links with the active one marked", async () => {
+  it("has twenty nav links with the active one marked", async () => {
     await mount("/docs");
     const nav = screen.getByRole("navigation", { name: "Primary" });
     const links = nav.querySelectorAll("a");
-    expect(links.length).toBe(19);
+    expect(links.length).toBe(20);
     const active = nav.querySelector('[aria-current="page"]');
     expect(active?.textContent).toBe("Docs");
     expect(await screen.findByText("v1.2.3")).toBeTruthy();
@@ -275,6 +275,20 @@ describe("AppShell", () => {
     expect(await run(/New config snapshot/)).toBe("/configs?new=1");
     expect(await run(/Go to Logs/)).toBe("/logs");
     expect(await run(/Logs: errors only/)).toBe("/logs?severity=3");
+  });
+
+  it("shows Media in the sidebar after Logs and offers its commands", async () => {
+    const { router } = await mount("/docs");
+    const nav = screen.getByRole("navigation", { name: "Primary" });
+    const labels = [...nav.querySelectorAll("a")].map((a) => a.textContent);
+    expect(labels.indexOf("Media")).toBe(labels.indexOf("Logs") + 1);
+    const run = async (name: RegExp) => {
+      fireEvent.keyDown(document.body, { key: "k", ctrlKey: true });
+      fireEvent.click(await screen.findByRole("option", { name }));
+      return router.state.location.pathname + router.state.location.search;
+    };
+    expect(await run(/Go to Media/)).toBe("/media");
+    expect(await run(/Upload media/)).toBe("/media?upload=1");
   });
 
   it("shows Alerts in the sidebar and offers Alerts commands", async () => {

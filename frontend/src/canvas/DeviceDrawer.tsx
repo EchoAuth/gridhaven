@@ -8,6 +8,7 @@ import LinkOnlyForm from "../cables/LinkOnlyForm";
 import { useBonds } from "../cables/useBonds";
 import { useCables } from "../cables/useCables";
 import ChecksSection from "../checks/ChecksSection";
+import MediaSection from "../media/MediaSection";
 import NodeDocsButton from "../docs/NodeDocsButton";
 import { nodeIcons } from "../icons/nodes";
 import FrontPanel, { type PortState as PanelPortState } from "../models/FrontPanel";
@@ -403,6 +404,8 @@ export default function DeviceDrawer({
         refreshToken={checksTick}
         onChanged={onChecksChanged}
       />
+
+      <MediaSection key={`media-${node.id}`} nodeId={node.id} readOnly={readOnly} />
     </div>
   );
 }

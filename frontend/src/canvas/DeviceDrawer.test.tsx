@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ApiError, api } from "../api/client";
-import type { Cable, CheckState, Link, Node } from "../api/types";
+import type { Cable, CheckState, Link, MediaFile, Node } from "../api/types";
 import DeviceDrawer from "./DeviceDrawer";
 import { clearModelCache } from "../models/useModel";
 import { poe24 } from "../models/panelLayout.fixtures";
@@ -22,6 +22,11 @@ vi.mock("../api/client", async (importOriginal) => {
       deleteCable: vi.fn(),
       traceCable: vi.fn(() => new Promise(() => {})),
       getSnmp: vi.fn(() => new Promise(() => {})),
+      listMedia: vi.fn(() => new Promise(() => {})),
+      uploadMedia: vi.fn(),
+      updateMedia: vi.fn(),
+      deleteMedia: vi.fn(),
+      mediaFileUrl: (m: { url: string }) => m.url,
     }, };
 });
 vi.mock("../checks/ChecksSection", () => ({ default: () => <section aria-label="Checks stub" /> }));
@@ -420,6 +425,76 @@ describe("DeviceDrawer", () => {
       fireEvent.click(screen.getByRole("button", { name: "Trace port 1 (lan)" }));
       expect(await screen.findByText("unterminated")).toBeTruthy();
       expect(api.traceCable).toHaveBeenCalledWith(1, "lan", 1);
+    });
+  });
+
+  describe("media", () => {
+    const file = (over: Partial<MediaFile>): MediaFile => ({
+      id: 1,
+      node_id: 1,
+      node_name: "pve-01",
+      kind: "photo",
+      title: "Rack front",
+      original_name: "rack.jpg",
+      mime: "image/jpeg",
+      size_bytes: 2048,
+      sha256: "a".repeat(64),
+      created_at: "2026-01-01T00:00:00Z",
+      url: "/api/media/1/file",
+      ...over,
+    });
+    const rows = [
+      file({}),
+      file({ id: 2, kind: "manual", title: "Manual", original_name: "m.pdf", url: "/api/media/2/file" }),
+    ];
+
+    it("shows the Media section with a count, a thumbnail, a manual and upload and delete", async () => {
+      vi.mocked(api.listMedia).mockResolvedValueOnce(rows);
+      renderDrawer();
+      const section = within(await screen.findByRole("region", { name: /Media/ }));
+      await waitFor(() => expect(section.getByRole("heading", { name: "Media (2)" })).toBeTruthy());
+      expect(section.getByRole("img", { name: "Rack front" }).getAttribute("src")).toBe("/api/media/1/file");
+      expect(section.getByRole("link", { name: "Manual" })).toBeTruthy();
+      expect(section.getByRole("button", { name: "Delete Manual" })).toBeTruthy();
+      expect(section.getByRole("button", { name: "Upload" })).toBeTruthy();
+      expect(api.listMedia).toHaveBeenCalledWith({ node_id: 1 });
+    });
+
+    it("hides upload, rename and delete when read-only", async () => {
+      vi.mocked(api.listMedia).mockResolvedValueOnce(rows);
+      renderDrawer({ readOnly: true });
+      const section = within(await screen.findByRole("region", { name: /Media/ }));
+      await waitFor(() => expect(section.getByRole("heading", { name: "Media (2)" })).toBeTruthy());
+      expect(section.getByRole("img", { name: "Rack front" })).toBeTruthy();
+      expect(section.queryByRole("button", { name: "Upload" })).toBeNull();
+      expect(section.queryByRole("button", { name: /^Delete/ })).toBeNull();
+      expect(section.queryByRole("button", { name: /^Rename/ })).toBeNull();
+    });
+
+    it("caps the thumbnail strip at six and counts the rest", async () => {
+      const many = Array.from({ length: 8 }, (_, i) => file({ id: i + 1, title: `Photo ${i + 1}`, url: `/api/media/${i + 1}/file` }));
+      vi.mocked(api.listMedia).mockResolvedValueOnce(many);
+      renderDrawer();
+      await screen.findByRole("heading", { name: "Media (8)" });
+      expect(screen.getAllByRole("img", { name: /^Photo/ }).length).toBe(6);
+      expect(screen.getByText("+2 more")).toBeTruthy();
+    });
+
+    it("shows the empty text", async () => {
+      vi.mocked(api.listMedia).mockResolvedValueOnce([]);
+      renderDrawer();
+      expect(await screen.findByText("No photos or manuals for this device")).toBeTruthy();
+    });
+
+    it("shows an error with Retry that refetches", async () => {
+      vi.mocked(api.listMedia)
+        .mockRejectedValueOnce(new ApiError(500, "boom", "boom"))
+        .mockResolvedValueOnce(rows);
+      renderDrawer();
+      const section = within(await screen.findByRole("region", { name: /Media/ }));
+      await waitFor(() => expect(section.getByRole("alert").textContent).toContain("boom"));
+      fireEvent.click(section.getByRole("button", { name: "Retry" }));
+      expect(await screen.findByRole("heading", { name: "Media (2)" })).toBeTruthy();
     });
   });
 });

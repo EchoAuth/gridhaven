@@ -411,3 +411,5 @@ Photos and PDF manuals are stored per device (node) under `<data dir>/media`. Up
 - `GET /api/media/{media_id}/file` - the stored bytes with their mime type, `Content-Disposition: inline`, `X-Content-Type-Options: nosniff` and `Cache-Control: private, max-age=3600`. 404 when the file is missing.
 
 Deleting a device removes its media rows and files.
+
+The web app shows these on the `/media` page, grouped by device, and in the Media section of the canvas device drawer.

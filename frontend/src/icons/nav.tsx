@@ -293,3 +293,10 @@ export const LogsIcon = (p: SVGProps<SVGSVGElement>) => (
     <path d="M6 7.5h1M9 7.5h5M6 10.5h1M9 10.5h3.5M6 13.5h1M9 13.5h5" />
   </Icon>
 );
+
+export const MediaIcon = (p: SVGProps<SVGSVGElement>) => (
+  <Icon {...p}>
+    <path d="M3.5 3.5h9l4 4v9h-13z" />
+    <path d="M12.5 3.5v4h4M6 14l3-3.5 2 2 1.5-1.5 2 3" />
+  </Icon>
+);
