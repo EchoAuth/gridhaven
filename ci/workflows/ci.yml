@@ -57,6 +57,8 @@ jobs:
       - run: shellcheck scripts/*.sh scripts/tests/*.sh
       - run: bash scripts/tests/test_install.sh
       - run: bash scripts/tests/test_proxmox_lxc.sh
+      - run: bash scripts/tests/test_check_links.sh
+      - run: python scripts/check-links.py
 
   docker:
     runs-on: ubuntu-latest

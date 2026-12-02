@@ -30,14 +30,50 @@ Exports use the active theme: canvas colour, background pattern, faceplates, lin
 
 ## Features
 
-- Canvas of devices with faceplates, typed links and VLAN or zone groups; layouts are saved per canvas and export as an image.
-- Zoom changes how much a card shows, and never its size: below 0.6 only the icon and status, from 0.6 to 1.2 the usual card, above 1.2 also the hostname and service ports. Image exports always use the usual card.
-- Live checks (ping, TCP, HTTP) with status on every node; results are kept for a configurable number of days.
-- Discovery: scan a subnet and add the hosts it finds to a canvas.
-- Imports from files and from a Proxmox server.
-- Docs with `[[wiki links]]` between pages and devices, and a revision history for every page.
-- Admin sign-in, API tokens, and a read-only share link.
+Features are listed by sidebar group. Each page has a short guide in [docs/pages.md](docs/pages.md).
+
+### Map
+
+- **Canvas**: devices with faceplates, typed links and VLAN or zone groups; layouts are saved per canvas and export as an image.
+  Zoom changes how much a card shows, and never its size: below 0.6 only the icon and status, from 0.6 to 1.2 the usual card, above 1.2 also the hostname and service ports. Image exports always use the usual card.
+- **Racks**: front and rear elevations with used units and power draw against a budget.
+- **Floor plans**: an image of a room with pins for devices and racks.
+
+### Monitor
+
+- **Services**: every check with its latest result, uptime and history; live checks (ping, TCP, HTTP) also show status on every node, and results are kept for a configurable number of days.
+- **Health**: certificates, storage pools, power supplies, sensors, disks and containers, each rated ok, warn or degraded.
+- **Alerts**: opt-in per service, with targets such as webhook, Discord, Slack, Telegram, ntfy, Gotify and SMTP. See [docs/alerts.md](docs/alerts.md).
+- **Logs**: log lines per device, posted to the API, with severity filter and search.
+
+### Inventory
+
+- **Models**: a device catalog whose models draw real front panels; add custom models or import them from YAML.
+- **Backups**: backup jobs per device, flagged when the last success is too old.
+- **Power**: UPS state, load and runtime left.
+- **Updates**: pending package updates per device, with security updates marked.
+- **Configs**: config snapshots with a diff between any two.
+- **Media**: photos and PDF manuals attached to devices.
+
+### Network
+
+- **IP addresses**: VLANs, subnets, DHCP leases and address conflicts.
+- **Domains**: domains with expiry dates and DNS records.
+- **Exposure**: what is reachable from outside, with flags for anything you did not intend.
+- **Discovery**: scan a subnet and add the hosts it finds to a canvas.
+- **Import**: add devices from a CSV or JSON file, or from a Proxmox server through Discovery.
+
+### Knowledge
+
+- **Docs**: pages with `[[wiki links]]` between pages and devices, and a revision history for every page.
+
+### System
+
+- **Settings**: theme, API tokens, the read-only share link and system information. Sign-in is by admin account.
 - REST API with interactive reference at `/api/docs`.
+
+Ports, cables, bonds and SNMP polling are covered in [docs/ports-and-cabling.md](docs/ports-and-cabling.md).
+See [docs/pages.md](docs/pages.md) for every page, its data source and its route.
 
 ## Quick start
 
@@ -132,6 +168,7 @@ A read-only share link (`POST /api/share`) works the same way with `X-Share-Key`
 - `make dev-backend` - run the API on port 8080 with reload
 - `make dev-frontend` - run the Vite dev server (proxies `/api` to port 8080)
 - `make test-scripts` - shellcheck and run the installer tests
+- `python3 scripts/check-links.py` - check relative links and anchors in the Markdown docs
 - `make screenshots` - rebuild the frontend and regenerate `docs/screenshots/` from a throwaway demo
   instance (needs Chromium; set `CHROMIUM_PATH` if it is not `/usr/bin/chromium`, and `PYTHON` to an
   interpreter with the backend installed if there is no `.venv` in the repo)
@@ -143,6 +180,12 @@ Workflow definitions live in `ci/workflows/` and are copied to `.github/workflow
 ## Contributing
 
 See [CONTRIBUTING.md](CONTRIBUTING.md). Use Conventional Commits for pull request titles.
+
+Guides in `docs/`:
+
+- [docs/pages.md](docs/pages.md): every page, its data and its route.
+- [docs/ports-and-cabling.md](docs/ports-and-cabling.md): models, ports, cables, bonds, ingest and SNMP.
+- [docs/alerts.md](docs/alerts.md): targets, rules, quiet hours and the outbox.
 
 ## License
 

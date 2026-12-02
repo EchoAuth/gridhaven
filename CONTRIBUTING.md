@@ -71,7 +71,7 @@ Read the generated file before committing it. `gridhaven migrate` applies migrat
 
 - Use Conventional Commits titles, such as `feat: add node search` or `fix: keep scan progress`.
 - Include tests with your change. A pull request without them will be asked to add some.
-- Keep the docs in `docs/` in step with the code; a test checks that every setting and route is listed.
+- Keep the docs in `docs/` in step with the code; a test checks that every setting and route is listed, and `python3 scripts/check-links.py` checks relative links and anchors.
 
 ## UI changes
 

@@ -43,6 +43,7 @@ test-scripts:
 	shellcheck scripts/*.sh scripts/tests/*.sh
 	bash scripts/tests/test_install.sh
 	bash scripts/tests/test_proxmox_lxc.sh
+	bash scripts/tests/test_check_links.sh
 
 screenshots:
 	cd frontend && npm run build && npm run screenshots

@@ -91,14 +91,22 @@ Errors are JSON with a `detail` field: `{"detail": "..."}`.
 - Alerts are opt-in per check: `alert_enabled` (default false), `alert_threshold` (consecutive failures, 1 to 20, default 3), `alert_recovery` (default true), `alert_cooldown_s` (0 to 86400, default 900), `alert_quiet_start` and `alert_quiet_end` (`HH:MM`, both or neither) and `alert_target_ids` (null means every enabled target). 422 for an unknown target id.
 - `POST /api/checks/{check_id}/run` - run a check now and return the result.
 - `GET /api/checks/{check_id}/results` - list recent results.
-- `GET /api/services` - every check across all canvases, one row each: node, canvas, zone, last result, uptime (`h24`, `d7`, `d30` as `{pct, samples, coverage_s}`, unknown results excluded) and 24 hourly history buckets. Filters `canvas_id`, `state`, `kind`, `q` (substring of node name, IP or target); down rows first.
 - `GET /api/canvases/{canvas_id}/status` - current check state for every node on a canvas.
 - `GET /api/canvases/{canvas_id}/neighbours/unresolved` - non-manual port observations on the canvas with no resolved neighbour but some remote identity (`chassis_id`, `name`, `ip` or `macs`), newest first: `{node_id, node_label, port_key, source, chassis_id, port_id, name, ip, macs, observed_at}`.
 - `POST /api/canvases/{canvas_id}/neighbours/resolve` - re-runs neighbour resolution over those unresolved rows (call it after adding a device) and returns `{checked, resolved}`. Needs a real user; a share key gets 401/403.
 - `GET /api/canvases/{canvas_id}/summary` - node counts by state, link count and the last finished scan.
+
+### services
+
+Share keys cannot read this route.
+
+- `GET /api/services` - every check across all canvases, one row each: node, canvas, zone, last result, uptime (`h24`, `d7`, `d30` as `{pct, samples, coverage_s}`, unknown results excluded) and 24 hourly history buckets. Filters `canvas_id`, `state`, `kind`, `q` (substring of node name, IP or target); down rows first.
+
+### node events and changes
+
 - `GET /api/canvases/{canvas_id}/changes` - newest device events (created, down, up, IP changed, deleted); `limit` 1-100, default 20.
 
-### Health
+### Health items
 
 Per-device hardware and software health: certificates, storage pools, PSUs, sensors, disks and containers. The state is `ok`, `warn`, `degraded` or `unknown` and is re-evaluated on every read, so a certificate counts down without any write. Not available to share keys. The liveness route `GET /api/health` is separate.
 
@@ -126,16 +134,22 @@ HTTPS checks also record the server certificate (expiry, issuer, subject) at mos
 
 Alerts need a signed-in user or API token; a share key gets 403. A check with `alert_enabled` false never creates alerts or messages. Messages wait in an outbox, are held through the check's quiet hours, and are retried with backoff.
 
+- `GET /api/alerts` - alerts, roots first. Filters `state=open|resolved|all` (default `open`) and `limit` (default 100). Folded alerts carry their root in `root_alert_id`.
+- `GET /api/alerts/summary` - `{services_with_alerts, services_total, open, targets_enabled, master_enabled}`.
+- `GET /api/alerts/{alert_id}` - one alert with its `children` and `messages`.
+- `GET /api/alerts/master`, `PUT /api/alerts/master` - the master switch `{enabled, source: setting|env}`; the stored setting wins over the environment default.
+- `GET /api/alerts/export.yaml` - targets (never secrets), rules, switched-on checks and the master switch as `text/yaml`.
+- `POST /api/checks/alert-switch` - body `{enabled, check_ids? | zone_id? | tag?, canvas_id?}`; exactly one selector (else 422), `canvas_id` narrows zone and tag, tags match case-insensitively; unknown ids or zone return 422. Only `alert_enabled` changes. Returns `{updated, check_ids}`.
+
+### alert targets
+
 - `GET /api/alert-targets` - list targets: `id`, `name`, `kind` (see the kinds table below), `enabled`, `config`, `secret_set`, `created_at`. The secret and webhook URL are never returned.
 - `POST /api/alert-targets` - create from `{name, kind, enabled?, config?, secret?: {url}}`; returns 201. `config` and `secret` are checked per kind (table below); a missing or invalid field returns 422 naming it. A webhook needs an http or https `secret.url`; 409 for a duplicate name.
 - `PATCH /api/alert-targets/{target_id}` - update; an omitted `secret` keeps the stored one, and a new `config` is validated against the stored kind.
 - `DELETE /api/alert-targets/{target_id}` - 204.
 - `POST /api/alert-targets/{target_id}/test` - send a test message now; returns `{status: sent|failed, detail, target_id, target_name}`.
 - `POST /api/checks/{check_id}/alert-test` - send a test message to the check's `alert_target_ids`, or every enabled target when unset, whether or not `alert_enabled` is on. Each send is stored as a `test` message. Returns a list of `{target_id, target_name, status, detail}`; 404 for an unknown check, 422 `no alert targets configured` when there are none.
-- `POST /api/checks/alert-switch` - body `{enabled, check_ids? | zone_id? | tag?, canvas_id?}`; exactly one selector (else 422), `canvas_id` narrows zone and tag, tags match case-insensitively; unknown ids or zone return 422. Only `alert_enabled` changes. Returns `{updated, check_ids}`.
-- `GET /api/alert-rules`, `POST /api/alert-rules`, `PATCH /api/alert-rules/{rule_id}`, `DELETE /api/alert-rules/{rule_id}` - rules `{name, enabled, scope: everything|zone|tag|service, zone_id?, tag?, check_id?, target_ids?}`. A rule widens who alerts: a check alerts when its own switch is on or an enabled rule matches. `target_ids` null means every enabled target; a check's own `alert_target_ids` still wins. 422 when the scope fields do not fit or reference something missing, 409 for a duplicate name, 404 for an unknown id.
-- `GET /api/alerts/master`, `PUT /api/alerts/master` - the master switch `{enabled, source: setting|env}`; the stored setting wins over the environment default.
-- `GET /api/alerts/export.yaml` - targets (never secrets), rules, switched-on checks and the master switch as `text/yaml`.
+
 Alert target kinds. Config is stored as plain JSON; the secret is encrypted at rest and never returned (`secret_set` only). Unknown config or secret fields return 422.
 
 | Kind | Config (required / optional) | Secret | Sends |
@@ -149,9 +163,9 @@ Alert target kinds. Config is stored as plain JSON; the secret is encrypted at r
 | `gotify` | `server` / `priority` 0-10 | `token` (`X-Gotify-Key`) | POST `{server}/message` |
 | `smtp` | `host`, `port`, `from_addr`, `to_addrs` (1-10 emails) / `username`, `tls` (`starttls` default, `ssl`, `none`) | `password` optional | mail via SMTP, login only with a password |
 
-- `GET /api/alerts` - alerts, roots first. Filters `state=open|resolved|all` (default `open`) and `limit` (default 100). Folded alerts carry their root in `root_alert_id`.
-- `GET /api/alerts/summary` - `{services_with_alerts, services_total, open, targets_enabled, master_enabled}`.
-- `GET /api/alerts/{alert_id}` - one alert with its `children` and `messages`.
+### alert rules
+
+- `GET /api/alert-rules`, `POST /api/alert-rules`, `PATCH /api/alert-rules/{rule_id}`, `DELETE /api/alert-rules/{rule_id}` - rules `{name, enabled, scope: everything|zone|tag|service, zone_id?, tag?, check_id?, target_ids?}`. A rule widens who alerts: a check alerts when its own switch is on or an enabled rule matches. `target_ids` null means every enabled target; a check's own `alert_target_ids` still wins. 422 when the scope fields do not fit or reference something missing, 409 for a duplicate name, 404 for an unknown id.
 
 ### discovery
 
@@ -221,48 +235,32 @@ Built-in models ship as YAML front-panel hints; custom models live in the databa
 
 A port group has `id`, `type` (`rj45`, `sfp`, `sfp_plus`, `sfp28`, `qsfp`, `console`, `mgmt`, `usb`), `count`, `start`, `rows` (1 to 4), `numbering` (`sequential` or `odd_top`), `speed_mbps` and `poe` (a range list such as `1-4,7`). A model holds 1 to 96 ports in total.
 
-## Examples
+### observations
 
-Health check:
+Plugins and scripts push device facts in batches. Each batch names a `source`, which is never `manual`, and upserts rows for that node and source. Manual rows are never touched. Every one of these routes needs a signed-in user or API token.
+
+| Route | Carries | Limit | Guide |
+|---|---|---|---|
+| `POST /api/nodes/{node_id}/ports/observations` | LLDP, CDP, MAC and ARP port data | 1024 items | [ports-and-cabling.md](ports-and-cabling.md#observation-ingest) |
+| `POST /api/nodes/{node_id}/health/observations` | health items | 500 items | [Health items](#health-items) |
+| `POST /api/nodes/{node_id}/backups/observations` | backup jobs | 500 items | [Backups, Power, Updates](#backups-power-updates) |
+| `POST /api/nodes/{node_id}/ups/observations` | UPS devices | 500 items | [Backups, Power, Updates](#backups-power-updates) |
+| `POST /api/nodes/{node_id}/updates/observations` | pending updates | 500 items | [Backups, Power, Updates](#backups-power-updates) |
+| `POST /api/nodes/{node_id}/logs` | log entries | 2000 entries | [Configs and Logs](#configs-and-logs) |
+| `POST /api/nodes/{node_id}/logs/raw` | syslog text | 2000 lines | [Configs and Logs](#configs-and-logs) |
+
+Example, with a health item:
 
 ```
-curl http://localhost:8080/api/health
-```
-
-List canvases with a token:
-
-```
-curl -H "Authorization: Bearer <your-api-token>" http://localhost:8080/api/canvases
-```
-
-Create a node:
-
-```
-curl -X POST http://localhost:8080/api/canvases/1/nodes \
+curl -X POST http://localhost:8080/api/nodes/12/health/observations \
   -H "Authorization: Bearer <your-api-token>" \
   -H "Content-Type: application/json" \
-  -d '{"type": "server", "label": "nas-01", "ip": "192.168.1.20"}'
-```
-
-Run a check now:
-
-```
-curl -X POST http://localhost:8080/api/checks/1/run \
-  -H "Authorization: Bearer <your-api-token>"
-```
-
-Import dry run (nothing is written until `dry_run` is `false`):
-
-```
-curl -X POST http://localhost:8080/api/imports \
-  -H "Authorization: Bearer <your-api-token>" \
-  -H "Content-Type: application/json" \
-  -d '{"canvas_id": 1, "format": "csv", "content": "type,label,ip\nserver,nas-01,192.168.1.20", "dry_run": true}'
+  -d '{"source": "my-agent", "items": [{"kind": "sensor", "name": "cpu temp", "data": {"type": "temp", "value": 54, "unit": "C"}}]}'
 ```
 
 ### Ports
 
-Per-port observations for a node, merged with the front panel of its catalog model. Every observation has a `source` (`manual`, `lldp`, `cdp`, `snmp`, `mac`, `arp`); only `manual` is writable today. Each field of the merged row takes the first non-null value in that priority order (`state`: the first one that is not `unknown`). Share keys can read these routes but not write.
+Per-port observations for a node, merged with the front panel of its catalog model. Every observation has a `source` (`cable`, `manual`, `lldp`, `cdp`, `snmp`, `mac`, `arp`); `manual` is the only one you write here, `cable` comes from cables. Each field of the merged row takes the first non-null value in that priority order (`state`: the first one that is not `unknown`). Share keys can read these routes but not write.
 
 - `GET /api/nodes/{node_id}/ports` - `{node_id, model_slug, ports}` with one row per port in catalog order. A node without a model, or whose model slug is no longer in the catalog, returns `ports: []`; 404 for an unknown node. A row holds `key` (`group:number`, for example `lan:3`), `group`, `number`, `label`, `type`, `poe_capable`, `state` (`up`, `down`, `disabled`, `unknown`), `speed_mbps`, `poe_watts`, `vlan_id`, `tagged_vlans`, `description`, `connected` (`{node_id, label, port_key}` or null), `panel_state` and `sources`. `panel_state` is `known` when `connected` is set, `unidentified` when the port is up or a MAC was seen, otherwise `nolink`. `sources` lists every observation (`source`, `state`, `speed_mbps`, `poe_watts`, `vlan_id`, `connected_node_id`, `connected_port_key`, `mac`, `remote_chassis_id`, `remote_port_id`, `remote_name`, `remote_ip`, `remote_macs`, `observed_at`), highest priority first.
 - `POST /api/nodes/{node_id}/ports/observations` - ingest LLDP, CDP, MAC-table or ARP observations. Body `{source: lldp|cdp|mac|arp, replace?: false, observed_at?, items: [1..1024]}`; an item is `{port, state?, speed_mbps?, poe_watts?, vlan_id?, description?, chassis_id?, port_id?, name?, ip?, macs?}` where `port` is a `group:number` key or a model port label. Rows upsert by node, port and source. The neighbour resolves to a node on the same canvas by chassis MAC, any listed MAC, IP, then hostname or label; `port_id` selects the peer's port key. Invalid MACs are dropped. Returns `{accepted, resolved, unresolved, removed, rejected: [{index, error}]}`; items whose port is not in the model are rejected and the rest applied. `replace` deletes this node's rows of that source for ports absent from the batch. 404 unknown node; 409 no model; 422 for another source. Observations older than `GRIDHAVEN_OBSERVATION_TTL_HOURS` are purged.
@@ -304,7 +302,7 @@ A bond groups cables that run directly between the same two devices (a LAG). It 
 
 Deleting a member cable removes it from its bond; with fewer than 2 members left the bond is dissolved. `DELETE /api/links/{id}` on a bond link returns 409 `link belongs to a bond`. Share keys can read bonds but not change them.
 
-## Racks
+### Racks
 
 A rack belongs to a canvas and has a height in U (1 to 60, default 42). Devices are mounted at a bottom U position (1 is the lowest unit). Rack names are unique per canvas.
 
@@ -319,7 +317,7 @@ Mounting and moving return 422 with a readable message when the node belongs to 
 
 A rack reports `units` (each with `node_label`, `node_type`, `model_slug`, `position_u`, `height_u`, `top_u`, `face`, `power_draw_w`), `used_u`, `free_u`, `power_draw_w` (the sum of known unit draws) and `power_over_budget` (true when a budget is set and the draw exceeds it).
 
-## Floor plans
+### Floor plans
 
 A floor plan belongs to a canvas, has an optional image and carries pins that place devices or racks on it. Names are unique per canvas. Pin positions `x` and `y` are fractions of the image (0 to 1, from the top left).
 
@@ -335,7 +333,7 @@ SVG uploads are sanitised before storing: `script`, `foreignObject`, `iframe`, `
 
 A plan reports `has_image`, `image_url` (`/api/floor-plans/{plan_id}/image?v=<updated_at epoch>`, null without an image), `image_mime`, `image_width`, `image_height` and `pins`. Each pin reports `target_label`, `target_type` (`node` or `rack`), `node_type` and `status` (the node's worst enabled check state, null for racks and for nodes without checks). Deleting a node, a rack or a canvas removes its pins.
 
-## IP addresses
+### IP addresses
 
 VLANs, subnets and DHCP leases belong to a canvas. VLAN ids are unique per canvas (1 to 4094); a subnet CIDR is normalised and unique per canvas (409 for a duplicate).
 
@@ -346,7 +344,7 @@ VLANs, subnets and DHCP leases belong to a canvas. VLAN ids are unique per canva
 - `GET /api/ip/leases?canvas_id=&subnet_id=` and `DELETE /api/ip/leases/{lease_id}` (204).
 - `POST /api/ip/leases/import` - `{canvas_id, format, content, dry_run}` with format `dnsmasq`, `isc` or `csv` (content up to 1 MB). Returns `created`, `updated`, `unchanged`, `errors` (with line numbers) and `leases`; a dry run writes nothing.
 
-## Domains and exposure
+### Domains and exposure
 
 Domains, DNS records and exposures belong to a canvas. Nothing is looked up live: the records and expiry dates are what you enter.
 
@@ -357,7 +355,7 @@ Domains, DNS records and exposures belong to a canvas. Nothing is looked up live
 - `POST /api/exposures/ingress-import` - `{canvas_id, content, dry_run}` with the text of a cloudflared `config.yml` (up to 256 KB). Each `ingress` entry with a `hostname` becomes a tunnel exposure with source `tunnel_ingress` and `intended` false until you confirm it; the node is matched by the service IP or name. Entries without a hostname are skipped, and existing hostnames are left as they are. Returns `created`, `unchanged`, `errors` (with entry index) and `exposures`; invalid YAML returns 422 and a dry run writes nothing.
 - `POST /api/exposures/from-checks?canvas_id=` - creates an `other` exposure with source `check` and `intended` false for each HTTP check whose URL host is under a domain of the canvas. Returns `created` and `exposures`.
 
-## Backups, Power, Updates
+### Backups, Power, Updates
 
 Three table-first Monitoring pages. Every row belongs to a node (404 for an unknown one), carries a `source` (`manual` for rows you enter, else the plugin that pushed it) and `notes`. All lists filter by `canvas_id` and `node_id`. `POST` creates a `manual` row (201; 409 for a duplicate key on the same node and source); `PATCH` cannot change `source` or `node_id` (422). Percentages must be within 0 to 100 and sizes, runtimes and ages not negative (422).
 
@@ -368,7 +366,7 @@ Three table-first Monitoring pages. Every row belongs to a node (404 for an unkn
 - `GET /api/updates/summary?canvas_id=` - per node `total`, `security_count` and `state` (`security`, `pending`, `ok`).
 - Plugin ingest: `POST /api/nodes/{node_id}/backups/observations`, `POST /api/nodes/{node_id}/ups/observations` and `POST /api/nodes/{node_id}/updates/observations` take `{source, items}` (up to 500 items) and return `created`, `updated` and `removed`. A blank or `manual` source returns 422. Items upsert by the unique key within the node and source. For updates the batch is the full list: rows of that node and source missing from it are deleted and counted in `removed`. Manual rows are never touched.
 
-## Configs and Logs
+### Configs and Logs
 
 Config snapshots and log lines belong to a node (404 for an unknown one). Both lists filter by `canvas_id` and `node_id`.
 
@@ -383,7 +381,7 @@ Config snapshots and log lines belong to a node (404 for an unknown one). Both l
 - `DELETE /api/nodes/{node_id}/logs` clears one node's lines (204).
 - Retention: after each ingest and in the hourly sweep, lines older than `GRIDHAVEN_LOG_RETENTION_DAYS` (30) go, then each node keeps at most `GRIDHAVEN_LOG_MAX_ROWS_PER_NODE` (50000) lines, oldest first.
 
-## Live events (SSE)
+### Live events (SSE)
 
 `GET /api/events` keeps the connection open and sends frames in the form
 `event: <name>` then `data: <json>`. The server asks clients to retry after 5000 ms and sends a
@@ -413,3 +411,42 @@ Photos and PDF manuals are stored per device (node) under `<data dir>/media`. Up
 Deleting a device removes its media rows and files.
 
 The web app shows these on the `/media` page, grouped by device, and in the Media section of the canvas device drawer.
+
+## Examples
+
+Health check:
+
+```
+curl http://localhost:8080/api/health
+```
+
+List canvases with a token:
+
+```
+curl -H "Authorization: Bearer <your-api-token>" http://localhost:8080/api/canvases
+```
+
+Create a node:
+
+```
+curl -X POST http://localhost:8080/api/canvases/1/nodes \
+  -H "Authorization: Bearer <your-api-token>" \
+  -H "Content-Type: application/json" \
+  -d '{"type": "server", "label": "nas-01", "ip": "192.0.2.20"}'
+```
+
+Run a check now:
+
+```
+curl -X POST http://localhost:8080/api/checks/1/run \
+  -H "Authorization: Bearer <your-api-token>"
+```
+
+Import dry run (nothing is written until `dry_run` is `false`):
+
+```
+curl -X POST http://localhost:8080/api/imports \
+  -H "Authorization: Bearer <your-api-token>" \
+  -H "Content-Type: application/json" \
+  -d '{"canvas_id": 1, "format": "csv", "content": "type,label,ip\nserver,nas-01,192.0.2.20", "dry_run": true}'
+```
