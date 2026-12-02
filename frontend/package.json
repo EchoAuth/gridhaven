@@ -12,6 +12,7 @@
     "size": "node scripts/check-bundle.mjs",
     "screenshots": "node scripts/screenshots.mjs",
     "shot:models": "node scripts/models-shot.mjs",
+    "screenshots:pages": "node scripts/pages-shot.mjs",
     "screenshots:changes": "node scripts/changes-shot.mjs",
     "check:layout": "node scripts/check-layout.mjs",
     "check:labels": "node scripts/check-layout.mjs --labels --shot canvas-labels.png",

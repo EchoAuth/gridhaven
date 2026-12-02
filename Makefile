@@ -1,4 +1,4 @@
-.PHONY: install lint test build dev-backend dev-frontend migrate seed docker-build docker-up release shellcheck test-scripts screenshots
+.PHONY: install lint test build dev-backend dev-frontend migrate seed docker-build docker-up release shellcheck test-scripts screenshots screenshots-pages
 
 install:
 	cd backend && pip install -e '.[dev]'
@@ -47,3 +47,6 @@ test-scripts:
 
 screenshots:
 	cd frontend && npm run build && npm run screenshots
+
+screenshots-pages:
+	cd frontend && npm run build && npm run screenshots:pages
