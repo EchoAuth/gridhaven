@@ -17,6 +17,9 @@ const Models = lazy(() => import("./pages/Models"));
 const ModelEditor = lazy(() => import("./pages/ModelEditor"));
 const Import = lazy(() => import("./pages/Import"));
 const Health = lazy(() => import("./pages/Health"));
+const Backups = lazy(() => import("./pages/Backups"));
+const Power = lazy(() => import("./pages/Power"));
+const Updates = lazy(() => import("./pages/Updates"));
 const Racks = lazy(() => import("./pages/Racks"));
 const FloorPlans = lazy(() => import("./pages/FloorPlans"));
 const Ip = lazy(() => import("./pages/Ip"));
@@ -58,6 +61,9 @@ const appChildren: RouteObject[] = [
   { path: "canvas/:id", element: <CanvasView /> },
   { path: "services", element: <Services /> },
   { path: "health", element: <Health /> },
+  { path: "backups", element: <Backups /> },
+  { path: "power", element: <Power /> },
+  { path: "updates", element: <Updates /> },
   { path: "racks", element: <Racks /> },
   { path: "racks/:id", element: <Racks /> },
   { path: "floor-plans", element: <FloorPlans /> },

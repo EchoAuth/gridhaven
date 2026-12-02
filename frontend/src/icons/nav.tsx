@@ -257,3 +257,25 @@ export const WarningIcon = (p: SVGProps<SVGSVGElement>) => (
     <path d="M10 8.5v3.5M10 14.25v.01" />
   </Icon>
 );
+
+export const BackupsIcon = (p: SVGProps<SVGSVGElement>) => (
+  <Icon {...p}>
+    <ellipse cx="10" cy="5" rx="6.5" ry="2.5" />
+    <path d="M3.5 5v5c0 1.4 2.9 2.5 6.5 2.5M3.5 10v5c0 1.4 2.9 2.5 6.5 2.5" />
+    <path d="M16.5 5v3M16 13.5a3 3 0 1 0 1 2.2M16 17v-1.5h-1.5" />
+  </Icon>
+);
+
+export const PowerIcon = (p: SVGProps<SVGSVGElement>) => (
+  <Icon {...p}>
+    <rect x="3" y="4.5" width="14" height="11" rx="1.5" />
+    <path d="M10.8 6.8 8 10.2h4L9.2 13.5" />
+  </Icon>
+);
+
+export const UpdatesIcon = (p: SVGProps<SVGSVGElement>) => (
+  <Icon {...p}>
+    <path d="M10 13V3.5M6.2 7.2 10 3.5l3.8 3.7" />
+    <path d="M3.5 12.5v4h13v-4" />
+  </Icon>
+);

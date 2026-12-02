@@ -261,6 +261,42 @@ describe("accessibility", () => {
     await screen.findByText("Admin port");
     await expectNoA11yViolations(ex.container);
   });
+  it("/backups, /power and /updates", async () => {
+    const stampRow = { created_at: "2026-01-01T00:00:00Z", updated_at: "2026-01-01T00:00:00Z" };
+    const bk = {
+      id: 1, node_id: 5, node_label: "nas-01", name: "nightly", tool: "restic", target: "s3:bucket/nas",
+      last_run_at: "2026-01-01T03:00:00Z", last_status: "failed", last_size_bytes: 2048, max_age_hours: 26,
+      source: "manual", notes: "", age_hours: 30, state: "failed", ...stampRow,
+    };
+    const pw = {
+      id: 1, node_id: 5, node_label: "nas-01", name: "ups-main", load_pct: 85, runtime_s: 300, battery_pct: 60,
+      on_battery: true, observed_at: "2026-01-01T03:00:00Z", warn_runtime_s: 600, source: "manual", notes: "",
+      state: "on_battery", ...stampRow,
+    };
+    const up = {
+      id: 1, node_id: 5, node_label: "nas-01", package: "openssl", current_version: "3.0.11", new_version: "3.0.13",
+      security: true, manager: "apt", observed_at: "2026-01-01T03:00:00Z", source: "manual", notes: "", ...stampRow,
+    };
+    const extra: Handler = (url) => {
+      if (url.startsWith("/api/backups?")) return { body: [bk] };
+      if (url.startsWith("/api/ups?")) return { body: [pw] };
+      if (url.startsWith("/api/updates/summary"))
+        return { body: [{ node_id: 5, node_label: "nas-01", total: 1, security_count: 1, state: "security" }] };
+      if (url.startsWith("/api/updates?")) return { body: [up] };
+      return undefined;
+    };
+    const b = mount("/backups", {}, extra);
+    await screen.findByText("nightly");
+    await expectNoA11yViolations(b.container);
+    cleanup();
+    const p = mount("/power", {}, extra);
+    await screen.findByText("ups-main");
+    await expectNoA11yViolations(p.container);
+    cleanup();
+    const u = mount("/updates", {}, extra);
+    await screen.findByText("openssl");
+    await expectNoA11yViolations(u.container);
+  });
   it("/settings", async () => {
     const { container } = mount("/settings");
     await screen.findByRole("heading", { level: 1, name: "Settings" });

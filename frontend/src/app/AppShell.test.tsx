@@ -44,11 +44,11 @@ afterEach(() => {
 });
 
 describe("AppShell", () => {
-  it("has fourteen nav links with the active one marked", async () => {
+  it("has seventeen nav links with the active one marked", async () => {
     await mount("/docs");
     const nav = screen.getByRole("navigation", { name: "Primary" });
     const links = nav.querySelectorAll("a");
-    expect(links.length).toBe(14);
+    expect(links.length).toBe(17);
     const active = nav.querySelector('[aria-current="page"]');
     expect(active?.textContent).toBe("Docs");
     expect(await screen.findByText("v1.2.3")).toBeTruthy();
@@ -242,6 +242,24 @@ describe("AppShell", () => {
     expect(router.state.location.search).toBe("?new=1");
     await run(/Import tunnel ingress/);
     expect(router.state.location.pathname + router.state.location.search).toBe("/exposure?import=1");
+  });
+
+  it("shows Backups, Power and Updates in the sidebar and offers their commands", async () => {
+    const { router } = await mount("/docs");
+    for (const name of ["Backups", "Power", "Updates"])
+      expect(screen.getAllByRole("link", { name }).length).toBeGreaterThan(0);
+    const run = async (name: RegExp) => {
+      fireEvent.keyDown(document.body, { key: "k", ctrlKey: true });
+      fireEvent.click(await screen.findByRole("option", { name }));
+      return router.state.location.pathname + router.state.location.search;
+    };
+    expect(await run(/Go to Backups/)).toBe("/backups");
+    expect(await run(/New backup job/)).toBe("/backups?new=1");
+    expect(await run(/Backups: problems only/)).toBe("/backups?problems=1");
+    expect(await run(/Go to Power/)).toBe("/power");
+    expect(await run(/New UPS/)).toBe("/power?new=1");
+    expect(await run(/Go to Updates/)).toBe("/updates");
+    expect(await run(/Updates: security only/)).toBe("/updates?security=1");
   });
 
   it("shows Alerts in the sidebar and offers Alerts commands", async () => {
