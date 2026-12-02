@@ -7,6 +7,7 @@ from gridhaven import events_log
 from gridhaven.db import utcnow
 from gridhaven.health import evaluate
 from gridhaven.models import (
+    BackupJob,
     Cable,
     Canvas,
     Check,
@@ -23,9 +24,11 @@ from gridhaven.models import (
     NodeType,
     Page,
     PageRevision,
+    PendingUpdate,
     PortSource,
     PortState,
     Subnet,
+    UpsDevice,
     Vlan,
     Zone,
     ZoneKind,
@@ -336,6 +339,58 @@ def seed_demo(session: Session) -> bool:
                 detail=detail,
             )
         )
+
+    session.add_all(
+        [
+            BackupJob(
+                node_id=nas.id,
+                name="nightly-restic",
+                tool="restic",
+                target="/mnt/backup/restic",
+                last_run_at=now - timedelta(hours=5),
+                last_status="success",
+                last_size_bytes=48_318_382_080,
+            ),
+            BackupJob(
+                node_id=nas.id,
+                name="offsite",
+                tool="rclone",
+                target="b2:gridhaven-offsite",
+                last_run_at=now - timedelta(days=3),
+                last_status="failed",
+            ),
+            UpsDevice(
+                node_id=nas.id,
+                name="ups-rack",
+                load_pct=34,
+                runtime_s=1800,
+                battery_pct=100,
+                observed_at=now,
+            ),
+            PendingUpdate(
+                node_id=nas.id,
+                package="openssl",
+                current_version="3.0.11",
+                new_version="3.0.13",
+                security=True,
+                manager="apt",
+            ),
+            PendingUpdate(
+                node_id=nas.id,
+                package="linux-image-generic",
+                current_version="6.8.0-40",
+                new_version="6.8.0-45",
+                manager="apt",
+            ),
+            PendingUpdate(
+                node_id=nas.id,
+                package="smartmontools",
+                current_version="7.3",
+                new_version="7.4",
+                manager="apt",
+            ),
+        ]
+    )
 
     vlans = {
         vid: Vlan(canvas_id=canvas.id, vid=vid, name=name)

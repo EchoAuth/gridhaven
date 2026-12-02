@@ -96,9 +96,21 @@ import type {
   DnsRecord,
   DnsRecordCreate,
   DnsRecordUpdate,
+  BackupJobCreate,
+  BackupJobOut,
+  BackupJobUpdate,
+  BackupNodeSummary,
   Domain,
   DomainCreate,
   DomainUpdate,
+  OpsFilter,
+  PendingUpdateCreate,
+  PendingUpdateOut,
+  PendingUpdateUpdate,
+  UpdateNodeSummary,
+  UpsCreate,
+  UpsOut,
+  UpsUpdate,
   Exposure,
   ExposureCreate,
   ExposureUpdate,
@@ -136,7 +148,12 @@ export class ApiError extends Error {
   /** The raw parsed JSON error body, when there was one. */
   body: unknown;
 
-  constructor(status: number, message: string, detail: unknown, body?: unknown) {
+  constructor(
+    status: number,
+    message: string,
+    detail: unknown,
+    body?: unknown,
+  ) {
     super(message);
     this.name = "ApiError";
     this.status = status;
@@ -152,7 +169,9 @@ function describeDetail(detail: unknown, fallback: string): string {
       if (item && typeof item === "object") {
         const { loc, msg } = item as { loc?: unknown[]; msg?: unknown };
         const field = Array.isArray(loc)
-          ? loc.filter((p) => p !== "body" && p !== "query" && p !== "path").join(".")
+          ? loc
+              .filter((p) => p !== "body" && p !== "query" && p !== "path")
+              .join(".")
           : "";
         const text = typeof msg === "string" ? msg : JSON.stringify(item);
         return field ? `${field}: ${text}` : text;
@@ -185,7 +204,9 @@ export function onUnauthorized(cb: (() => void) | null): () => void {
 }
 
 export function eventsUrl(): string {
-  return shareKey ? `/api/events?share=${encodeURIComponent(shareKey)}` : "/api/events";
+  return shareKey
+    ? `/api/events?share=${encodeURIComponent(shareKey)}`
+    : "/api/events";
 }
 
 async function send(
@@ -239,14 +260,21 @@ export async function request<T>(
 }
 
 /** Like `request`, but resolves the response body as text (YAML export). */
-export async function requestText(method: string, path: string): Promise<string> {
-  return (await send(method, path, undefined, "text/yaml, text/plain", undefined)).text();
+export async function requestText(
+  method: string,
+  path: string,
+): Promise<string> {
+  return (
+    await send(method, path, undefined, "text/yaml, text/plain", undefined)
+  ).text();
 }
 
 function children<T, C, U>(plural: string) {
   return {
-    list: (canvasId: number) => request<T[]>("GET", `/canvases/${canvasId}/${plural}`),
-    create: (canvasId: number, b: C) => request<T>("POST", `/canvases/${canvasId}/${plural}`, b),
+    list: (canvasId: number) =>
+      request<T[]>("GET", `/canvases/${canvasId}/${plural}`),
+    create: (canvasId: number, b: C) =>
+      request<T>("POST", `/canvases/${canvasId}/${plural}`, b),
     update: (id: number, b: U) => request<T>("PATCH", `/${plural}/${id}`, b),
     remove: (id: number) => request<void>("DELETE", `/${plural}/${id}`),
   };
@@ -260,31 +288,45 @@ async function runImport(body: ImportRequest): Promise<ImportReport> {
   try {
     return await request<ImportReport>("POST", "/imports", body);
   } catch (e) {
-    if (e instanceof ApiError && e.status === 422 && isReport(e.body)) return e.body;
+    if (e instanceof ApiError && e.status === 422 && isReport(e.body))
+      return e.body;
     throw e;
   }
 }
 
 function healthQuery(params: HealthParams): string {
   const qs = new URLSearchParams();
-  if (params.canvas_id !== undefined) qs.set("canvas_id", String(params.canvas_id));
+  if (params.canvas_id !== undefined)
+    qs.set("canvas_id", String(params.canvas_id));
   if (params.node_id !== undefined) qs.set("node_id", String(params.node_id));
   if (params.kind) qs.set("kind", params.kind);
   if (params.problems) qs.set("problems", "1");
   return qs.toString();
 }
 
+function opsQuery(f: OpsFilter, extra: Record<string, string> = {}): string {
+  const p = new URLSearchParams();
+  if (f.canvas_id !== undefined) p.set("canvas_id", String(f.canvas_id));
+  if (f.node_id !== undefined) p.set("node_id", String(f.node_id));
+  for (const [k, v] of Object.entries(extra)) p.set(k, v);
+  const qs = p.toString();
+  return qs ? `?${qs}` : "";
+}
+
 export const api = {
   auth: {
     status: () => request<AuthStatus>("GET", "/auth/status"),
-    setup: (b: SetupBody) => request<{ username: string }>("POST", "/auth/setup", b),
-    login: (b: LoginBody) => request<{ username: string }>("POST", "/auth/login", b),
+    setup: (b: SetupBody) =>
+      request<{ username: string }>("POST", "/auth/setup", b),
+    login: (b: LoginBody) =>
+      request<{ username: string }>("POST", "/auth/login", b),
     logout: () => request<void>("POST", "/auth/logout"),
   },
   system: { get: () => request<SystemInfo>("GET", "/system") },
   tokens: {
     list: () => request<ApiTokenInfo[]>("GET", "/tokens"),
-    create: (name: string) => request<ApiTokenCreated>("POST", "/tokens", { name }),
+    create: (name: string) =>
+      request<ApiTokenCreated>("POST", "/tokens", { name }),
     revoke: (id: number) => request<void>("DELETE", `/tokens/${id}`),
   },
   share: {
@@ -295,7 +337,8 @@ export const api = {
   },
   settings: {
     getUi: () => request<UiSettings>("GET", "/settings/ui"),
-    putUi: (b: Partial<UiSettings>) => request<UiSettings>("PUT", "/settings/ui", b),
+    putUi: (b: Partial<UiSettings>) =>
+      request<UiSettings>("PUT", "/settings/ui", b),
   },
   imports: { run: runImport },
   meta: () => request<Meta>("GET", "/meta"),
@@ -303,39 +346,61 @@ export const api = {
     list: () => request<Canvas[]>("GET", "/canvases"),
     get: (id: number) => request<CanvasDetail>("GET", `/canvases/${id}`),
     create: (b: CanvasCreate) => request<Canvas>("POST", "/canvases", b),
-    update: (id: number, b: CanvasUpdate) => request<Canvas>("PATCH", `/canvases/${id}`, b),
+    update: (id: number, b: CanvasUpdate) =>
+      request<Canvas>("PATCH", `/canvases/${id}`, b),
     remove: (id: number) => request<void>("DELETE", `/canvases/${id}`),
     /** `onFileName` receives the server's attachment name, when it sends one. */
     exportLayout: (id: number, onFileName?: (name: string) => void) =>
-      request<LayoutFile>("GET", `/canvases/${id}/layout/export`, undefined, (res) => {
-        const m = /filename="([^"]+)"/.exec(res.headers.get("Content-Disposition") ?? "");
-        if (m && onFileName) onFileName(m[1]);
-      }),
+      request<LayoutFile>(
+        "GET",
+        `/canvases/${id}/layout/export`,
+        undefined,
+        (res) => {
+          const m = /filename="([^"]+)"/.exec(
+            res.headers.get("Content-Disposition") ?? "",
+          );
+          if (m && onFileName) onFileName(m[1]);
+        },
+      ),
     importLayout: (id: number, file: LayoutFile) =>
       request<Layout>("POST", `/canvases/${id}/layout/import`, file),
-    status: (id: number) => request<NodeStatus[]>("GET", `/canvases/${id}/status`),
-    summary: (id: number) => request<CanvasSummary>("GET", `/canvases/${id}/summary`),
+    status: (id: number) =>
+      request<NodeStatus[]>("GET", `/canvases/${id}/status`),
+    summary: (id: number) =>
+      request<CanvasSummary>("GET", `/canvases/${id}/summary`),
     changes: (id: number, limit = 20) =>
       request<NodeEvent[]>("GET", `/canvases/${id}/changes?limit=${limit}`),
     getLayout: (id: number) => request<Layout>("GET", `/canvases/${id}/layout`),
-    putLayout: (id: number, b: Layout) => request<Layout>("PUT", `/canvases/${id}/layout`, b),
+    putLayout: (id: number, b: Layout) =>
+      request<Layout>("PUT", `/canvases/${id}/layout`, b),
   },
   pages: {
     list: (q?: string) =>
-      request<PageSummary[]>("GET", `/pages${q ? `?q=${encodeURIComponent(q)}` : ""}`),
+      request<PageSummary[]>(
+        "GET",
+        `/pages${q ? `?q=${encodeURIComponent(q)}` : ""}`,
+      ),
     search: (q: string, limit = 20) =>
-      request<SearchResult[]>("GET", `/search?q=${encodeURIComponent(q)}&limit=${limit}`),
-    forNode: (nodeId: number) => request<PageRead>("GET", `/nodes/${nodeId}/page`),
+      request<SearchResult[]>(
+        "GET",
+        `/search?q=${encodeURIComponent(q)}&limit=${limit}`,
+      ),
+    forNode: (nodeId: number) =>
+      request<PageRead>("GET", `/nodes/${nodeId}/page`),
     create: (b: PageCreate) => request<PageRead>("POST", "/pages", b),
     getBySlug: (slug: string) =>
       request<PageRead>("GET", `/pages/by-slug/${encodeURIComponent(slug)}`),
-    update: (id: number, b: PageUpdate) => request<PageRead>("PUT", `/pages/${id}`, b),
+    update: (id: number, b: PageUpdate) =>
+      request<PageRead>("PUT", `/pages/${id}`, b),
     remove: (id: number) => request<void>("DELETE", `/pages/${id}`),
-    revisions: (id: number) => request<RevisionSummary[]>("GET", `/pages/${id}/revisions`),
+    revisions: (id: number) =>
+      request<RevisionSummary[]>("GET", `/pages/${id}/revisions`),
     revision: (id: number, rev: number) =>
       request<RevisionRead>("GET", `/pages/${id}/revisions/${rev}`),
     restore: (id: number, rev: number, baseRev: number) =>
-      request<PageRead>("POST", `/pages/${id}/revisions/${rev}/restore`, { base_rev: baseRev }),
+      request<PageRead>("POST", `/pages/${id}/revisions/${rev}/restore`, {
+        base_rev: baseRev,
+      }),
   },
   models: {
     list: (params?: { kind?: DeviceKind; q?: string }) => {
@@ -343,50 +408,84 @@ export const api = {
       if (params?.kind) q.set("kind", params.kind);
       if (params?.q) q.set("q", params.q);
       const qs = q.toString();
-      return request<DeviceModelSummary[]>("GET", `/models${qs ? `?${qs}` : ""}`);
+      return request<DeviceModelSummary[]>(
+        "GET",
+        `/models${qs ? `?${qs}` : ""}`,
+      );
     },
-    get: (slug: string) => request<DeviceModel>("GET", `/models/${encodeURIComponent(slug)}`),
+    get: (slug: string) =>
+      request<DeviceModel>("GET", `/models/${encodeURIComponent(slug)}`),
     create: (b: DeviceModelBody) => request<DeviceModel>("POST", "/models", b),
     update: (slug: string, b: DeviceModelBody) =>
       request<DeviceModel>("PUT", `/models/${encodeURIComponent(slug)}`, b),
-    remove: (slug: string) => request<void>("DELETE", `/models/${encodeURIComponent(slug)}`),
+    remove: (slug: string) =>
+      request<void>("DELETE", `/models/${encodeURIComponent(slug)}`),
     clone: (slug: string, b: { slug: string; name: string }) =>
-      request<DeviceModel>("POST", `/models/${encodeURIComponent(slug)}/clone`, b),
-    exportYaml: (slug: string) => requestText("GET", `/models/${encodeURIComponent(slug)}/yaml`),
+      request<DeviceModel>(
+        "POST",
+        `/models/${encodeURIComponent(slug)}/clone`,
+        b,
+      ),
+    exportYaml: (slug: string) =>
+      requestText("GET", `/models/${encodeURIComponent(slug)}/yaml`),
     importYaml: (b: { yaml: string; overwrite?: boolean }) =>
-      request<DeviceModel>("POST", "/models/import", { yaml: b.yaml, overwrite: b.overwrite ?? false }),
+      request<DeviceModel>("POST", "/models/import", {
+        yaml: b.yaml,
+        overwrite: b.overwrite ?? false,
+      }),
   },
-  listPorts: (nodeId: number) => request<NodePorts>("GET", `/nodes/${nodeId}/ports`),
+  listPorts: (nodeId: number) =>
+    request<NodePorts>("GET", `/nodes/${nodeId}/ports`),
   putPort: (nodeId: number, group: string, number: number, b: PortUpdate) =>
-    request<PortRow>("PUT", `/nodes/${nodeId}/ports/${encodeURIComponent(group)}/${number}`, b),
+    request<PortRow>(
+      "PUT",
+      `/nodes/${nodeId}/ports/${encodeURIComponent(group)}/${number}`,
+      b,
+    ),
   deletePort: (nodeId: number, group: string, number: number) =>
-    request<void>("DELETE", `/nodes/${nodeId}/ports/${encodeURIComponent(group)}/${number}`),
+    request<void>(
+      "DELETE",
+      `/nodes/${nodeId}/ports/${encodeURIComponent(group)}/${number}`,
+    ),
   ingestObservations: (nodeId: number, b: ObservationBatch) =>
     request<IngestResult>("POST", `/nodes/${nodeId}/ports/observations`, b),
-  getSnmp: (nodeId: number) => request<SnmpConfig>("GET", `/nodes/${nodeId}/snmp`),
+  getSnmp: (nodeId: number) =>
+    request<SnmpConfig>("GET", `/nodes/${nodeId}/snmp`),
   putSnmp: (nodeId: number, b: SnmpConfigIn) =>
     request<SnmpConfig>("PUT", `/nodes/${nodeId}/snmp`, b),
-  deleteSnmp: (nodeId: number) => request<void>("DELETE", `/nodes/${nodeId}/snmp`),
-  testSnmp: (nodeId: number) => request<SnmpTestResult>("POST", `/nodes/${nodeId}/snmp/test`),
-  pollSnmp: (nodeId: number) => request<PollResult>("POST", `/nodes/${nodeId}/snmp/poll`),
+  deleteSnmp: (nodeId: number) =>
+    request<void>("DELETE", `/nodes/${nodeId}/snmp`),
+  testSnmp: (nodeId: number) =>
+    request<SnmpTestResult>("POST", `/nodes/${nodeId}/snmp/test`),
+  pollSnmp: (nodeId: number) =>
+    request<PollResult>("POST", `/nodes/${nodeId}/snmp/poll`),
   unresolvedNeighbours: (canvasId: number) =>
-    request<UnresolvedNeighbour[]>("GET", `/canvases/${canvasId}/neighbours/unresolved`),
+    request<UnresolvedNeighbour[]>(
+      "GET",
+      `/canvases/${canvasId}/neighbours/unresolved`,
+    ),
   resolveNeighbours: (canvasId: number) =>
     request<ResolveResult>("POST", `/canvases/${canvasId}/neighbours/resolve`),
-  listCables: (canvasId: number) => request<Cable[]>("GET", `/canvases/${canvasId}/cables`),
+  listCables: (canvasId: number) =>
+    request<Cable[]>("GET", `/canvases/${canvasId}/cables`),
   createCable: (canvasId: number, b: CableCreate) =>
     request<Cable>("POST", `/canvases/${canvasId}/cables`, b),
-  updateCable: (id: number, b: CableUpdate) => request<Cable>("PATCH", `/cables/${id}`, b),
+  updateCable: (id: number, b: CableUpdate) =>
+    request<Cable>("PATCH", `/cables/${id}`, b),
   deleteCable: (id: number) => request<void>("DELETE", `/cables/${id}`),
-  listBonds: (canvasId: number) => request<Bond[]>("GET", `/canvases/${canvasId}/bonds`),
+  listBonds: (canvasId: number) =>
+    request<Bond[]>("GET", `/canvases/${canvasId}/bonds`),
   createBond: (canvasId: number, b: BondCreate) =>
     request<Bond>("POST", `/canvases/${canvasId}/bonds`, b),
-  updateBond: (id: number, b: BondUpdate) => request<Bond>("PATCH", `/bonds/${id}`, b),
+  updateBond: (id: number, b: BondUpdate) =>
+    request<Bond>("PATCH", `/bonds/${id}`, b),
   deleteBond: (id: number) => request<void>("DELETE", `/bonds/${id}`),
-  listRacks: (canvasId: number) => request<Rack[]>("GET", `/racks?canvas_id=${canvasId}`),
+  listRacks: (canvasId: number) =>
+    request<Rack[]>("GET", `/racks?canvas_id=${canvasId}`),
   getRack: (id: number) => request<Rack>("GET", `/racks/${id}`),
   createRack: (b: RackCreate) => request<Rack>("POST", "/racks", b),
-  updateRack: (id: number, b: RackUpdate) => request<Rack>("PATCH", `/racks/${id}`, b),
+  updateRack: (id: number, b: RackUpdate) =>
+    request<Rack>("PATCH", `/racks/${id}`, b),
   deleteRack: (id: number) => request<void>("DELETE", `/racks/${id}`),
   mountRackUnit: (rackId: number, b: RackUnitCreate) =>
     request<RackUnit>("POST", `/racks/${rackId}/units`, b),
@@ -394,34 +493,55 @@ export const api = {
     request<RackUnit>("PATCH", `/racks/${rackId}/units/${unitId}`, b),
   unmountRackUnit: (rackId: number, unitId: number) =>
     request<void>("DELETE", `/racks/${rackId}/units/${unitId}`),
-  listFloorPlans: (canvasId: number) => request<FloorPlan[]>("GET", `/floor-plans?canvas_id=${canvasId}`),
+  listFloorPlans: (canvasId: number) =>
+    request<FloorPlan[]>("GET", `/floor-plans?canvas_id=${canvasId}`),
   getFloorPlan: (id: number) => request<FloorPlan>("GET", `/floor-plans/${id}`),
-  createFloorPlan: (b: FloorPlanCreate) => request<FloorPlan>("POST", "/floor-plans", b),
-  updateFloorPlan: (id: number, b: FloorPlanUpdate) => request<FloorPlan>("PATCH", `/floor-plans/${id}`, b),
-  deleteFloorPlan: (id: number) => request<void>("DELETE", `/floor-plans/${id}`),
+  createFloorPlan: (b: FloorPlanCreate) =>
+    request<FloorPlan>("POST", "/floor-plans", b),
+  updateFloorPlan: (id: number, b: FloorPlanUpdate) =>
+    request<FloorPlan>("PATCH", `/floor-plans/${id}`, b),
+  deleteFloorPlan: (id: number) =>
+    request<void>("DELETE", `/floor-plans/${id}`),
   /** Sends the file as the raw request body with its own content type (png, jpeg or svg). */
   uploadFloorPlanImage: async (id: number, file: Blob): Promise<FloorPlan> =>
-    (await (await send("PUT", `/floor-plans/${id}/image`, undefined, null, undefined, file)).json()) as FloorPlan,
-  deleteFloorPlanImage: (id: number) => request<void>("DELETE", `/floor-plans/${id}/image`),
+    (await (
+      await send(
+        "PUT",
+        `/floor-plans/${id}/image`,
+        undefined,
+        null,
+        undefined,
+        file,
+      )
+    ).json()) as FloorPlan,
+  deleteFloorPlanImage: (id: number) =>
+    request<void>("DELETE", `/floor-plans/${id}/image`),
   /** The image URL for an img tag; carries the share key, since img cannot send headers. */
   floorPlanImageUrl: (plan: Pick<FloorPlan, "image_url">): string | null => {
     if (!plan.image_url) return null;
     if (!shareKey) return plan.image_url;
     return `${plan.image_url}&share=${encodeURIComponent(shareKey)}`;
   },
-  createFloorPin: (planId: number, b: FloorPinCreate) => request<FloorPin>("POST", `/floor-plans/${planId}/pins`, b),
-  updateFloorPin: (id: number, b: FloorPinUpdate) => request<FloorPin>("PATCH", `/floor-pins/${id}`, b),
+  createFloorPin: (planId: number, b: FloorPinCreate) =>
+    request<FloorPin>("POST", `/floor-plans/${planId}/pins`, b),
+  updateFloorPin: (id: number, b: FloorPinUpdate) =>
+    request<FloorPin>("PATCH", `/floor-pins/${id}`, b),
   deleteFloorPin: (id: number) => request<void>("DELETE", `/floor-pins/${id}`),
-  listVlans: (canvasId: number) => request<Vlan[]>("GET", `/vlans?canvas_id=${canvasId}`),
+  listVlans: (canvasId: number) =>
+    request<Vlan[]>("GET", `/vlans?canvas_id=${canvasId}`),
   createVlan: (b: VlanCreate) => request<Vlan>("POST", "/vlans", b),
-  updateVlan: (id: number, b: VlanUpdate) => request<Vlan>("PATCH", `/vlans/${id}`, b),
+  updateVlan: (id: number, b: VlanUpdate) =>
+    request<Vlan>("PATCH", `/vlans/${id}`, b),
   deleteVlan: (id: number) => request<void>("DELETE", `/vlans/${id}`),
-  listSubnets: (canvasId: number) => request<Subnet[]>("GET", `/subnets?canvas_id=${canvasId}`),
+  listSubnets: (canvasId: number) =>
+    request<Subnet[]>("GET", `/subnets?canvas_id=${canvasId}`),
   getSubnet: (id: number) => request<Subnet>("GET", `/subnets/${id}`),
   createSubnet: (b: SubnetCreate) => request<Subnet>("POST", "/subnets", b),
-  updateSubnet: (id: number, b: SubnetUpdate) => request<Subnet>("PATCH", `/subnets/${id}`, b),
+  updateSubnet: (id: number, b: SubnetUpdate) =>
+    request<Subnet>("PATCH", `/subnets/${id}`, b),
   deleteSubnet: (id: number) => request<void>("DELETE", `/subnets/${id}`),
-  listSubnetAddresses: (id: number) => request<SubnetAddress[]>("GET", `/subnets/${id}/addresses`),
+  listSubnetAddresses: (id: number) =>
+    request<SubnetAddress[]>("GET", `/subnets/${id}/addresses`),
   listIpConflicts: (canvasId: number) =>
     request<IpConflict[]>("GET", `/ip/conflicts?canvas_id=${canvasId}`),
   listLeases: (canvasId: number, subnetId?: number) =>
@@ -430,11 +550,50 @@ export const api = {
       `/ip/leases?canvas_id=${canvasId}${subnetId === undefined ? "" : `&subnet_id=${subnetId}`}`,
     ),
   deleteLease: (id: number) => request<void>("DELETE", `/ip/leases/${id}`),
-  importLeases: (b: LeaseImport) => request<LeaseImportResult>("POST", "/ip/leases/import", b),
-  listDomains: (canvasId: number) => request<Domain[]>("GET", `/domains?canvas_id=${canvasId}`),
+  importLeases: (b: LeaseImport) =>
+    request<LeaseImportResult>("POST", "/ip/leases/import", b),
+  listBackups: (f: OpsFilter & { problems?: boolean } = {}) =>
+    request<BackupJobOut[]>(
+      "GET",
+      `/backups${opsQuery(f, f.problems ? { problems: "true" } : {})}`,
+    ),
+  createBackup: (b: BackupJobCreate) =>
+    request<BackupJobOut>("POST", "/backups", b),
+  updateBackup: (id: number, b: BackupJobUpdate) =>
+    request<BackupJobOut>("PATCH", `/backups/${id}`, b),
+  deleteBackup: (id: number) => request<void>("DELETE", `/backups/${id}`),
+  backupSummary: (canvasId?: number) =>
+    request<BackupNodeSummary[]>(
+      "GET",
+      `/backups/summary${opsQuery({ canvas_id: canvasId })}`,
+    ),
+  listUps: (f: OpsFilter = {}) =>
+    request<UpsOut[]>("GET", `/ups${opsQuery(f)}`),
+  createUps: (b: UpsCreate) => request<UpsOut>("POST", "/ups", b),
+  updateUps: (id: number, b: UpsUpdate) =>
+    request<UpsOut>("PATCH", `/ups/${id}`, b),
+  deleteUps: (id: number) => request<void>("DELETE", `/ups/${id}`),
+  listUpdates: (f: OpsFilter & { security?: boolean } = {}) =>
+    request<PendingUpdateOut[]>(
+      "GET",
+      `/updates${opsQuery(f, f.security ? { security: "true" } : {})}`,
+    ),
+  createUpdate: (b: PendingUpdateCreate) =>
+    request<PendingUpdateOut>("POST", "/updates", b),
+  updateUpdate: (id: number, b: PendingUpdateUpdate) =>
+    request<PendingUpdateOut>("PATCH", `/updates/${id}`, b),
+  deleteUpdate: (id: number) => request<void>("DELETE", `/updates/${id}`),
+  updateSummary: (canvasId?: number) =>
+    request<UpdateNodeSummary[]>(
+      "GET",
+      `/updates/summary${opsQuery({ canvas_id: canvasId })}`,
+    ),
+  listDomains: (canvasId: number) =>
+    request<Domain[]>("GET", `/domains?canvas_id=${canvasId}`),
   getDomain: (id: number) => request<Domain>("GET", `/domains/${id}`),
   createDomain: (b: DomainCreate) => request<Domain>("POST", "/domains", b),
-  updateDomain: (id: number, b: DomainUpdate) => request<Domain>("PATCH", `/domains/${id}`, b),
+  updateDomain: (id: number, b: DomainUpdate) =>
+    request<Domain>("PATCH", `/domains/${id}`, b),
   deleteDomain: (id: number) => request<void>("DELETE", `/domains/${id}`),
   listDnsRecords: (domainId: number) =>
     request<DnsRecord[]>("GET", `/domains/${domainId}/records`),
@@ -442,20 +601,25 @@ export const api = {
     request<DnsRecord>("POST", `/domains/${domainId}/records`, b),
   updateDnsRecord: (id: number, b: DnsRecordUpdate) =>
     request<DnsRecord>("PATCH", `/dns-records/${id}`, b),
-  deleteDnsRecord: (id: number) => request<void>("DELETE", `/dns-records/${id}`),
+  deleteDnsRecord: (id: number) =>
+    request<void>("DELETE", `/dns-records/${id}`),
   listExposures: (canvasId: number, unintendedOnly = false) =>
     request<Exposure[]>(
       "GET",
       `/exposures?canvas_id=${canvasId}${unintendedOnly ? "&unintended_only=true" : ""}`,
     ),
-  createExposure: (b: ExposureCreate) => request<Exposure>("POST", "/exposures", b),
+  createExposure: (b: ExposureCreate) =>
+    request<Exposure>("POST", "/exposures", b),
   updateExposure: (id: number, b: ExposureUpdate) =>
     request<Exposure>("PATCH", `/exposures/${id}`, b),
   deleteExposure: (id: number) => request<void>("DELETE", `/exposures/${id}`),
   importTunnelIngress: (b: IngressImport) =>
     request<IngressImportResult>("POST", "/exposures/ingress-import", b),
   exposuresFromChecks: (canvasId: number) =>
-    request<ExposuresFromChecksResult>("POST", `/exposures/from-checks?canvas_id=${canvasId}`),
+    request<ExposuresFromChecksResult>(
+      "POST",
+      `/exposures/from-checks?canvas_id=${canvasId}`,
+    ),
   traceCable: (nodeId: number, group: string, number: number) =>
     request<CableTrace>(
       "GET",
@@ -465,20 +629,24 @@ export const api = {
   nodes: children<Node, NodeCreate, NodeUpdate>("nodes"),
   links: children<Link, LinkCreate, LinkUpdate>("links"),
   checks: {
-    list: (nodeId: number) => request<Check[]>("GET", `/nodes/${nodeId}/checks`),
+    list: (nodeId: number) =>
+      request<Check[]>("GET", `/nodes/${nodeId}/checks`),
     create: (nodeId: number, b: CheckCreate) =>
       request<Check>("POST", `/nodes/${nodeId}/checks`, b),
-    update: (id: number, b: CheckUpdate) => request<Check>("PATCH", `/checks/${id}`, b),
+    update: (id: number, b: CheckUpdate) =>
+      request<Check>("PATCH", `/checks/${id}`, b),
     remove: (id: number) => request<void>("DELETE", `/checks/${id}`),
     run: (id: number) => request<CheckResult>("POST", `/checks/${id}/run`),
-    alertTest: (id: number) => request<AlertTargetTest[]>("POST", `/checks/${id}/alert-test`),
+    alertTest: (id: number) =>
+      request<AlertTargetTest[]>("POST", `/checks/${id}/alert-test`),
     results: (id: number, limit = 50) =>
       request<CheckResult[]>("GET", `/checks/${id}/results?limit=${limit}`),
   },
   services: {
     list: (params: ServiceParams = {}) => {
       const qs = new URLSearchParams();
-      if (params.canvas_id !== undefined) qs.set("canvas_id", String(params.canvas_id));
+      if (params.canvas_id !== undefined)
+        qs.set("canvas_id", String(params.canvas_id));
       if (params.state) qs.set("state", params.state);
       if (params.kind) qs.set("kind", params.kind);
       if (params.q?.trim()) qs.set("q", params.q.trim());
@@ -498,30 +666,38 @@ export const api = {
     summary: () => request<AlertSummary>("GET", "/alerts/summary"),
     rules: {
       list: () => request<AlertRule[]>("GET", "/alert-rules"),
-      create: (b: AlertRuleCreate) => request<AlertRule>("POST", "/alert-rules", b),
+      create: (b: AlertRuleCreate) =>
+        request<AlertRule>("POST", "/alert-rules", b),
       update: (id: number, b: AlertRuleUpdate) =>
         request<AlertRule>("PATCH", `/alert-rules/${id}`, b),
       remove: (id: number) => request<void>("DELETE", `/alert-rules/${id}`),
     },
-    bulk: (b: AlertBulkSwitch) => request<AlertBulkResult>("POST", "/checks/alert-switch", b),
+    bulk: (b: AlertBulkSwitch) =>
+      request<AlertBulkResult>("POST", "/checks/alert-switch", b),
     master: {
       get: () => request<AlertMaster>("GET", "/alerts/master"),
-      set: (enabled: boolean) => request<AlertMaster>("PUT", "/alerts/master", { enabled }),
+      set: (enabled: boolean) =>
+        request<AlertMaster>("PUT", "/alerts/master", { enabled }),
     },
     exportYaml: () => requestText("GET", "/alerts/export.yaml"),
     targets: {
       list: () => request<AlertTarget[]>("GET", "/alert-targets"),
-      create: (b: AlertTargetCreate) => request<AlertTarget>("POST", "/alert-targets", b),
+      create: (b: AlertTargetCreate) =>
+        request<AlertTarget>("POST", "/alert-targets", b),
       update: (id: number, b: AlertTargetUpdate) =>
         request<AlertTarget>("PATCH", `/alert-targets/${id}`, b),
       remove: (id: number) => request<void>("DELETE", `/alert-targets/${id}`),
-      test: (id: number) => request<AlertTargetTest>("POST", `/alert-targets/${id}/test`),
+      test: (id: number) =>
+        request<AlertTargetTest>("POST", `/alert-targets/${id}/test`),
     },
   },
   health: {
     list: (params: HealthParams = {}) => {
       const qs = healthQuery(params);
-      return request<HealthItem[]>("GET", qs ? `/health-items?${qs}` : "/health-items");
+      return request<HealthItem[]>(
+        "GET",
+        qs ? `/health-items?${qs}` : "/health-items",
+      );
     },
     summary: (params: Pick<HealthParams, "canvas_id" | "problems"> = {}) => {
       const qs = healthQuery(params);
@@ -530,34 +706,49 @@ export const api = {
         qs ? `/health-items/summary?${qs}` : "/health-items/summary",
       );
     },
-    create: (b: HealthItemCreate) => request<HealthItem>("POST", "/health-items", b),
+    create: (b: HealthItemCreate) =>
+      request<HealthItem>("POST", "/health-items", b),
     update: (id: number, b: HealthItemUpdate) =>
       request<HealthItem>("PATCH", `/health-items/${id}`, b),
     remove: (id: number) => request<void>("DELETE", `/health-items/${id}`),
     ingest: (nodeId: number, b: HealthIngestBody) =>
-      request<HealthIngestResult>("POST", `/nodes/${nodeId}/health/observations`, b),
+      request<HealthIngestResult>(
+        "POST",
+        `/nodes/${nodeId}/health/observations`,
+        b,
+      ),
   },
   discovery: {
     scans: {
       list: () => request<ScanJob[]>("GET", "/discovery/scans"),
       get: (id: number) => request<ScanJob>("GET", `/discovery/scans/${id}`),
-      create: (b: ScanCreate) => request<ScanJob>("POST", "/discovery/scans", b),
-      cancel: (id: number) => request<ScanJob>("POST", `/discovery/scans/${id}/cancel`),
+      create: (b: ScanCreate) =>
+        request<ScanJob>("POST", "/discovery/scans", b),
+      cancel: (id: number) =>
+        request<ScanJob>("POST", `/discovery/scans/${id}/cancel`),
       remove: (id: number) => request<void>("DELETE", `/discovery/scans/${id}`),
     },
-    proxmox: (b: ProxmoxImportBody) => request<ProxmoxImportResult>("POST", "/discovery/proxmox", b),
+    proxmox: (b: ProxmoxImportBody) =>
+      request<ProxmoxImportResult>("POST", "/discovery/proxmox", b),
     hosts: {
       list: (params?: { status?: HostStatus; job_id?: number }) => {
         const q = new URLSearchParams();
         if (params?.status) q.set("status", params.status);
-        if (params?.job_id !== undefined) q.set("job_id", String(params.job_id));
+        if (params?.job_id !== undefined)
+          q.set("job_id", String(params.job_id));
         const qs = q.toString();
-        return request<DiscoveredHost[]>("GET", `/discovery/hosts${qs ? `?${qs}` : ""}`);
+        return request<DiscoveredHost[]>(
+          "GET",
+          `/discovery/hosts${qs ? `?${qs}` : ""}`,
+        );
       },
-      accept: (id: number, b: AcceptBody) => request<Node>("POST", `/discovery/hosts/${id}/accept`, b),
-      ignore: (id: number) => request<DiscoveredHost>("POST", `/discovery/hosts/${id}/ignore`),
+      accept: (id: number, b: AcceptBody) =>
+        request<Node>("POST", `/discovery/hosts/${id}/accept`, b),
+      ignore: (id: number) =>
+        request<DiscoveredHost>("POST", `/discovery/hosts/${id}/ignore`),
       remove: (id: number) => request<void>("DELETE", `/discovery/hosts/${id}`),
-      bulk: (b: BulkBody) => request<BulkResult>("POST", "/discovery/hosts/bulk", b),
+      bulk: (b: BulkBody) =>
+        request<BulkResult>("POST", "/discovery/hosts/bulk", b),
     },
   },
 };

@@ -1,5 +1,12 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ApiError, api, eventsUrl, onUnauthorized, request, setShareKey } from "./client";
+import {
+  ApiError,
+  api,
+  eventsUrl,
+  onUnauthorized,
+  request,
+  setShareKey,
+} from "./client";
 
 function respond(status: number, body?: unknown) {
   return vi.fn().mockResolvedValue({
@@ -33,9 +40,18 @@ describe("request", () => {
   it("names the field for 422 array details", async () => {
     vi.stubGlobal(
       "fetch",
-      respond(422, { detail: [{ loc: ["body", "name"], msg: "String should have at least 1 character" }] }),
+      respond(422, {
+        detail: [
+          {
+            loc: ["body", "name"],
+            msg: "String should have at least 1 character",
+          },
+        ],
+      }),
     );
-    const err = (await api.canvases.create({ name: "" }).catch((e: unknown) => e)) as ApiError;
+    const err = (await api.canvases
+      .create({ name: "" })
+      .catch((e: unknown) => e)) as ApiError;
     expect(err.status).toBe(422);
     expect(err.message).toContain("name");
   });
@@ -49,7 +65,9 @@ describe("request", () => {
     expect(init.method).toBe("POST");
     expect(init.credentials).toBe("same-origin");
     expect(init.body).toBe(JSON.stringify({ name: "Lab" }));
-    expect((init.headers as Record<string, string>)["Content-Type"]).toBe("application/json");
+    expect((init.headers as Record<string, string>)["Content-Type"]).toBe(
+      "application/json",
+    );
   });
 
   it("builds nested paths", async () => {
@@ -97,7 +115,9 @@ describe("api.discovery", () => {
     const f = respond(200, []);
     vi.stubGlobal("fetch", f);
     await api.discovery.hosts.list({ status: "pending", job_id: 3 });
-    expect(f.mock.calls[0][0]).toBe("/api/discovery/hosts?status=pending&job_id=3");
+    expect(f.mock.calls[0][0]).toBe(
+      "/api/discovery/hosts?status=pending&job_id=3",
+    );
   });
 
   it("lists hosts without a query", async () => {
@@ -110,11 +130,19 @@ describe("api.discovery", () => {
   it("POSTs the bulk body", async () => {
     const f = respond(200, { accepted: [1, 2], ignored: [], skipped: [] });
     vi.stubGlobal("fetch", f);
-    await api.discovery.hosts.bulk({ ids: [1, 2], action: "accept", canvas_id: 4 });
+    await api.discovery.hosts.bulk({
+      ids: [1, 2],
+      action: "accept",
+      canvas_id: 4,
+    });
     const [url, init] = f.mock.calls[0] as [string, RequestInit];
     expect(url).toBe("/api/discovery/hosts/bulk");
     expect(init.method).toBe("POST");
-    expect(JSON.parse(init.body as string)).toEqual({ ids: [1, 2], action: "accept", canvas_id: 4 });
+    expect(JSON.parse(init.body as string)).toEqual({
+      ids: [1, 2],
+      action: "accept",
+      canvas_id: 4,
+    });
   });
 });
 
@@ -133,12 +161,23 @@ describe("api.imports.run", () => {
       dry_run: false,
       committed: false,
       summary: { create: 0, update: 0, skip: 0, error: 1, links: 0, zones: 0 },
-      rows: [{ row: 2, label: "x", action: "error", node_id: null, errors: ["bad ip"], changes: {} }],
+      rows: [
+        {
+          row: 2,
+          label: "x",
+          action: "error",
+          node_id: null,
+          errors: ["bad ip"],
+          changes: {},
+        },
+      ],
       links: [],
       warnings: [],
     };
     vi.stubGlobal("fetch", respond(422, report));
-    await expect(api.imports.run({ ...body, dry_run: false })).resolves.toEqual(report);
+    await expect(api.imports.run({ ...body, dry_run: false })).resolves.toEqual(
+      report,
+    );
   });
 });
 
@@ -160,7 +199,12 @@ describe("pages search and forNode", () => {
 
 describe("auth", () => {
   it("calls the auth endpoints", async () => {
-    const f = respond(200, { setup_required: false, authenticated: true, username: "a", share: false });
+    const f = respond(200, {
+      setup_required: false,
+      authenticated: true,
+      username: "a",
+      share: false,
+    });
     vi.stubGlobal("fetch", f);
     await api.auth.status();
     await api.auth.login({ username: "a", password: "pw" });
@@ -189,7 +233,9 @@ describe("auth", () => {
     const cb = vi.fn();
     onUnauthorized(cb);
     vi.stubGlobal("fetch", respond(401, { detail: "Invalid credentials" }));
-    await expect(api.auth.login({ username: "a", password: "b" })).rejects.toBeInstanceOf(ApiError);
+    await expect(
+      api.auth.login({ username: "a", password: "b" }),
+    ).rejects.toBeInstanceOf(ApiError);
     expect(cb).not.toHaveBeenCalled();
   });
 });
@@ -203,13 +249,19 @@ describe("share key", () => {
     await api.canvases.create({ name: "x" });
     const calls = f.mock.calls as [string, RequestInit][];
     for (const [, init] of calls) {
-      expect((init.headers as Record<string, string>)["X-Share-Key"]).toBe("k 1");
+      expect((init.headers as Record<string, string>)["X-Share-Key"]).toBe(
+        "k 1",
+      );
     }
-    expect((calls[1][1].headers as Record<string, string>)["Content-Type"]).toBe("application/json");
+    expect(
+      (calls[1][1].headers as Record<string, string>)["Content-Type"],
+    ).toBe("application/json");
     expect(eventsUrl()).toBe("/api/events?share=k%201");
     setShareKey(null);
     await api.canvases.list();
-    expect((f.mock.calls[2][1].headers as Record<string, string>)["X-Share-Key"]).toBeUndefined();
+    expect(
+      (f.mock.calls[2][1].headers as Record<string, string>)["X-Share-Key"],
+    ).toBeUndefined();
     expect(eventsUrl()).toBe("/api/events");
   });
 });
@@ -231,7 +283,10 @@ describe("system, tokens and share", () => {
   });
 
   it("lists, creates and revokes tokens", async () => {
-    expect(await call(200, () => api.tokens.list())).toMatchObject({ url: "/api/tokens", method: "GET" });
+    expect(await call(200, () => api.tokens.list())).toMatchObject({
+      url: "/api/tokens",
+      method: "GET",
+    });
     const created = await call(201, () => api.tokens.create("ci"));
     expect(created).toMatchObject({ url: "/api/tokens", method: "POST" });
     expect(JSON.parse(created.body as string)).toEqual({ name: "ci" });
@@ -242,8 +297,14 @@ describe("system, tokens and share", () => {
   });
 
   it("gets, enables and disables the share link", async () => {
-    expect(await call(200, () => api.share.get())).toMatchObject({ url: "/api/share", method: "GET" });
-    expect(await call(201, () => api.share.enable())).toMatchObject({ url: "/api/share", method: "POST" });
+    expect(await call(200, () => api.share.get())).toMatchObject({
+      url: "/api/share",
+      method: "GET",
+    });
+    expect(await call(201, () => api.share.enable())).toMatchObject({
+      url: "/api/share",
+      method: "POST",
+    });
     expect(await call(204, () => api.share.disable())).toMatchObject({
       url: "/api/share",
       method: "DELETE",
@@ -251,9 +312,16 @@ describe("system, tokens and share", () => {
   });
 
   it("ingests observations and lists unresolved neighbours", async () => {
-    const batch = { source: "lldp" as const, replace: true, items: [{ port: "Gi1/0/3", name: "core" }] };
+    const batch = {
+      source: "lldp" as const,
+      replace: true,
+      items: [{ port: "Gi1/0/3", name: "core" }],
+    };
     const post = await call(200, () => api.ingestObservations(4, batch));
-    expect(post).toMatchObject({ url: "/api/nodes/4/ports/observations", method: "POST" });
+    expect(post).toMatchObject({
+      url: "/api/nodes/4/ports/observations",
+      method: "POST",
+    });
     expect(JSON.parse(post.body as string)).toEqual(batch);
     expect(await call(200, () => api.unresolvedNeighbours(2))).toMatchObject({
       url: "/api/canvases/2/neighbours/unresolved",
@@ -269,10 +337,18 @@ describe("system, tokens and share", () => {
   });
 
   it("calls the snmp endpoints", async () => {
-    const put = await call(200, () => api.putSnmp(4, { version: "2c", community: "x" }));
+    const put = await call(200, () =>
+      api.putSnmp(4, { version: "2c", community: "x" }),
+    );
     expect(put).toMatchObject({ url: "/api/nodes/4/snmp", method: "PUT" });
-    expect(JSON.parse(put.body as string)).toEqual({ version: "2c", community: "x" });
-    expect(await call(200, () => api.getSnmp(4))).toMatchObject({ url: "/api/nodes/4/snmp", method: "GET" });
+    expect(JSON.parse(put.body as string)).toEqual({
+      version: "2c",
+      community: "x",
+    });
+    expect(await call(200, () => api.getSnmp(4))).toMatchObject({
+      url: "/api/nodes/4/snmp",
+      method: "GET",
+    });
     expect(await call(200, () => api.testSnmp(4))).toMatchObject({
       url: "/api/nodes/4/snmp/test",
       method: "POST",
@@ -306,17 +382,27 @@ describe("device models", () => {
   };
 
   it("lists with filters", async () => {
-    expect(await call(200, () => api.models.list())).toMatchObject({ url: "/api/models", method: "GET" });
-    const r = await call(200, () => api.models.list({ kind: "nas", q: "syn ology" }));
+    expect(await call(200, () => api.models.list())).toMatchObject({
+      url: "/api/models",
+      method: "GET",
+    });
+    const r = await call(200, () =>
+      api.models.list({ kind: "nas", q: "syn ology" }),
+    );
     expect(r.url).toBe("/api/models?kind=nas&q=syn+ology");
   });
 
   it("reads, creates, updates, deletes and clones", async () => {
-    expect(await call(200, () => api.models.get("my-box"))).toMatchObject({ url: "/api/models/my-box", method: "GET" });
+    expect(await call(200, () => api.models.get("my-box"))).toMatchObject({
+      url: "/api/models/my-box",
+      method: "GET",
+    });
     const created = await call(201, () => api.models.create(body));
     expect(created).toMatchObject({ url: "/api/models", method: "POST" });
     expect(JSON.parse(created.body as string)).toEqual(body);
-    expect(await call(200, () => api.models.update("my-box", body))).toMatchObject({
+    expect(
+      await call(200, () => api.models.update("my-box", body)),
+    ).toMatchObject({
       url: "/api/models/my-box",
       method: "PUT",
     });
@@ -324,29 +410,54 @@ describe("device models", () => {
       url: "/api/models/my-box",
       method: "DELETE",
     });
-    const cloned = await call(201, () => api.models.clone("my-box", { slug: "copy-box", name: "Copy" }));
-    expect(cloned).toMatchObject({ url: "/api/models/my-box/clone", method: "POST" });
-    expect(JSON.parse(cloned.body as string)).toEqual({ slug: "copy-box", name: "Copy" });
+    const cloned = await call(201, () =>
+      api.models.clone("my-box", { slug: "copy-box", name: "Copy" }),
+    );
+    expect(cloned).toMatchObject({
+      url: "/api/models/my-box/clone",
+      method: "POST",
+    });
+    expect(JSON.parse(cloned.body as string)).toEqual({
+      slug: "copy-box",
+      name: "Copy",
+    });
   });
 
   it("exports YAML as text and imports with the overwrite flag", async () => {
-    const fetchMock = vi.fn().mockResolvedValue(new Response("slug: my-box\n", { status: 200 }));
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValue(new Response("slug: my-box\n", { status: 200 }));
     vi.stubGlobal("fetch", fetchMock);
     expect(await api.models.exportYaml("my-box")).toBe("slug: my-box\n");
     const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
     expect(url).toBe("/api/models/my-box/yaml");
     expect(init.method).toBe("GET");
 
-    const imp = await call(201, () => api.models.importYaml({ yaml: "slug: x" }));
+    const imp = await call(201, () =>
+      api.models.importYaml({ yaml: "slug: x" }),
+    );
     expect(imp).toMatchObject({ url: "/api/models/import", method: "POST" });
-    expect(JSON.parse(imp.body as string)).toEqual({ yaml: "slug: x", overwrite: false });
-    const over = await call(200, () => api.models.importYaml({ yaml: "slug: x", overwrite: true }));
-    expect(JSON.parse(over.body as string)).toEqual({ yaml: "slug: x", overwrite: true });
+    expect(JSON.parse(imp.body as string)).toEqual({
+      yaml: "slug: x",
+      overwrite: false,
+    });
+    const over = await call(200, () =>
+      api.models.importYaml({ yaml: "slug: x", overwrite: true }),
+    );
+    expect(JSON.parse(over.body as string)).toEqual({
+      yaml: "slug: x",
+      overwrite: true,
+    });
   });
 
   it("surfaces a text request failure as ApiError", async () => {
-    vi.stubGlobal("fetch", respond(404, { detail: "Device model 'x' not found" }));
-    await expect(api.models.exportYaml("x")).rejects.toMatchObject({ status: 404 });
+    vi.stubGlobal(
+      "fetch",
+      respond(404, { detail: "Device model 'x' not found" }),
+    );
+    await expect(api.models.exportYaml("x")).rejects.toMatchObject({
+      status: 404,
+    });
   });
 });
 
@@ -360,11 +471,24 @@ describe("ports", () => {
   }
 
   it("lists, puts and deletes", async () => {
-    expect(await call(200, () => api.listPorts(4))).toMatchObject({ url: "/api/nodes/4/ports", method: "GET" });
-    const put = await call(200, () => api.putPort(4, "lan", 3, { state: "up", vlan_id: 10 }));
-    expect(put).toMatchObject({ url: "/api/nodes/4/ports/lan/3", method: "PUT" });
-    expect(JSON.parse(put.body as string)).toEqual({ state: "up", vlan_id: 10 });
-    expect(await call(204, () => api.deletePort(4, "sfp-plus", 25))).toMatchObject({
+    expect(await call(200, () => api.listPorts(4))).toMatchObject({
+      url: "/api/nodes/4/ports",
+      method: "GET",
+    });
+    const put = await call(200, () =>
+      api.putPort(4, "lan", 3, { state: "up", vlan_id: 10 }),
+    );
+    expect(put).toMatchObject({
+      url: "/api/nodes/4/ports/lan/3",
+      method: "PUT",
+    });
+    expect(JSON.parse(put.body as string)).toEqual({
+      state: "up",
+      vlan_id: 10,
+    });
+    expect(
+      await call(204, () => api.deletePort(4, "sfp-plus", 25)),
+    ).toMatchObject({
       url: "/api/nodes/4/ports/sfp-plus/25",
       method: "DELETE",
     });
@@ -382,8 +506,15 @@ describe("api.services.list", () => {
   it("builds the query string from the filters and skips blanks", async () => {
     const f = respond(200, []);
     vi.stubGlobal("fetch", f);
-    await api.services.list({ canvas_id: 3, state: "down", kind: "tcp", q: " web 1 " });
-    expect(f.mock.calls[0][0]).toBe("/api/services?canvas_id=3&state=down&kind=tcp&q=web+1");
+    await api.services.list({
+      canvas_id: 3,
+      state: "down",
+      kind: "tcp",
+      q: " web 1 ",
+    });
+    expect(f.mock.calls[0][0]).toBe(
+      "/api/services?canvas_id=3&state=down&kind=tcp&q=web+1",
+    );
     await api.services.list({ q: "   " });
     expect(f.mock.calls[1][0]).toBe("/api/services");
   });
@@ -394,10 +525,17 @@ describe("api.health", () => {
     const f = respond(200, []);
     vi.stubGlobal("fetch", f);
     await api.health.list();
-    await api.health.list({ canvas_id: 2, node_id: 5, kind: "cert", problems: true });
+    await api.health.list({
+      canvas_id: 2,
+      node_id: 5,
+      kind: "cert",
+      problems: true,
+    });
     await api.health.list({ problems: false });
     expect(f.mock.calls[0][0]).toBe("/api/health-items");
-    expect(f.mock.calls[1][0]).toBe("/api/health-items?canvas_id=2&node_id=5&kind=cert&problems=1");
+    expect(f.mock.calls[1][0]).toBe(
+      "/api/health-items?canvas_id=2&node_id=5&kind=cert&problems=1",
+    );
     expect(f.mock.calls[2][0]).toBe("/api/health-items");
   });
 
@@ -407,13 +545,20 @@ describe("api.health", () => {
     await api.health.summary();
     await api.health.summary({ canvas_id: 1, problems: true });
     expect(f.mock.calls[0][0]).toBe("/api/health-items/summary");
-    expect(f.mock.calls[1][0]).toBe("/api/health-items/summary?canvas_id=1&problems=1");
+    expect(f.mock.calls[1][0]).toBe(
+      "/api/health-items/summary?canvas_id=1&problems=1",
+    );
   });
 
   it("creates, updates, removes and ingests", async () => {
     const f = respond(200, {});
     vi.stubGlobal("fetch", f);
-    await api.health.create({ node_id: 3, kind: "psu", name: "PSU 1", data: { status: "ok" } });
+    await api.health.create({
+      node_id: 3,
+      kind: "psu",
+      name: "PSU 1",
+      data: { status: "ok" },
+    });
     await api.health.update(9, { name: "PSU 2" });
     await api.health.remove(9);
     await api.health.ingest(3, {
@@ -451,7 +596,11 @@ describe("api.alerts", () => {
     const f = respond(200, {});
     vi.stubGlobal("fetch", f);
     await api.alerts.targets.list();
-    await api.alerts.targets.create({ name: "ops", kind: "webhook", secret: { url: "https://x.example/h" } });
+    await api.alerts.targets.create({
+      name: "ops",
+      kind: "webhook",
+      secret: { url: "https://x.example/h" },
+    });
     await api.alerts.targets.update(2, { enabled: false });
     await api.alerts.targets.test(2);
     await api.alerts.targets.remove(2);
@@ -463,8 +612,12 @@ describe("api.alerts", () => {
       ["/api/alert-targets/2/test", "POST"],
       ["/api/alert-targets/2", "DELETE"],
     ]);
-    expect(JSON.parse(f.mock.calls[1][1]?.body as string).secret.url).toBe("https://x.example/h");
-    expect(JSON.parse(f.mock.calls[2][1]?.body as string)).toEqual({ enabled: false });
+    expect(JSON.parse(f.mock.calls[1][1]?.body as string).secret.url).toBe(
+      "https://x.example/h",
+    );
+    expect(JSON.parse(f.mock.calls[2][1]?.body as string)).toEqual({
+      enabled: false,
+    });
   });
 
   it("creates a telegram target and sends a per-service test", async () => {
@@ -477,7 +630,9 @@ describe("api.alerts", () => {
       secret: { token: "t" },
     });
     await api.checks.alertTest(7);
-    expect(JSON.parse(f.mock.calls[0][1]?.body as string).secret).toEqual({ token: "t" });
+    expect(JSON.parse(f.mock.calls[0][1]?.body as string).secret).toEqual({
+      token: "t",
+    });
     expect([f.mock.calls[1][0], f.mock.calls[1][1]?.method]).toEqual([
       "/api/checks/7/alert-test",
       "POST",
@@ -512,8 +667,13 @@ describe("api.alerts", () => {
       ["/api/alerts/master", "PUT"],
       ["/api/alerts/export.yaml", "GET"],
     ]);
-    expect(JSON.parse(f.mock.calls[4][1]?.body as string)).toEqual({ enabled: true, zone_id: 2 });
-    expect(JSON.parse(f.mock.calls[6][1]?.body as string)).toEqual({ enabled: false });
+    expect(JSON.parse(f.mock.calls[4][1]?.body as string)).toEqual({
+      enabled: true,
+      zone_id: 2,
+    });
+    expect(JSON.parse(f.mock.calls[6][1]?.body as string)).toEqual({
+      enabled: false,
+    });
   });
 });
 
@@ -540,7 +700,10 @@ describe("racks", () => {
       ["/api/racks/2/units/5", "DELETE"],
       ["/api/racks/2", "DELETE"],
     ]);
-    expect(JSON.parse(f.mock.calls[4][1]?.body as string)).toEqual({ node_id: 9, position_u: 3 });
+    expect(JSON.parse(f.mock.calls[4][1]?.body as string)).toEqual({
+      node_id: 9,
+      position_u: 3,
+    });
   });
 });
 
@@ -585,7 +748,9 @@ describe("floor plans", () => {
     expect(url).toBe("/api/floor-plans/2/image");
     expect(init?.method).toBe("PUT");
     expect(init?.body).toBe(blob);
-    expect((init?.headers as Record<string, string>)["Content-Type"]).toBe("image/svg+xml");
+    expect((init?.headers as Record<string, string>)["Content-Type"]).toBe(
+      "image/svg+xml",
+    );
   });
 
   it("builds the image url, adding the share key when set", () => {
@@ -593,7 +758,9 @@ describe("floor plans", () => {
     expect(api.floorPlanImageUrl(plan)).toBe("/api/floor-plans/2/image?v=5");
     expect(api.floorPlanImageUrl({ image_url: null })).toBeNull();
     setShareKey("ghs_a b");
-    expect(api.floorPlanImageUrl(plan)).toBe("/api/floor-plans/2/image?v=5&share=ghs_a%20b");
+    expect(api.floorPlanImageUrl(plan)).toBe(
+      "/api/floor-plans/2/image?v=5&share=ghs_a%20b",
+    );
   });
 });
 
@@ -615,7 +782,12 @@ describe("ip addresses", () => {
     await api.listLeases(4);
     await api.listLeases(4, 6);
     await api.deleteLease(8);
-    await api.importLeases({ canvas_id: 4, format: "csv", content: "ip,mac,hostname", dry_run: true });
+    await api.importLeases({
+      canvas_id: 4,
+      format: "csv",
+      content: "ip,mac,hostname",
+      dry_run: true,
+    });
     const calls = f.mock.calls.map((c) => [c[0], c[1]?.method]);
     expect(calls).toEqual([
       ["/api/vlans?canvas_id=4", "GET"],
@@ -634,7 +806,9 @@ describe("ip addresses", () => {
       ["/api/ip/leases/8", "DELETE"],
       ["/api/ip/leases/import", "POST"],
     ]);
-    expect(JSON.parse(f.mock.calls[14][1]?.body as string)).toMatchObject({ dry_run: true });
+    expect(JSON.parse(f.mock.calls[14][1]?.body as string)).toMatchObject({
+      dry_run: true,
+    });
   });
 });
 
@@ -653,10 +827,18 @@ describe("domains and exposure", () => {
     await api.deleteDnsRecord(5);
     await api.listExposures(4);
     await api.listExposures(4, true);
-    await api.createExposure({ canvas_id: 4, kind: "port_forward", external_port: 22 });
+    await api.createExposure({
+      canvas_id: 4,
+      kind: "port_forward",
+      external_port: 22,
+    });
     await api.updateExposure(7, { intended: true });
     await api.deleteExposure(7);
-    await api.importTunnelIngress({ canvas_id: 4, content: "ingress: []", dry_run: true });
+    await api.importTunnelIngress({
+      canvas_id: 4,
+      content: "ingress: []",
+      dry_run: true,
+    });
     await api.exposuresFromChecks(4);
     const calls = f.mock.calls.map((c) => [c[0], c[1]?.method]);
     expect(calls).toEqual([
@@ -677,6 +859,48 @@ describe("domains and exposure", () => {
       ["/api/exposures/ingress-import", "POST"],
       ["/api/exposures/from-checks?canvas_id=4", "POST"],
     ]);
-    expect(JSON.parse(f.mock.calls[14][1]?.body as string)).toMatchObject({ dry_run: true });
+    expect(JSON.parse(f.mock.calls[14][1]?.body as string)).toMatchObject({
+      dry_run: true,
+    });
+  });
+});
+
+describe("backups, power, updates", () => {
+  it("calls every endpoint with the right path and verb", async () => {
+    const f = respond(200, []);
+    vi.stubGlobal("fetch", f);
+    await api.listBackups();
+    await api.listBackups({ canvas_id: 4, node_id: 2, problems: true });
+    await api.createBackup({ node_id: 2, name: "nightly" });
+    await api.updateBackup(3, { tool: "restic" });
+    await api.deleteBackup(3);
+    await api.backupSummary(4);
+    await api.listUps({ canvas_id: 4 });
+    await api.createUps({ node_id: 2, name: "ups-rack" });
+    await api.updateUps(5, { load_pct: 40 });
+    await api.deleteUps(5);
+    await api.listUpdates({ security: true });
+    await api.createUpdate({ node_id: 2, package: "openssl" });
+    await api.updateUpdate(6, { security: true });
+    await api.deleteUpdate(6);
+    await api.updateSummary(4);
+    const calls = f.mock.calls.map((c) => [c[0], c[1]?.method]);
+    expect(calls).toEqual([
+      ["/api/backups", "GET"],
+      ["/api/backups?canvas_id=4&node_id=2&problems=true", "GET"],
+      ["/api/backups", "POST"],
+      ["/api/backups/3", "PATCH"],
+      ["/api/backups/3", "DELETE"],
+      ["/api/backups/summary?canvas_id=4", "GET"],
+      ["/api/ups?canvas_id=4", "GET"],
+      ["/api/ups", "POST"],
+      ["/api/ups/5", "PATCH"],
+      ["/api/ups/5", "DELETE"],
+      ["/api/updates?security=true", "GET"],
+      ["/api/updates", "POST"],
+      ["/api/updates/6", "PATCH"],
+      ["/api/updates/6", "DELETE"],
+      ["/api/updates/summary?canvas_id=4", "GET"],
+    ]);
   });
 });

@@ -22,6 +22,7 @@ from gridhaven.models.event import EventKind, NodeEvent
 from gridhaven.models.floor_plan import FloorPin, FloorPlan
 from gridhaven.models.health import HealthItem, HealthKind, HealthState
 from gridhaven.models.ipam import IpLease, Subnet, Vlan
+from gridhaven.models.ops import BackupJob, PendingUpdate, UpsDevice
 from gridhaven.models.port import NodePort, PortSource, PortState
 from gridhaven.models.rack import Rack, RackUnit
 from gridhaven.models.setting import Setting
@@ -38,6 +39,7 @@ __all__ = [
     "AlertState",
     "AlertTarget",
     "ApiToken",
+    "BackupJob",
     "Bond",
     "Cable",
     "Canvas",
@@ -63,6 +65,7 @@ __all__ = [
     "NodeEvent",
     "NodePort",
     "NodeType",
+    "PendingUpdate",
     "Page",
     "PageRevision",
     "PortSource",
@@ -73,6 +76,7 @@ __all__ = [
     "Setting",
     "SnmpConfig",
     "Subnet",
+    "UpsDevice",
     "User",
     "Vlan",
     "Zone",

@@ -357,6 +357,17 @@ Domains, DNS records and exposures belong to a canvas. Nothing is looked up live
 - `POST /api/exposures/ingress-import` - `{canvas_id, content, dry_run}` with the text of a cloudflared `config.yml` (up to 256 KB). Each `ingress` entry with a `hostname` becomes a tunnel exposure with source `tunnel_ingress` and `intended` false until you confirm it; the node is matched by the service IP or name. Entries without a hostname are skipped, and existing hostnames are left as they are. Returns `created`, `unchanged`, `errors` (with entry index) and `exposures`; invalid YAML returns 422 and a dry run writes nothing.
 - `POST /api/exposures/from-checks?canvas_id=` - creates an `other` exposure with source `check` and `intended` false for each HTTP check whose URL host is under a domain of the canvas. Returns `created` and `exposures`.
 
+## Backups, Power, Updates
+
+Three table-first Monitoring pages. Every row belongs to a node (404 for an unknown one), carries a `source` (`manual` for rows you enter, else the plugin that pushed it) and `notes`. All lists filter by `canvas_id` and `node_id`. `POST` creates a `manual` row (201; 409 for a duplicate key on the same node and source); `PATCH` cannot change `source` or `node_id` (422). Percentages must be within 0 to 100 and sizes, runtimes and ages not negative (422).
+
+- `GET /api/backups?canvas_id=&node_id=&problems=` - jobs with `node_label`, `age_hours` (null when never run) and `state`: `ok` (success within `max_age_hours`), `warn` (success but older, or running for longer than `max_age_hours`), `failed`, `unknown` (never run). `problems=true` keeps only `warn` and `failed`. `POST /api/backups` returns 201; `PATCH /api/backups/{job_id}` and `DELETE /api/backups/{job_id}` (204). Unique per node, `name` and source.
+- `GET /api/backups/summary?canvas_id=` - per node `jobs`, `newest_success_at` and `worst_state`; nodes without jobs are omitted.
+- `GET /api/ups?canvas_id=&node_id=` - UPS devices with `node_label` and `state`: `on_battery`, `warn` (runtime under `warn_runtime_s`, load at 80 or more, or battery under 50), `ok`, or `unknown` when load, runtime and battery are all empty. `POST /api/ups` returns 201; `PATCH /api/ups/{ups_id}` and `DELETE /api/ups/{ups_id}` (204).
+- `GET /api/updates?canvas_id=&node_id=&security=` - pending updates with `node_label`; `security=true` keeps the security ones. `POST /api/updates` returns 201; `PATCH /api/updates/{update_id}` and `DELETE /api/updates/{update_id}` (204). Unique per node, `package`, `manager` and source.
+- `GET /api/updates/summary?canvas_id=` - per node `total`, `security_count` and `state` (`security`, `pending`, `ok`).
+- Plugin ingest: `POST /api/nodes/{node_id}/backups/observations`, `POST /api/nodes/{node_id}/ups/observations` and `POST /api/nodes/{node_id}/updates/observations` take `{source, items}` (up to 500 items) and return `created`, `updated` and `removed`. A blank or `manual` source returns 422. Items upsert by the unique key within the node and source. For updates the batch is the full list: rows of that node and source missing from it are deleted and counted in `removed`. Manual rows are never touched.
+
 ## Live events (SSE)
 
 `GET /api/events` keeps the connection open and sends frames in the form

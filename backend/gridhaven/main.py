@@ -28,6 +28,7 @@ from gridhaven.api import (
     meta,
     models_catalog,
     nodes,
+    ops,
     pages,
     ports,
     racks,
@@ -148,6 +149,7 @@ def create_app() -> FastAPI:
     protected.include_router(floor_plans.router)
     protected.include_router(ipam.router)
     protected.include_router(domains.router)
+    protected.include_router(ops.router)
     protected.include_router(snmp.router)
     protected.include_router(events.router)
     protected.include_router(tokens.router)

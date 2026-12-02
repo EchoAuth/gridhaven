@@ -94,7 +94,14 @@ export interface CanvasDetail extends Canvas {
 export interface Layout {
   viewport: Viewport;
   nodes: { id: number; x: number; y: number; zone_id?: number | null }[];
-  zones: { id: number; x: number; y: number; width: number; height: number; collapsed?: boolean }[];
+  zones: {
+    id: number;
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+    collapsed?: boolean;
+  }[];
 }
 
 export interface LayoutFile {
@@ -161,7 +168,8 @@ export interface NodeStatus {
   last_change_at: string | null;
 }
 
-export type NodeEventKind = "created" | "down" | "up" | "ip_changed" | "deleted";
+export type NodeEventKind =
+  "created" | "down" | "up" | "ip_changed" | "deleted";
 
 export interface NodeEvent {
   id: number;
@@ -458,11 +466,7 @@ export interface LoginBody {
 }
 
 export type TunnelState =
-  | "not_configured"
-  | "unknown"
-  | "connected"
-  | "disconnected"
-  | "unreachable";
+  "not_configured" | "unknown" | "connected" | "disconnected" | "unreachable";
 
 export interface TunnelInfo {
   configured: boolean;
@@ -524,7 +528,8 @@ export type DeviceKind =
   | "nas"
   | "server"
   | "mini_pc";
-export type PortType = "rj45" | "sfp" | "sfp_plus" | "sfp28" | "qsfp" | "console" | "mgmt" | "usb";
+export type PortType =
+  "rj45" | "sfp" | "sfp_plus" | "sfp28" | "qsfp" | "console" | "mgmt" | "usb";
 
 export interface PortGroup {
   id: string;
@@ -572,7 +577,8 @@ export interface DeviceModelBody {
   groups: Array<Partial<PortGroup> & Pick<PortGroup, "id" | "type" | "count">>;
 }
 
-export type PortSource = "manual" | "cable" | "lldp" | "cdp" | "snmp" | "mac" | "arp";
+export type PortSource =
+  "manual" | "cable" | "lldp" | "cdp" | "snmp" | "mac" | "arp";
 export type PortState = "up" | "down" | "disabled" | "unknown";
 export type PanelState = "known" | "unidentified" | "nolink";
 
@@ -857,7 +863,8 @@ export interface ServiceParams {
   q?: string;
 }
 
-export type HealthKind = "cert" | "pool" | "psu" | "sensor" | "disk" | "container";
+export type HealthKind =
+  "cert" | "pool" | "psu" | "sensor" | "disk" | "container";
 export type HealthState = "ok" | "warn" | "degraded" | "unknown";
 
 export interface HealthItem {
@@ -1267,7 +1274,8 @@ export interface SubnetAddress {
   conflict: boolean;
 }
 
-export type IpConflictKind = "duplicate_node_ip" | "lease_mac_mismatch" | "lease_duplicate_ip";
+export type IpConflictKind =
+  "duplicate_node_ip" | "lease_mac_mismatch" | "lease_duplicate_ip";
 
 export interface IpConflict {
   ip: string;
@@ -1305,7 +1313,8 @@ export interface LeaseImportResult {
   leases: IpLease[];
 }
 
-export type DomainExpiryState = "ok" | "warning" | "critical" | "expired" | "unknown";
+export type DomainExpiryState =
+  "ok" | "warning" | "critical" | "expired" | "unknown";
 
 export interface Domain {
   id: number;
@@ -1337,7 +1346,8 @@ export interface DomainUpdate {
   notes?: string;
 }
 
-export type DnsRecordType = "A" | "AAAA" | "CNAME" | "MX" | "TXT" | "NS" | "SRV" | "CAA";
+export type DnsRecordType =
+  "A" | "AAAA" | "CNAME" | "MX" | "TXT" | "NS" | "SRV" | "CAA";
 
 export interface DnsRecord {
   id: number;
@@ -1376,7 +1386,8 @@ export interface DnsRecordUpdate {
 export type ExposureKind = "tunnel" | "port_forward" | "other";
 export type ExposureProtocol = "tcp" | "udp" | "http" | "https";
 export type ExposureSource = "manual" | "tunnel_ingress" | "check";
-export type ExposureFlag = "unintended" | "no_target" | "admin_port" | "unknown_domain";
+export type ExposureFlag =
+  "unintended" | "no_target" | "admin_port" | "unknown_domain";
 
 export interface Exposure {
   id: number;
@@ -1439,4 +1450,150 @@ export interface IngressImportResult {
 export interface ExposuresFromChecksResult {
   created: number;
   exposures: Exposure[];
+}
+
+export type BackupStatus = "success" | "failed" | "running" | "unknown";
+export type BackupState = "ok" | "warn" | "failed" | "unknown";
+export type UpsState = "ok" | "warn" | "on_battery" | "unknown";
+export type UpdateState = "security" | "pending" | "ok";
+
+export interface BackupJobOut {
+  id: number;
+  node_id: number;
+  node_label: string;
+  name: string;
+  tool: string;
+  target: string;
+  last_run_at: string | null;
+  last_status: BackupStatus;
+  last_size_bytes: number | null;
+  max_age_hours: number;
+  source: string;
+  notes: string;
+  age_hours: number | null;
+  state: BackupState;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface BackupJobCreate {
+  node_id: number;
+  name: string;
+  tool?: string;
+  target?: string;
+  last_run_at?: string | null;
+  last_status?: BackupStatus;
+  last_size_bytes?: number | null;
+  max_age_hours?: number;
+  notes?: string;
+}
+
+export interface BackupJobUpdate {
+  name?: string;
+  tool?: string;
+  target?: string;
+  last_run_at?: string | null;
+  last_status?: BackupStatus;
+  last_size_bytes?: number | null;
+  max_age_hours?: number;
+  notes?: string;
+}
+
+export interface BackupNodeSummary {
+  node_id: number;
+  node_label: string;
+  jobs: number;
+  newest_success_at: string | null;
+  worst_state: BackupState;
+}
+
+export interface UpsOut {
+  id: number;
+  node_id: number;
+  node_label: string;
+  name: string;
+  load_pct: number | null;
+  runtime_s: number | null;
+  battery_pct: number | null;
+  on_battery: boolean;
+  observed_at: string | null;
+  warn_runtime_s: number;
+  source: string;
+  notes: string;
+  state: UpsState;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface UpsCreate {
+  node_id: number;
+  name: string;
+  load_pct?: number | null;
+  runtime_s?: number | null;
+  battery_pct?: number | null;
+  on_battery?: boolean;
+  observed_at?: string | null;
+  warn_runtime_s?: number;
+  notes?: string;
+}
+
+export interface UpsUpdate {
+  name?: string;
+  load_pct?: number | null;
+  runtime_s?: number | null;
+  battery_pct?: number | null;
+  on_battery?: boolean;
+  observed_at?: string | null;
+  warn_runtime_s?: number;
+  notes?: string;
+}
+
+export interface PendingUpdateOut {
+  id: number;
+  node_id: number;
+  node_label: string;
+  package: string;
+  current_version: string;
+  new_version: string;
+  security: boolean;
+  manager: string;
+  observed_at: string | null;
+  source: string;
+  notes: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface PendingUpdateCreate {
+  node_id: number;
+  package: string;
+  current_version?: string;
+  new_version?: string;
+  security?: boolean;
+  manager?: string;
+  observed_at?: string | null;
+  notes?: string;
+}
+
+export interface PendingUpdateUpdate {
+  package?: string;
+  current_version?: string;
+  new_version?: string;
+  security?: boolean;
+  manager?: string;
+  observed_at?: string | null;
+  notes?: string;
+}
+
+export interface UpdateNodeSummary {
+  node_id: number;
+  node_label: string;
+  total: number;
+  security_count: number;
+  state: UpdateState;
+}
+
+export interface OpsFilter {
+  canvas_id?: number;
+  node_id?: number;
 }
