@@ -200,6 +200,34 @@ describe("accessibility", () => {
     await screen.findByRole("group", { name: "Actions for nas-01" });
     await expectNoA11yViolations(one.container);
   });
+  it("/ip and /ip/subnets/:id", async () => {
+    const sn = {
+      id: 1, canvas_id: 1, cidr: "10.0.0.0/24", name: "Lab LAN", vlan_id: 1, vlan_vid: 10, gateway: "10.0.0.1",
+      dhcp_start: "10.0.0.100", dhcp_end: "10.0.0.200", notes: "", size: 254, used: 2, free: 252, utilisation: 0.46,
+      conflict_count: 1,
+    };
+    const addr = {
+      ip: "10.0.0.5", node_id: 5, node_label: "nas-01", node_type: "nas", mac: "aa:bb:cc:00:00:05", lease_hostname: null,
+      lease_expires_at: null, lease_source: null, in_dhcp_range: false, is_gateway: false, conflict: true,
+    };
+    const extra: Handler = (url) => {
+      if (url.startsWith("/api/subnets?")) return { body: [sn] };
+      if (url.startsWith("/api/vlans?")) return { body: [{ id: 1, canvas_id: 1, vid: 10, name: "Servers", notes: "", subnet_count: 1 }] };
+      if (url.startsWith("/api/ip/conflicts?"))
+        return { body: [{ ip: "10.0.0.5", kind: "duplicate_node_ip", node_ids: [5], macs: [], detail: "shared" }] };
+      if (url === "/api/subnets/1") return { body: sn };
+      if (url === "/api/subnets/1/addresses") return { body: [addr] };
+      if (url.startsWith("/api/ip/leases?")) return { body: [] };
+      return undefined;
+    };
+    const list = mount("/ip", {}, extra);
+    await screen.findByText("Lab LAN");
+    await expectNoA11yViolations(list.container);
+    cleanup();
+    const one = mount("/ip/subnets/1", {}, extra);
+    await screen.findByText("nas-01");
+    await expectNoA11yViolations(one.container);
+  });
   it("/settings", async () => {
     const { container } = mount("/settings");
     await screen.findByRole("heading", { level: 1, name: "Settings" });

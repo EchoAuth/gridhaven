@@ -23,6 +23,7 @@ import {
   HealthIcon,
   RackIcon,
   FloorPlanIcon,
+  IpIcon,
   AlertsIcon,
   SettingsIcon,
 } from "../icons/nav";
@@ -47,6 +48,7 @@ const NAV = [
   { to: "/health", label: "Health", Icon: HealthIcon },
   { to: "/racks", label: "Racks", Icon: RackIcon },
   { to: "/floor-plans", label: "Floor plans", Icon: FloorPlanIcon },
+  { to: "/ip", label: "IP addresses", Icon: IpIcon },
   { to: "/alerts", label: "Alerts", Icon: AlertsIcon },
   { to: "/discovery", label: "Discovery", Icon: DiscoveryIcon },
   { to: "/import", label: "Import", Icon: ImportIcon },
@@ -239,6 +241,24 @@ function Shell() {
               label: "New floor plan",
               group: "Navigate" as const,
               run: () => navigate("/floor-plans?new=1"),
+            },
+            {
+              id: "ip:go",
+              label: "Go to IP addresses",
+              group: "Navigate" as const,
+              run: () => navigate("/ip"),
+            },
+            {
+              id: "ip:new-subnet",
+              label: "New subnet",
+              group: "Navigate" as const,
+              run: () => navigate("/ip?new=subnet"),
+            },
+            {
+              id: "ip:import-leases",
+              label: "Import DHCP leases",
+              group: "Navigate" as const,
+              run: () => navigate("/ip?import=1"),
             },
             {
               id: "alerts:go",

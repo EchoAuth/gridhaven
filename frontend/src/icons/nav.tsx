@@ -228,3 +228,11 @@ export const FloorPlanIcon = (p: SVGProps<SVGSVGElement>) => (
     <circle cx="7" cy="13.5" r="1" fill="currentColor" stroke="none" />
   </Icon>
 );
+
+export const IpIcon = (p: SVGProps<SVGSVGElement>) => (
+  <Icon {...p}>
+    <rect x="2.5" y="3.5" width="15" height="4.5" rx="1" />
+    <rect x="2.5" y="12" width="15" height="4.5" rx="1" />
+    <path d="M5.5 5.75h2M5.5 14.25h2M10.5 8v4M13.5 8v4" />
+  </Icon>
+);
