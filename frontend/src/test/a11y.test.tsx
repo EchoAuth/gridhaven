@@ -297,6 +297,28 @@ describe("accessibility", () => {
     await screen.findByText("openssl");
     await expectNoA11yViolations(u.container);
   });
+  it("/configs and /logs", async () => {
+    const snap = {
+      id: 1, node_id: 5, node_label: "nas-01", name: "running-config", sha256: "a1b2c3d4e5f60718", size_bytes: 2048,
+      source: "manual", notes: "", created_at: "2026-01-01T03:00:00Z",
+    };
+    const line = {
+      id: 1, node_id: 5, node_label: "nas-01", ts: "2026-01-01T03:00:00Z", received_at: "2026-01-01T03:00:01Z",
+      severity: 3, facility: "daemon", app: "sshd", host: "nas-01", message: "Connection reset", source: "syslog",
+    };
+    const extra: Handler = (url) => {
+      if (url.startsWith("/api/configs?")) return { body: [snap] };
+      if (url.startsWith("/api/logs?")) return { body: [line] };
+      return undefined;
+    };
+    const c = mount("/configs", {}, extra);
+    await screen.findByText("a1b2c3d4e5f6");
+    await expectNoA11yViolations(c.container);
+    cleanup();
+    const l = mount("/logs", {}, extra);
+    await screen.findByText("Connection reset");
+    await expectNoA11yViolations(l.container);
+  });
   it("/settings", async () => {
     const { container } = mount("/settings");
     await screen.findByRole("heading", { level: 1, name: "Settings" });

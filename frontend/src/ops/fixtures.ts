@@ -1,4 +1,11 @@
-import type { BackupJobOut, PendingUpdateOut, UpdateNodeSummary, UpsOut } from "../api/types";
+import type {
+  BackupJobOut,
+  ConfigSnapshotOut,
+  LogEntryOut,
+  PendingUpdateOut,
+  UpdateNodeSummary,
+  UpsOut,
+} from "../api/types";
 
 const stamp = { created_at: "2026-01-01T00:00:00Z", updated_at: "2026-01-01T00:00:00Z" };
 
@@ -61,5 +68,33 @@ export const updateSummary = (over: Partial<UpdateNodeSummary> = {}): UpdateNode
   total: 2,
   security_count: 1,
   state: "security",
+  ...over,
+});
+
+export const configSnap = (over: Partial<ConfigSnapshotOut> = {}): ConfigSnapshotOut => ({
+  id: 1,
+  node_id: 10,
+  node_label: "nas-01",
+  name: "running-config",
+  sha256: "a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90",
+  size_bytes: 2048,
+  source: "manual",
+  notes: "",
+  created_at: "2026-01-01T03:00:00Z",
+  ...over,
+});
+
+export const logEntry = (over: Partial<LogEntryOut> = {}): LogEntryOut => ({
+  id: 1,
+  node_id: 10,
+  node_label: "nas-01",
+  ts: "2026-01-01T03:00:00Z",
+  received_at: "2026-01-01T03:00:01Z",
+  severity: 6,
+  facility: "daemon",
+  app: "sshd",
+  host: "nas-01",
+  message: "Accepted publickey for admin",
+  source: "syslog",
   ...over,
 });

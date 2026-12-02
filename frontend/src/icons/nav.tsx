@@ -279,3 +279,17 @@ export const UpdatesIcon = (p: SVGProps<SVGSVGElement>) => (
     <path d="M3.5 12.5v4h13v-4" />
   </Icon>
 );
+
+export const ConfigsIcon = (p: SVGProps<SVGSVGElement>) => (
+  <Icon {...p}>
+    <path d="M5 2.5h7l3 3v12H5z" />
+    <path d="M12 2.5v3h3M7.5 9.5l-1.5 1.5 1.5 1.5M12.5 9.5l1.5 1.5-1.5 1.5M10.5 8.5l-1 5" />
+  </Icon>
+);
+
+export const LogsIcon = (p: SVGProps<SVGSVGElement>) => (
+  <Icon {...p}>
+    <rect x="3" y="3.5" width="14" height="13" rx="1.5" />
+    <path d="M6 7.5h1M9 7.5h5M6 10.5h1M9 10.5h3.5M6 13.5h1M9 13.5h5" />
+  </Icon>
+);

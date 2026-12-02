@@ -8,10 +8,12 @@ export default function Dialog({
   title,
   onClose,
   children,
+  wide,
 }: {
   title: string;
   onClose: () => void;
   children: ReactNode;
+  wide?: boolean;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const titleId = useId();
@@ -51,7 +53,7 @@ export default function Dialog({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div ref={ref} className="mdialog" role="dialog" aria-modal="true" aria-labelledby={titleId} onKeyDown={onKeyDown}>
+      <div ref={ref} className={wide ? "mdialog cfg-wide" : "mdialog"} role="dialog" aria-modal="true" aria-labelledby={titleId} onKeyDown={onKeyDown}>
         <h2 id={titleId} className="mdialog__title">
           {title}
         </h2>

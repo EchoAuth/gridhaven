@@ -1,0 +1,235 @@
+/* Configs and Logs pages. Theme tokens only. */
+.cfg-layout {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  gap: var(--s-4);
+  align-items: start;
+}
+
+.cfg-devices {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cfg-device {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-2);
+  width: 100%;
+  min-height: 32px;
+  padding: var(--s-1) var(--s-3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--t-small);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 120ms;
+}
+
+.cfg-device:hover {
+  background: var(--g-sunk);
+}
+
+.cfg-device[aria-current="true"] {
+  border-color: var(--ink);
+  background: var(--g-alt);
+  font-weight: 600;
+}
+
+.cfg-device:focus-visible,
+.cfg-view:focus-visible {
+  outline: 2px solid var(--selection);
+  outline-offset: 2px;
+}
+
+.cfg-count {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.cfg-main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+  min-width: 0;
+}
+
+.cfg-notes {
+  max-width: 240px;
+  white-space: normal !important;
+  color: var(--muted);
+}
+
+.cfg-pick {
+  width: 16px;
+  height: 16px;
+}
+
+.cfg-pre {
+  margin: 0;
+  max-height: 60vh;
+  overflow: auto;
+  padding: var(--s-3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--g-alt);
+  font-family: var(--font-mono);
+  font-size: var(--t-small);
+  white-space: pre;
+}
+
+.cfg-wide {
+  width: min(960px, 100%);
+}
+
+.cfg-tabs {
+  display: flex;
+  gap: var(--s-2);
+}
+
+.cfg-diff {
+  max-height: 60vh;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--g-alt);
+}
+
+.cfg-diff table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--font-mono);
+  font-size: var(--t-small);
+  font-variant-numeric: tabular-nums;
+}
+
+.cfg-diff td {
+  padding: 0 var(--s-2);
+  vertical-align: top;
+  white-space: pre;
+}
+
+.cfg-diff .no {
+  width: 1%;
+  min-width: 40px;
+  color: var(--muted);
+  text-align: right;
+  user-select: none;
+}
+
+.cfg-diff .gut {
+  width: 1%;
+  color: var(--muted);
+  text-align: center;
+  user-select: none;
+}
+
+.cfg-diff tr[data-kind="add"] td:not(.no) {
+  background: color-mix(in srgb, var(--ok) 14%, transparent);
+}
+
+.cfg-diff tr[data-kind="del"] td:not(.no) {
+  background: color-mix(in srgb, var(--down) 14%, transparent);
+}
+
+.cfg-diff tr[data-kind="hunk"] td {
+  color: var(--muted);
+  background: var(--g-sunk);
+}
+
+.cfg-diff td[data-kind="add"] {
+  background: color-mix(in srgb, var(--ok) 14%, transparent);
+}
+
+.cfg-diff td[data-kind="del"] {
+  background: color-mix(in srgb, var(--down) 14%, transparent);
+}
+
+.cfg-diff td[data-kind="empty"] {
+  background: var(--g-sunk);
+}
+
+.cfg-side td.half {
+  width: 50%;
+}
+
+.log-time {
+  color: var(--muted);
+}
+
+.log-msg {
+  white-space: pre-wrap !important;
+  word-break: break-word;
+  min-width: 280px;
+}
+
+.log-live {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+  color: var(--muted);
+  font-size: var(--t-small);
+}
+
+.log-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-2);
+}
+
+.log-filters input,
+.log-filters select {
+  min-height: 32px;
+  padding: 0 var(--s-2);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--g-alt);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--t-small);
+}
+
+.log-filters input:focus-visible,
+.log-filters select:focus-visible {
+  outline: 2px solid var(--selection);
+  outline-offset: 2px;
+}
+
+.log-more {
+  align-self: flex-start;
+}
+
+@media (max-width: 720px) {
+  .cfg-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .cfg-devices {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+
+  .cfg-device {
+    width: auto;
+    min-height: 44px;
+  }
+
+  .log-filters input,
+  .log-filters select {
+    min-height: 44px;
+  }
+
+  .cfg-pick {
+    width: 24px;
+    height: 24px;
+  }
+}

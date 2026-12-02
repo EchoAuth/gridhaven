@@ -44,11 +44,11 @@ afterEach(() => {
 });
 
 describe("AppShell", () => {
-  it("has seventeen nav links with the active one marked", async () => {
+  it("has nineteen nav links with the active one marked", async () => {
     await mount("/docs");
     const nav = screen.getByRole("navigation", { name: "Primary" });
     const links = nav.querySelectorAll("a");
-    expect(links.length).toBe(17);
+    expect(links.length).toBe(19);
     const active = nav.querySelector('[aria-current="page"]');
     expect(active?.textContent).toBe("Docs");
     expect(await screen.findByText("v1.2.3")).toBeTruthy();
@@ -260,6 +260,21 @@ describe("AppShell", () => {
     expect(await run(/New UPS/)).toBe("/power?new=1");
     expect(await run(/Go to Updates/)).toBe("/updates");
     expect(await run(/Updates: security only/)).toBe("/updates?security=1");
+  });
+
+  it("shows Configs and Logs in the sidebar and offers their commands", async () => {
+    const { router } = await mount("/docs");
+    for (const name of ["Configs", "Logs"])
+      expect(screen.getAllByRole("link", { name }).length).toBeGreaterThan(0);
+    const run = async (name: RegExp) => {
+      fireEvent.keyDown(document.body, { key: "k", ctrlKey: true });
+      fireEvent.click(await screen.findByRole("option", { name }));
+      return router.state.location.pathname + router.state.location.search;
+    };
+    expect(await run(/Go to Configs/)).toBe("/configs");
+    expect(await run(/New config snapshot/)).toBe("/configs?new=1");
+    expect(await run(/Go to Logs/)).toBe("/logs");
+    expect(await run(/Logs: errors only/)).toBe("/logs?severity=3");
   });
 
   it("shows Alerts in the sidebar and offers Alerts commands", async () => {
