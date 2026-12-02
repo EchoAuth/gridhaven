@@ -346,6 +346,17 @@ VLANs, subnets and DHCP leases belong to a canvas. VLAN ids are unique per canva
 - `GET /api/ip/leases?canvas_id=&subnet_id=` and `DELETE /api/ip/leases/{lease_id}` (204).
 - `POST /api/ip/leases/import` - `{canvas_id, format, content, dry_run}` with format `dnsmasq`, `isc` or `csv` (content up to 1 MB). Returns `created`, `updated`, `unchanged`, `errors` (with line numbers) and `leases`; a dry run writes nothing.
 
+## Domains and exposure
+
+Domains, DNS records and exposures belong to a canvas. Nothing is looked up live: the records and expiry dates are what you enter.
+
+- `GET /api/domains?canvas_id=` - domains sorted by name with `days_left`, `expiry_state` (`ok`, `warning` under 30 days, `critical` under 7, `expired` once past, `unknown` without a date) and `record_count`. `POST /api/domains` returns 201; `GET`, `PATCH` and `DELETE` on `/api/domains/{domain_id}`. Names are lowercased without a trailing dot; an invalid hostname returns 422 and a duplicate on the canvas 409.
+- `GET /api/domains/{domain_id}/records` - records with `fqdn` and `node_label` (the linked node, else the node whose IP equals an A or AAAA value). `POST /api/domains/{domain_id}/records` returns 201; `PATCH /api/dns-records/{record_id}` and `DELETE /api/dns-records/{record_id}` (204). `name` is a relative label, `@` for the apex; `type` is one of A, AAAA, CNAME, MX, TXT, NS, SRV, CAA. 422 for an A value that is not IPv4, an AAAA value that is not IPv6, or a node of another canvas.
+- `GET /api/exposures?canvas_id=&unintended_only=` - what is reachable from outside, each with `flags` and `flagged`. `POST /api/exposures` returns 201; `PATCH /api/exposures/{exposure_id}` and `DELETE /api/exposures/{exposure_id}` (204). 422 when a tunnel has no hostname, a port forward has no `external_port`, a port is outside 1 to 65535, or the node belongs to another canvas.
+- Flags are computed on read: `unintended` (`intended` is false), `no_target` (no node), `admin_port` (port 22, 23, 3389, 5900, 8006, 9090, 2375 or 2376, or a hostname starting `ssh.`, `pve.` or `proxmox.`) and `unknown_domain` (a tunnel hostname under no domain of the canvas).
+- `POST /api/exposures/ingress-import` - `{canvas_id, content, dry_run}` with the text of a cloudflared `config.yml` (up to 256 KB). Each `ingress` entry with a `hostname` becomes a tunnel exposure with source `tunnel_ingress` and `intended` false until you confirm it; the node is matched by the service IP or name. Entries without a hostname are skipped, and existing hostnames are left as they are. Returns `created`, `unchanged`, `errors` (with entry index) and `exposures`; invalid YAML returns 422 and a dry run writes nothing.
+- `POST /api/exposures/from-checks?canvas_id=` - creates an `other` exposure with source `check` and `intended` false for each HTTP check whose URL host is under a domain of the canvas. Returns `created` and `exposures`.
+
 ## Live events (SSE)
 
 `GET /api/events` keeps the connection open and sends frames in the form

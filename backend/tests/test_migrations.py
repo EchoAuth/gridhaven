@@ -41,6 +41,9 @@ EXPECTED = {
     "vlans",
     "subnets",
     "ip_leases",
+    "domains",
+    "dns_records",
+    "exposures",
 }
 
 

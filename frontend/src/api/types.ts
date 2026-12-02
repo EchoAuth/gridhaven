@@ -1304,3 +1304,139 @@ export interface LeaseImportResult {
   errors: { line: number; message: string }[];
   leases: IpLease[];
 }
+
+export type DomainExpiryState = "ok" | "warning" | "critical" | "expired" | "unknown";
+
+export interface Domain {
+  id: number;
+  canvas_id: number;
+  name: string;
+  registrar: string;
+  expires_at: string | null;
+  auto_renew: boolean;
+  notes: string;
+  days_left: number | null;
+  expiry_state: DomainExpiryState;
+  record_count: number;
+}
+
+export interface DomainCreate {
+  canvas_id: number;
+  name: string;
+  registrar?: string;
+  expires_at?: string | null;
+  auto_renew?: boolean;
+  notes?: string;
+}
+
+export interface DomainUpdate {
+  name?: string;
+  registrar?: string;
+  expires_at?: string | null;
+  auto_renew?: boolean;
+  notes?: string;
+}
+
+export type DnsRecordType = "A" | "AAAA" | "CNAME" | "MX" | "TXT" | "NS" | "SRV" | "CAA";
+
+export interface DnsRecord {
+  id: number;
+  domain_id: number;
+  name: string;
+  fqdn: string;
+  type: DnsRecordType;
+  value: string;
+  ttl: number | null;
+  proxied: boolean;
+  node_id: number | null;
+  node_label: string | null;
+  notes: string;
+}
+
+export interface DnsRecordCreate {
+  name?: string;
+  type: DnsRecordType;
+  value: string;
+  ttl?: number | null;
+  proxied?: boolean;
+  node_id?: number | null;
+  notes?: string;
+}
+
+export interface DnsRecordUpdate {
+  name?: string;
+  type?: DnsRecordType;
+  value?: string;
+  ttl?: number | null;
+  proxied?: boolean;
+  node_id?: number | null;
+  notes?: string;
+}
+
+export type ExposureKind = "tunnel" | "port_forward" | "other";
+export type ExposureProtocol = "tcp" | "udp" | "http" | "https";
+export type ExposureSource = "manual" | "tunnel_ingress" | "check";
+export type ExposureFlag = "unintended" | "no_target" | "admin_port" | "unknown_domain";
+
+export interface Exposure {
+  id: number;
+  canvas_id: number;
+  kind: ExposureKind;
+  hostname: string;
+  external_port: number | null;
+  protocol: ExposureProtocol;
+  node_id: number | null;
+  node_label: string | null;
+  internal_port: number | null;
+  intended: boolean;
+  source: ExposureSource;
+  notes: string;
+  last_seen_at: string | null;
+  flags: ExposureFlag[];
+  flagged: boolean;
+}
+
+export interface ExposureCreate {
+  canvas_id: number;
+  kind: ExposureKind;
+  hostname?: string;
+  external_port?: number | null;
+  protocol?: ExposureProtocol;
+  node_id?: number | null;
+  internal_port?: number | null;
+  intended?: boolean;
+  source?: ExposureSource;
+  notes?: string;
+  last_seen_at?: string | null;
+}
+
+export interface ExposureUpdate {
+  kind?: ExposureKind;
+  hostname?: string;
+  external_port?: number | null;
+  protocol?: ExposureProtocol;
+  node_id?: number | null;
+  internal_port?: number | null;
+  intended?: boolean;
+  source?: ExposureSource;
+  notes?: string;
+  last_seen_at?: string | null;
+}
+
+export interface IngressImport {
+  canvas_id: number;
+  content: string;
+  dry_run: boolean;
+}
+
+export interface IngressImportResult {
+  created: number;
+  unchanged: number;
+  errors: { index: number; message: string }[];
+  exposures: Exposure[];
+}
+
+export interface ExposuresFromChecksResult {
+  created: number;
+  exposures: Exposure[];
+}

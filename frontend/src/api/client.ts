@@ -93,6 +93,18 @@ import type {
   IpLease,
   LeaseImport,
   LeaseImportResult,
+  DnsRecord,
+  DnsRecordCreate,
+  DnsRecordUpdate,
+  Domain,
+  DomainCreate,
+  DomainUpdate,
+  Exposure,
+  ExposureCreate,
+  ExposureUpdate,
+  ExposuresFromChecksResult,
+  IngressImport,
+  IngressImportResult,
   Subnet,
   SubnetAddress,
   SubnetCreate,
@@ -419,6 +431,31 @@ export const api = {
     ),
   deleteLease: (id: number) => request<void>("DELETE", `/ip/leases/${id}`),
   importLeases: (b: LeaseImport) => request<LeaseImportResult>("POST", "/ip/leases/import", b),
+  listDomains: (canvasId: number) => request<Domain[]>("GET", `/domains?canvas_id=${canvasId}`),
+  getDomain: (id: number) => request<Domain>("GET", `/domains/${id}`),
+  createDomain: (b: DomainCreate) => request<Domain>("POST", "/domains", b),
+  updateDomain: (id: number, b: DomainUpdate) => request<Domain>("PATCH", `/domains/${id}`, b),
+  deleteDomain: (id: number) => request<void>("DELETE", `/domains/${id}`),
+  listDnsRecords: (domainId: number) =>
+    request<DnsRecord[]>("GET", `/domains/${domainId}/records`),
+  createDnsRecord: (domainId: number, b: DnsRecordCreate) =>
+    request<DnsRecord>("POST", `/domains/${domainId}/records`, b),
+  updateDnsRecord: (id: number, b: DnsRecordUpdate) =>
+    request<DnsRecord>("PATCH", `/dns-records/${id}`, b),
+  deleteDnsRecord: (id: number) => request<void>("DELETE", `/dns-records/${id}`),
+  listExposures: (canvasId: number, unintendedOnly = false) =>
+    request<Exposure[]>(
+      "GET",
+      `/exposures?canvas_id=${canvasId}${unintendedOnly ? "&unintended_only=true" : ""}`,
+    ),
+  createExposure: (b: ExposureCreate) => request<Exposure>("POST", "/exposures", b),
+  updateExposure: (id: number, b: ExposureUpdate) =>
+    request<Exposure>("PATCH", `/exposures/${id}`, b),
+  deleteExposure: (id: number) => request<void>("DELETE", `/exposures/${id}`),
+  importTunnelIngress: (b: IngressImport) =>
+    request<IngressImportResult>("POST", "/exposures/ingress-import", b),
+  exposuresFromChecks: (canvasId: number) =>
+    request<ExposuresFromChecksResult>("POST", `/exposures/from-checks?canvas_id=${canvasId}`),
   traceCable: (nodeId: number, group: string, number: number) =>
     request<CableTrace>(
       "GET",

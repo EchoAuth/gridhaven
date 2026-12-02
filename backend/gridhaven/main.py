@@ -17,6 +17,7 @@ from gridhaven.api import (
     canvases,
     checks,
     discovery,
+    domains,
     events,
     floor_plans,
     health,
@@ -146,6 +147,7 @@ def create_app() -> FastAPI:
     protected.include_router(racks.router)
     protected.include_router(floor_plans.router)
     protected.include_router(ipam.router)
+    protected.include_router(domains.router)
     protected.include_router(snmp.router)
     protected.include_router(events.router)
     protected.include_router(tokens.router)

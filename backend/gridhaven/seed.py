@@ -11,6 +11,9 @@ from gridhaven.models import (
     Canvas,
     Check,
     CheckKind,
+    DnsRecord,
+    Domain,
+    Exposure,
     HealthItem,
     HealthKind,
     Link,
@@ -352,6 +355,38 @@ def seed_demo(session: Session) -> bool:
                 dhcp_end=f"{net}.199",
             )
         )
+
+    domain = Domain(
+        canvas_id=canvas.id,
+        name="example.home",
+        registrar="Example Registrar",
+        expires_at=utcnow() + timedelta(days=20),
+        auto_renew=False,
+    )
+    session.add(domain)
+    session.flush()
+    session.add_all(
+        [
+            DnsRecord(domain_id=domain.id, name="nas", type="A", value=nas.ip, node_id=nas.id),
+            Exposure(
+                canvas_id=canvas.id,
+                kind="tunnel",
+                hostname="grafana.example.home",
+                protocol="https",
+                node_id=grafana.id,
+                internal_port=3000,
+            ),
+            Exposure(
+                canvas_id=canvas.id,
+                kind="port_forward",
+                external_port=22,
+                protocol="tcp",
+                node_id=nas.id,
+                internal_port=22,
+                intended=False,
+            ),
+        ]
+    )
 
     for n in (gw, sw, panel, ap, pve, nas, plug, docker, ha, pihole, grafana):
         events_log.record(session, n, "created", "via seed")

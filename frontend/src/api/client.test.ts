@@ -637,3 +637,46 @@ describe("ip addresses", () => {
     expect(JSON.parse(f.mock.calls[14][1]?.body as string)).toMatchObject({ dry_run: true });
   });
 });
+
+describe("domains and exposure", () => {
+  it("calls the domain, dns record and exposure endpoints", async () => {
+    const f = respond(200, []);
+    vi.stubGlobal("fetch", f);
+    await api.listDomains(4);
+    await api.getDomain(2);
+    await api.createDomain({ canvas_id: 4, name: "example.home" });
+    await api.updateDomain(2, { auto_renew: true });
+    await api.deleteDomain(2);
+    await api.listDnsRecords(2);
+    await api.createDnsRecord(2, { name: "nas", type: "A", value: "10.0.0.2" });
+    await api.updateDnsRecord(5, { ttl: 300 });
+    await api.deleteDnsRecord(5);
+    await api.listExposures(4);
+    await api.listExposures(4, true);
+    await api.createExposure({ canvas_id: 4, kind: "port_forward", external_port: 22 });
+    await api.updateExposure(7, { intended: true });
+    await api.deleteExposure(7);
+    await api.importTunnelIngress({ canvas_id: 4, content: "ingress: []", dry_run: true });
+    await api.exposuresFromChecks(4);
+    const calls = f.mock.calls.map((c) => [c[0], c[1]?.method]);
+    expect(calls).toEqual([
+      ["/api/domains?canvas_id=4", "GET"],
+      ["/api/domains/2", "GET"],
+      ["/api/domains", "POST"],
+      ["/api/domains/2", "PATCH"],
+      ["/api/domains/2", "DELETE"],
+      ["/api/domains/2/records", "GET"],
+      ["/api/domains/2/records", "POST"],
+      ["/api/dns-records/5", "PATCH"],
+      ["/api/dns-records/5", "DELETE"],
+      ["/api/exposures?canvas_id=4", "GET"],
+      ["/api/exposures?canvas_id=4&unintended_only=true", "GET"],
+      ["/api/exposures", "POST"],
+      ["/api/exposures/7", "PATCH"],
+      ["/api/exposures/7", "DELETE"],
+      ["/api/exposures/ingress-import", "POST"],
+      ["/api/exposures/from-checks?canvas_id=4", "POST"],
+    ]);
+    expect(JSON.parse(f.mock.calls[14][1]?.body as string)).toMatchObject({ dry_run: true });
+  });
+});

@@ -17,6 +17,7 @@ from gridhaven.models.check import Check, CheckKind, CheckResult, CheckState
 from gridhaven.models.device_model import DeviceModel
 from gridhaven.models.discovery import DiscoveredHost, ScanJob
 from gridhaven.models.docs import Page, PageRevision
+from gridhaven.models.domains import DnsRecord, Domain, Exposure
 from gridhaven.models.event import EventKind, NodeEvent
 from gridhaven.models.floor_plan import FloorPin, FloorPlan
 from gridhaven.models.health import HealthItem, HealthKind, HealthState
@@ -45,8 +46,11 @@ __all__ = [
     "CheckResult",
     "CheckState",
     "DeviceModel",
+    "DnsRecord",
+    "Domain",
     "DiscoveredHost",
     "EventKind",
+    "Exposure",
     "FloorPin",
     "FloorPlan",
     "HealthItem",
