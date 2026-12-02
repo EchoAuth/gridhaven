@@ -149,3 +149,55 @@ a check without it never sends anything. `ALERTS_ENABLED` is only the master kil
   folds its alerting children under one message; children without the switch stay silent.
 - Alerts page lists only alerting services, with a "services with alerts: n of m" summary and a link to
   enable more. "Send test" per target and per service. Rules are optional extras, not required.
+
+## Node agent (remote client for VPS and other outside hosts)
+A small Node.js client that runs on a host outside the homelab (e.g. a VPS) and reports to the main
+Gridhaven instance in the homelab. Package name `gridhaven-agent`, lives in `agent/` of this repo.
+- **Transport**: outbound HTTPS only, from the agent to the main station's public URL (usually the
+  Cloudflare Tunnel hostname). No inbound ports on the VPS, no VPN needed. `GRIDHAVEN_URL` and
+  `GRIDHAVEN_AGENT_TOKEN` come from an env file (`/etc/gridhaven-agent.env` or `.env`); TLS verified by default.
+- **Enrolment**: Settings > Agents > "Add agent" creates a token (secret shown once, only a hash stored),
+  with name, optional zone and tags, and prints the one-line install command and a ready env file.
+  Tokens are revocable, scoped to `agent:report` only (cannot read or change the canvas), rate limited.
+- **Reports** (default every 30 s, configurable): heartbeat and agent version, hostname, OS, kernel, uptime,
+  CPU load and %, memory, swap, per-mount disk use, network throughput and public IP, top processes (opt-in),
+  Docker containers and their health (opt-in, via the socket, read-only), systemd unit states (opt-in list),
+  pending package updates, TLS certificate expiry for configured hostnames, and **service checks run
+  from the VPS** (TCP, HTTP status/keyword) that appear as normal checks on the main station.
+- **Server side**: `POST /api/agent/report` and `POST /api/agent/enroll`, an Agents settings page
+  (list, last seen, version, rotate/revoke), the VPS appears as a node on the Map (auto-created, in an
+  "External" zone, with a cloud/VPS icon) and on Services and Health pages; no report within 3 intervals
+  means the node goes down. Metrics history kept with retention (default 30 days). Per-service alerts
+  work for agent-reported checks exactly like local ones.
+- **Reliability**: offline buffer (bounded, on disk) with backoff and replay, clock-skew tolerance,
+  graceful shutdown, self-reports its own errors, auto-reconnect. Zero runtime dependencies beyond Node 22
+  built-ins; TypeScript, compiled to a single file. Runs as an unprivileged user.
+- **Install options**: `npx gridhaven-agent` for a quick try, a `curl | sh` installer that creates the user,
+  installs a hardened systemd unit (NoNewPrivileges, ProtectSystem, read-only except its state dir),
+  a Docker image `ghcr.io/<owner>/gridhaven-agent` with a compose snippet, and `gridhaven-agent doctor`
+  that checks URL, token, clock and connectivity. Docs in `docs/agent.md`. Tests: vitest for the agent,
+  pytest for the endpoints, and an end-to-end test that starts the server and an agent together.
+
+## Node agent: fleet of many hosts (10 VPS now, built for 100)
+One agent build, many hosts. Everything above applies per host; in addition:
+- **Enrolment keys**: Settings > Agents > "Enrolment key" creates a reusable key (name, expiry, max uses,
+  default zone and tags). Each host enrols with it on first start and receives its **own** agent token
+  (stored in the agent's state dir, hash-only on the server), so one stolen host never exposes the others
+  and a single host can be revoked alone. Single-use per-host tokens stay available.
+- **Stable identity**: each agent has a generated agent id plus `AGENT_NAME` (defaults to hostname), shown
+  as the node name; duplicate names get a suffix; renaming is in the UI. Re-installing on the same host with
+  the same state dir keeps its node; cloned VM images (same id) are detected and re-enrolled.
+- **Fleet page** (Monitoring > Fleet): one table of all agents, sortable and filterable by zone, tag,
+  provider/region, status: name, status, last seen, load, CPU %, RAM %, disk %, uptime, containers up/total,
+  pending updates, cert days left, agent version. 24 h sparklines per row, group headers, "only problems",
+  summary counters (n online, n offline, n need updates, n outdated agents). Click a row opens the node drawer.
+- **Install**: the Add-agent dialog generates a one-liner with a `--name` placeholder so the same command is
+  pasted on every VPS (`... | sh -s -- --name vps-fra-1 --tags prod,hetzner`); optional Ansible snippet and
+  a generated bulk script for a list of hostnames over SSH (printed, never executed by the server).
+- **Updates**: the server announces the latest agent version; agents show "outdated" and can self-update
+  (opt-in, checksum verified) or be updated by the installer; staged rollout flag to avoid all hosts restarting at once.
+- **Scale and load**: report payloads small and gzip, jittered intervals so 100 agents do not hit the server
+  in the same second, server writes batched, metrics downsampled (30 s for 48 h, 5 min for 30 d),
+  per-agent rate limit and a global ingest cap; load test with 100 simulated agents in CI.
+- **Map**: agent nodes group into zones per provider or tag, collapsible so ten VPS do not clutter the canvas,
+  and appear with the tidy auto-layout. Per-service alerts and Services/Health pages cover all agents.
