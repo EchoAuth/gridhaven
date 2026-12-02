@@ -1176,6 +1176,34 @@ export interface FloorPlanCreate {
   notes?: string;
 }
 
+export type MediaKind = "photo" | "manual";
+
+export interface MediaFile {
+  id: number;
+  node_id: number;
+  node_name: string;
+  kind: MediaKind;
+  title: string;
+  original_name: string;
+  mime: string;
+  size_bytes: number;
+  sha256: string;
+  created_at: string;
+  url: string;
+}
+
+export interface MediaSummary {
+  total_files: number;
+  total_bytes: number;
+  photos: number;
+  manuals: number;
+  devices_with_media: number;
+}
+
+export interface MediaUpdate {
+  title?: string;
+}
+
 export interface FloorPlanUpdate {
   name?: string;
   notes?: string;

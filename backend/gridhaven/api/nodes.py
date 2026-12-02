@@ -4,10 +4,11 @@ from fastapi import APIRouter, Query, Response
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
-from gridhaven import events_log
+from gridhaven import events_log, media_files
 from gridhaven.api.deps import SessionDep, get_or_404, unprocessable
 from gridhaven.catalog.loader import is_builtin
-from gridhaven.models import Canvas, DeviceModel, Node, NodeType, Zone
+from gridhaven.config import get_settings
+from gridhaven.models import Canvas, DeviceModel, MediaFile, Node, NodeType, Zone
 from gridhaven.schemas import NodeCreate, NodeRead, NodeUpdate
 
 router = APIRouter(tags=["nodes"])
@@ -116,8 +117,13 @@ def update_node(node_id: int, body: NodeUpdate, session: SessionDep) -> Node:
 def delete_node(node_id: int, session: SessionDep) -> Response:
     node = get_or_404(session, Node, node_id)
     canvas_id = node.canvas_id
+    stored = list(
+        session.scalars(select(MediaFile.stored_name).where(MediaFile.node_id == node.id))
+    )
     events_log.record(session, node, "deleted")
     session.delete(node)
     session.commit()
+    for name in stored:
+        media_files.remove(get_settings().data_dir, name)
     events_log.notify(canvas_id)
     return Response(status_code=204)

@@ -23,6 +23,7 @@ from gridhaven.models.event import EventKind, NodeEvent
 from gridhaven.models.floor_plan import FloorPin, FloorPlan
 from gridhaven.models.health import HealthItem, HealthKind, HealthState
 from gridhaven.models.ipam import IpLease, Subnet, Vlan
+from gridhaven.models.media import MediaFile
 from gridhaven.models.ops import BackupJob, PendingUpdate, UpsDevice
 from gridhaven.models.port import NodePort, PortSource, PortState
 from gridhaven.models.rack import Rack, RackUnit
@@ -64,6 +65,7 @@ __all__ = [
     "Link",
     "LinkKind",
     "LogEntry",
+    "MediaFile",
     "Node",
     "NodeEvent",
     "NodePort",

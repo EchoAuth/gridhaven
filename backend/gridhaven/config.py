@@ -32,6 +32,7 @@ class Settings(BaseSettings):
     session_days: int = 14
     cookie_secure: bool = False
     floor_plan_max_bytes: int = 10 * 1024 * 1024
+    media_max_bytes: int = 20 * 1024 * 1024
     log_max_rows_per_node: int = 50000
     log_retention_days: int = 30
     config_max_bytes: int = 1024 * 1024

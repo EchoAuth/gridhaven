@@ -26,6 +26,7 @@ from gridhaven.api import (
     imports,
     ipam,
     links,
+    media,
     meta,
     models_catalog,
     nodes,
@@ -66,6 +67,7 @@ OPENAPI_TAGS = [
         "name": "floor-plans",
         "description": "Floor plan images and pins placing devices and racks on them.",
     },
+    {"name": "media", "description": "Photos and PDF manuals stored per device."},
     {"name": "racks", "description": "Racks, mounted devices, free units and power budget."},
     {
         "name": "ip",
@@ -152,6 +154,7 @@ def create_app() -> FastAPI:
     protected.include_router(domains.router)
     protected.include_router(ops.router)
     protected.include_router(configlogs.router)
+    protected.include_router(media.router)
     protected.include_router(snmp.router)
     protected.include_router(events.router)
     protected.include_router(tokens.router)

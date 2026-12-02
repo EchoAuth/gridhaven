@@ -31,6 +31,7 @@ Gridhaven reads its settings from environment variables. Defaults suit a trial r
 | `GRIDHAVEN_SESSION_DAYS` | `14` | Days a login session stays valid. |
 | `GRIDHAVEN_COOKIE_SECURE` | `false` | Send the session cookie over HTTPS only. Set `true` behind HTTPS or a tunnel. |
 | `GRIDHAVEN_FLOOR_PLAN_MAX_BYTES` | `10485760` | Largest accepted floor plan image upload in bytes (10 MiB). Larger uploads are rejected with 413. |
+| `GRIDHAVEN_MEDIA_MAX_BYTES` | `20971520` | Largest accepted device photo or PDF manual upload in bytes (20 MiB). Larger uploads are rejected with 413. |
 | `GRIDHAVEN_LOG_MAX_ROWS_PER_NODE` | `50000` | Most log rows kept per node. The oldest rows are pruned past this. |
 | `GRIDHAVEN_LOG_RETENTION_DAYS` | `30` | Days a log row is kept before it is pruned. |
 | `GRIDHAVEN_CONFIG_MAX_BYTES` | `1048576` | Largest accepted config upload in bytes (1 MiB). Larger uploads are rejected with 413. |

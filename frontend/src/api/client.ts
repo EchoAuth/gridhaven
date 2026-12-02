@@ -83,6 +83,10 @@ import type {
   FloorPlan,
   FloorPlanCreate,
   FloorPlanUpdate,
+  MediaFile,
+  MediaKind,
+  MediaSummary,
+  MediaUpdate,
   Rack,
   RackCreate,
   RackUnit,
@@ -526,6 +530,36 @@ export const api = {
         file,
       )
     ).json()) as FloorPlan,
+  listMedia: (q: { node_id?: number; kind?: MediaKind } = {}) => {
+    const params = new URLSearchParams();
+    if (q.node_id !== undefined) params.set("node_id", String(q.node_id));
+    if (q.kind) params.set("kind", q.kind);
+    const qs = params.toString();
+    return request<MediaFile[]>("GET", `/media${qs ? `?${qs}` : ""}`);
+  },
+  getMedia: (id: number) => request<MediaFile>("GET", `/media/${id}`),
+  /** Sends the file as the raw request body with its own content type. */
+  uploadMedia: async (
+    nodeId: number,
+    file: File,
+    title?: string,
+  ): Promise<MediaFile> => {
+    const params = new URLSearchParams({
+      node_id: String(nodeId),
+      filename: file.name,
+    });
+    if (title) params.set("title", title);
+    return (await (
+      await send("POST", `/media?${params}`, undefined, null, undefined, file)
+    ).json()) as MediaFile;
+  },
+  updateMedia: (id: number, b: MediaUpdate) =>
+    request<MediaFile>("PATCH", `/media/${id}`, b),
+  deleteMedia: (id: number) => request<void>("DELETE", `/media/${id}`),
+  mediaSummary: () => request<MediaSummary>("GET", "/media/summary"),
+  /** The file URL for an img or link; carries the share key, since they cannot send headers. */
+  mediaFileUrl: (m: Pick<MediaFile, "url">): string =>
+    shareKey ? `${m.url}?share=${encodeURIComponent(shareKey)}` : m.url,
   deleteFloorPlanImage: (id: number) =>
     request<void>("DELETE", `/floor-plans/${id}/image`),
   /** The image URL for an img tag; carries the share key, since img cannot send headers. */

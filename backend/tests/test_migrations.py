@@ -49,6 +49,7 @@ EXPECTED = {
     "exposures",
     "config_snapshots",
     "log_entries",
+    "media_files",
 }
 
 

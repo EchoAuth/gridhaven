@@ -399,3 +399,15 @@ Every payload is a JSON object that also carries its own `type`, equal to the ev
 ```
 curl -N -H "Authorization: Bearer <your-api-token>" http://localhost:8080/api/events
 ```
+
+### Media
+
+Photos and PDF manuals are stored per device (node) under `<data dir>/media`. Uploads are the raw request body (no multipart); `Content-Type` is the file's mime type and must be `image/png`, `image/jpeg`, `image/webp` or `application/pdf`. The bytes are checked against their magic numbers.
+
+- `GET /api/media?node_id=&kind=` - files newest first, optionally filtered by device and `kind` (`photo` or `manual`). Each has `id`, `node_id`, `node_name`, `kind`, `title`, `original_name`, `mime`, `size_bytes`, `sha256`, `created_at` and `url` (`/api/media/{media_id}/file`). Share keys can read media.
+- `POST /api/media?node_id=&title=&filename=` - upload; returns 201 with the new file. `kind` is `photo` for images and `manual` for PDF. `title` defaults to the filename without its extension, else `Untitled`. 404 for an unknown device, 415 for another type or a body that does not match its declared type, 422 for an empty body, 413 above `GRIDHAVEN_MEDIA_MAX_BYTES`. Uploading the same bytes to the same device again returns 200 with the existing file and stores nothing new.
+- `GET /api/media/summary` - `{total_files, total_bytes, photos, manuals, devices_with_media}`.
+- `GET /api/media/{media_id}`, `PATCH /api/media/{media_id}` (`{title?}`, 1 to 200 characters), `DELETE /api/media/{media_id}` (204, also removes the file).
+- `GET /api/media/{media_id}/file` - the stored bytes with their mime type, `Content-Disposition: inline`, `X-Content-Type-Options: nosniff` and `Cache-Control: private, max-age=3600`. 404 when the file is missing.
+
+Deleting a device removes its media rows and files.

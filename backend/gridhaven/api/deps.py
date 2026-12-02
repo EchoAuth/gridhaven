@@ -26,6 +26,7 @@ SHARE_PATHS = (
     "/api/pages",
     "/api/events",
     "/api/floor-plans",
+    "/api/media",
 )
 
 

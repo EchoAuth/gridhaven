@@ -764,6 +764,66 @@ describe("floor plans", () => {
   });
 });
 
+describe("media", () => {
+  it("uploads the raw file with its mime and query params", async () => {
+    const f = respond(201, { id: 1 });
+    vi.stubGlobal("fetch", f);
+    const file = new File(["%PDF-1.4"], "man ual.pdf", {
+      type: "application/pdf",
+    });
+    await api.uploadMedia(7, file, "User guide");
+    const [url, init] = f.mock.calls[0];
+    expect(url).toBe(
+      "/api/media?node_id=7&filename=man+ual.pdf&title=User+guide",
+    );
+    expect(init?.method).toBe("POST");
+    expect(init?.body).toBe(file);
+    expect((init?.headers as Record<string, string>)["Content-Type"]).toBe(
+      "application/pdf",
+    );
+  });
+
+  it("omits title when not given", async () => {
+    const f = respond(201, { id: 1 });
+    vi.stubGlobal("fetch", f);
+    await api.uploadMedia(2, new File(["x"], "a.png", { type: "image/png" }));
+    expect(f.mock.calls[0][0]).toBe("/api/media?node_id=2&filename=a.png");
+  });
+
+  it("builds the list query and calls the other endpoints", async () => {
+    const f = respond(200, []);
+    vi.stubGlobal("fetch", f);
+    await api.listMedia();
+    await api.listMedia({ node_id: 3, kind: "photo" });
+    await api.listMedia({ kind: "manual" });
+    await api.getMedia(4);
+    await api.updateMedia(4, { title: "x" });
+    await api.mediaSummary();
+    expect(f.mock.calls.map((c) => c[0])).toEqual([
+      "/api/media",
+      "/api/media?node_id=3&kind=photo",
+      "/api/media?kind=manual",
+      "/api/media/4",
+      "/api/media/4",
+      "/api/media/summary",
+    ]);
+    expect(f.mock.calls[4][1]?.method).toBe("PATCH");
+    expect(f.mock.calls[4][1]?.body).toBe(JSON.stringify({ title: "x" }));
+  });
+
+  it("deletes and builds the file url with the share key", async () => {
+    const f = respond(204, undefined);
+    vi.stubGlobal("fetch", f);
+    await api.deleteMedia(5);
+    expect(f.mock.calls[0][0]).toBe("/api/media/5");
+    expect(f.mock.calls[0][1]?.method).toBe("DELETE");
+    const m = { url: "/api/media/5/file" };
+    expect(api.mediaFileUrl(m)).toBe("/api/media/5/file");
+    setShareKey("ghs_a b");
+    expect(api.mediaFileUrl(m)).toBe("/api/media/5/file?share=ghs_a%20b");
+  });
+});
+
 describe("ip addresses", () => {
   it("calls the vlan, subnet, lease and conflict endpoints", async () => {
     const f = respond(200, []);
