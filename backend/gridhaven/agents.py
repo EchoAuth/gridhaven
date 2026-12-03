@@ -39,6 +39,20 @@ def is_online(agent: Agent, now: datetime) -> bool:
     return (now - _aware(agent.last_seen_at)).total_seconds() <= MISSED_INTERVALS * agent.interval_s
 
 
+def unique_name(session: Session, name: str, exclude_id: int | None = None) -> str:
+    """`name`, or `name-2`, `name-3`... when another agent already uses it."""
+    stmt = select(Agent.name)
+    if exclude_id is not None:
+        stmt = stmt.where(Agent.id != exclude_id)
+    taken = set(session.scalars(stmt))
+    if name not in taken:
+        return name
+    n = 2
+    while f"{name}-{n}"[:120] in taken:
+        n += 1
+    return f"{name}-{n}"[:120]
+
+
 def ensure_node(session: Session, agent: Agent) -> Node:
     """Create or repair the agent's node, External zone and heartbeat check. Commits."""
     token = session.get(AgentToken, agent.token_id)

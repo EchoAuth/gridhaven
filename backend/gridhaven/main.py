@@ -11,6 +11,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from gridhaven.api import (
     agent,
     agent_tokens,
+    agents,
     alert_rules,
     alerts,
     auth,
@@ -21,6 +22,7 @@ from gridhaven.api import (
     configlogs,
     discovery,
     domains,
+    enrolment_keys,
     events,
     floor_plans,
     health,
@@ -163,6 +165,8 @@ def create_app() -> FastAPI:
     protected.include_router(events.router)
     protected.include_router(tokens.router)
     protected.include_router(agent_tokens.router)
+    protected.include_router(agents.router)
+    protected.include_router(enrolment_keys.router)
     protected.include_router(share.router)
     protected.include_router(settings_ui.router)
     protected.include_router(system.router)

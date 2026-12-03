@@ -1,5 +1,6 @@
 """Endpoints the remote node agent calls, authenticated by its own `gha_` bearer token."""
 
+import secrets
 import threading
 import time
 from datetime import UTC, datetime
@@ -12,18 +13,20 @@ from sqlalchemy import select
 
 from gridhaven import agents
 from gridhaven.api.deps import SessionDep
-from gridhaven.auth import hash_secret
+from gridhaven.auth import hash_secret, new_secret
 from gridhaven.config import get_settings
-from gridhaven.models import Agent, AgentToken
+from gridhaven.models import Agent, AgentToken, EnrolmentKey
 
 router = APIRouter(prefix="/agent", tags=["agents"])
 
 TOKEN_PREFIX = "gha_"
+KEY_PREFIX = "ghk_"
 MAX_BODY = 64 * 1024
 TOUCH_S = 60
 
 _UID = r"^[A-Za-z0-9-]{8,64}$"
-_windows: dict[int, list[float]] = {}
+_MACHINE = r"^[a-f0-9]{64}$"
+_windows: dict[tuple[str, int], list[float]] = {}
 _lock = threading.Lock()
 
 
@@ -33,15 +36,15 @@ def reset_rate_limits() -> None:
         _windows.clear()
 
 
-def _take_slot(token_id: int, limit: int, now: float) -> int | None:
+def _take_slot(slot: tuple[str, int], limit: int, now: float) -> int | None:
     """Count this request; return seconds to wait when the minute window is full."""
     with _lock:
-        hits = [t for t in _windows.get(token_id, []) if now - t < 60]
+        hits = [t for t in _windows.get(slot, []) if now - t < 60]
         if len(hits) >= limit:
-            _windows[token_id] = hits
+            _windows[slot] = hits
             return max(1, int(60 - (now - hits[0]) + 0.999))
         hits.append(now)
-        _windows[token_id] = hits
+        _windows[slot] = hits
     return None
 
 
@@ -63,6 +66,24 @@ def agent_token(request: Request, session: SessionDep) -> AgentToken:
 AgentTokenDep = Annotated[AgentToken, Depends(agent_token)]
 
 
+def enrolment_key(request: Request, session: SessionDep) -> EnrolmentKey:
+    scheme, _, value = request.headers.get("Authorization", "").partition(" ")
+    value = value.strip()
+    if scheme.lower() != "bearer" or not value.startswith(KEY_PREFIX):
+        raise HTTPException(status_code=401, detail="Not authenticated")
+    key = session.scalar(
+        select(EnrolmentKey).where(
+            EnrolmentKey.key_hash == hash_secret(value), EnrolmentKey.revoked.is_(False)
+        )
+    )
+    if key is None:
+        raise HTTPException(status_code=401, detail="Not authenticated")
+    return key
+
+
+EnrolmentKeyDep = Annotated[EnrolmentKey, Depends(enrolment_key)]
+
+
 class EnrollIn(BaseModel):
     agent_uid: str = Field(pattern=_UID)
     name: str | None = Field(default=None, min_length=1, max_length=120)
@@ -71,6 +92,22 @@ class EnrollIn(BaseModel):
     kernel: str = Field(max_length=120)
     version: str = Field(max_length=32)
     interval_s: int = Field(ge=10, le=3600)
+    machine_id: str | None = Field(default=None, pattern=_MACHINE)
+    tags: list[str] = Field(default_factory=list, max_length=20)
+
+
+class EnrollKeyIn(EnrollIn):
+    machine_id: str = Field(pattern=_MACHINE)  # type: ignore[assignment]
+
+
+class EnrollKeyOut(BaseModel):
+    agent_id: int
+    node_id: int
+    agent_uid: str
+    token: str
+    interval_s: int
+    server_time: datetime
+    cloned: bool
 
 
 class EnrollOut(BaseModel):
@@ -122,10 +159,16 @@ def enroll(body: EnrollIn, token: AgentTokenDep, session: SessionDep) -> EnrollO
     if agent is not None and agent.agent_uid != body.agent_uid:
         raise HTTPException(status_code=409, detail="Token is already enrolled by another agent")
     if agent is None:
-        agent = Agent(token_id=token.id, agent_uid=body.agent_uid, name=body.name or body.hostname)
+        agent = Agent(
+            token_id=token.id,
+            agent_uid=body.agent_uid,
+            name=agents.unique_name(session, body.name or body.hostname),
+        )
         session.add(agent)
-    if body.name:
-        agent.name = body.name
+    elif body.name and body.name != agent.name:
+        agent.name = agents.unique_name(session, body.name, exclude_id=agent.id)
+    if body.machine_id:
+        agent.machine_id = body.machine_id
     agent.hostname = body.hostname
     agent.os = body.os
     agent.kernel = body.kernel
@@ -143,10 +186,95 @@ def enroll(body: EnrollIn, token: AgentTokenDep, session: SessionDep) -> EnrollO
     )
 
 
+def _merge_tags(*lists: list[str]) -> list[str]:
+    out: list[str] = []
+    for tags in lists:
+        for tag in tags:
+            tag = tag.strip()
+            if tag and tag not in out:
+                out.append(tag)
+    return out
+
+
+@router.post("/enroll-key", status_code=201, response_model=EnrollKeyOut)
+def enroll_with_key(body: EnrollKeyIn, key: EnrolmentKeyDep, session: SessionDep) -> EnrollKeyOut:
+    wait = _take_slot(("key", key.id), get_settings().agent_rate_per_min, time.monotonic())
+    if wait is not None:
+        raise HTTPException(
+            status_code=429, detail="Too many enrolments", headers={"Retry-After": str(wait)}
+        )
+    now = datetime.now(UTC)
+    expires = key.expires_at
+    if expires is not None:
+        expires = expires.replace(tzinfo=UTC) if expires.tzinfo is None else expires
+        if expires <= now:
+            raise HTTPException(status_code=403, detail="Enrolment key expired")
+    existing = session.scalar(select(Agent).where(Agent.agent_uid == body.agent_uid))
+    reinstall = existing is not None and existing.machine_id == body.machine_id
+    if not reinstall and key.max_uses is not None and key.uses >= key.max_uses:
+        raise HTTPException(status_code=403, detail="Enrolment key used up")
+
+    secret = new_secret(TOKEN_PREFIX)
+    name = existing.name if reinstall and existing is not None else None
+    if name is None:
+        name = agents.unique_name(session, body.name or body.hostname)
+    token = AgentToken(
+        name=name[:80],
+        token_hash=hash_secret(secret),
+        prefix=secret[len(TOKEN_PREFIX) :][:8],
+        canvas_id=key.canvas_id,
+        enrolment_key_id=key.id,
+        tags=_merge_tags(list(key.tags or []), body.tags),
+        last_used_at=now,
+    )
+    session.add(token)
+    session.flush()
+    if reinstall and existing is not None:
+        agent = existing
+        old = session.get(AgentToken, agent.token_id)
+        if old is not None:
+            old.revoked = True
+        agent.token_id = token.id
+        if body.name:
+            agent.name = agents.unique_name(session, body.name, exclude_id=agent.id)
+    else:
+        cloned = existing is not None
+        agent = Agent(
+            token_id=token.id,
+            agent_uid=secrets.token_hex(16) if cloned else body.agent_uid,
+            machine_id=body.machine_id,
+            name=name,
+        )
+        session.add(agent)
+        key.uses += 1
+    agent.machine_id = body.machine_id
+    agent.hostname = body.hostname
+    agent.os = body.os
+    agent.kernel = body.kernel
+    agent.version = body.version
+    agent.interval_s = body.interval_s
+    key.last_used_at = now
+    session.flush()
+    try:
+        node = agents.ensure_node(session, agent)
+    except ValueError as exc:
+        session.rollback()
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    return EnrollKeyOut(
+        agent_id=agent.id,
+        node_id=node.id,
+        agent_uid=agent.agent_uid,
+        token=secret,
+        interval_s=agent.interval_s,
+        server_time=now,
+        cloned=existing is not None and not reinstall,
+    )
+
+
 @router.post("/report", status_code=202, response_model=ReportOut)
 async def report(request: Request, token: AgentTokenDep, session: SessionDep) -> ReportOut:
     settings = get_settings()
-    wait = _take_slot(token.id, settings.agent_rate_per_min, time.monotonic())
+    wait = _take_slot(("token", token.id), settings.agent_rate_per_min, time.monotonic())
     if wait is not None:
         raise HTTPException(
             status_code=429, detail="Too many reports", headers={"Retry-After": str(wait)}

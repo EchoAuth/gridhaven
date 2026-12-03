@@ -7,6 +7,26 @@ from sqlalchemy.orm import Mapped, mapped_column
 from gridhaven.db import Base, TimestampMixin, utcnow
 
 
+class EnrolmentKey(TimestampMixin, Base):
+    """Reusable secret many hosts enrol with; each host gets its own agent token."""
+
+    __tablename__ = "enrolment_keys"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(80))
+    key_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    prefix: Mapped[str] = mapped_column(String(8))
+    canvas_id: Mapped[int | None] = mapped_column(
+        ForeignKey("canvases.id", ondelete="SET NULL"), default=None
+    )
+    tags: Mapped[list[str]] = mapped_column(JSON, default=list)
+    expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), default=None)
+    max_uses: Mapped[int | None] = mapped_column(default=None)
+    uses: Mapped[int] = mapped_column(default=0)
+    revoked: Mapped[bool] = mapped_column(default=False)
+    last_used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), default=None)
+
+
 class AgentToken(TimestampMixin, Base):
     """Bearer secret an agent enrolls with. Only the hash is stored."""
 
@@ -20,6 +40,9 @@ class AgentToken(TimestampMixin, Base):
         ForeignKey("canvases.id", ondelete="SET NULL"), default=None
     )
     tags: Mapped[list[str]] = mapped_column(JSON, default=list)
+    enrolment_key_id: Mapped[int | None] = mapped_column(
+        ForeignKey("enrolment_keys.id", ondelete="SET NULL"), default=None
+    )
     revoked: Mapped[bool] = mapped_column(default=False)
     last_used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), default=None)
 
@@ -32,6 +55,7 @@ class Agent(Base):
         ForeignKey("agent_tokens.id", ondelete="CASCADE"), unique=True
     )
     agent_uid: Mapped[str] = mapped_column(String(64))
+    machine_id: Mapped[str] = mapped_column(String(64), default="")
     name: Mapped[str] = mapped_column(String(120))
     hostname: Mapped[str] = mapped_column(String(255), default="")
     os: Mapped[str] = mapped_column(String(120), default="")

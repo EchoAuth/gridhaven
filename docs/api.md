@@ -421,10 +421,18 @@ Admin routes (session or API token):
 - `GET /api/agent-tokens` - active tokens: `id`, `name`, `prefix`, `tags`, `canvas_id`, `created_at`, `last_used_at` and `agent` (null, or `{id, name, hostname, version, last_seen_at, node_id, online}`). The secret is never listed.
 - `POST /api/agent-tokens` - `{name, canvas_id?, tags?}`; returns 201 with the row and `token` (prefix `gha_`), shown once. 422 for an unknown canvas.
 - `DELETE /api/agent-tokens/{token_id}` - revoke; 204.
+- `POST /api/agent-tokens/{token_id}/rotate` - issues a new secret on a new row with the same name, canvas and tags, points the agent at it and revokes the old row; 200 with the row and `token`. 404 for an unknown or revoked token. Rows also carry `enrolment_key_id`, and `agent` carries `machine_id` (first 12 characters).
+- `PATCH /api/agents/{agent_id}` - `{name}` (1 to 120 characters); renames the agent and its node label and returns the agent summary. 409 `Name already used` when another agent has that name; 404 for an unknown agent.
+- `GET /api/enrolment-keys` - active keys: `id`, `name`, `prefix`, `canvas_id`, `tags`, `expires_at`, `max_uses`, `uses`, `created_at`, `last_used_at` and `usable` (not expired and not used up). The secret is never listed.
+- `POST /api/enrolment-keys` - `{name, canvas_id?, tags?, expires_at?, max_uses?}` (`max_uses` 1 to 10000); returns 201 with the row and `key` (prefix `ghk_`), shown once. 422 for an unknown canvas or an `expires_at` in the past.
+- `DELETE /api/enrolment-keys/{key_id}` - revoke; 204. Tokens already issued keep working.
+
+An enrolment key lets many hosts enrol with one reusable secret; each host gets its own `gha_` token.
 
 Agent routes send `Authorization: Bearer gha_...`. A missing, unknown or revoked token, and any `gh_` API token, gets 401; an agent token is not accepted anywhere else.
 
 - `POST /api/agent/enroll` - `{agent_uid, name?, hostname, os, kernel, version, interval_s}`. `agent_uid` is 8 to 64 characters of letters, digits and `-`; `interval_s` is 10 to 3600. Returns `{agent_id, node_id, interval_s, server_time}`. Enrolling again with the same uid returns the same node; another uid on the same token gets 409, as does enrolling when there is no canvas.
+- `POST /api/agent/enroll-key` - `Authorization: Bearer ghk_...` and the enroll body with `machine_id` (64 lowercase hex characters, a sha256 sent by the agent) required and optional `tags` (up to 20). 401 for a missing, unknown or revoked key; 403 `Enrolment key expired` or `Enrolment key used up`; 429 beyond the per-minute agent rate. A known `agent_uid` with the same `machine_id` is a re-install: the old token is revoked, a new one issued, the node kept and no use counted. A known `agent_uid` with another `machine_id` is a cloned image: a new agent with a server-made uid, token and node, counting one use. An unknown uid is a new agent and counts one use. New tokens take the key's canvas and tags plus the body tags. Returns 201 `{agent_id, node_id, agent_uid, token, interval_s, server_time, cloned}`; the agent must store the returned `agent_uid` and `token`. New agents with a name already in use get `-2`, `-3`... appended, here and on `/api/agent/enroll`, which also accepts `machine_id` and `tags`.
 - `POST /api/agent/report` - `{agent_uid, sent_at, version, uptime_s, cpu_pct, load1, mem_pct, swap_pct, disks: [{mount, used_bytes, total_bytes}], net_rx_bps, net_tx_bps, public_ip?}`. Returns 202 `{next_in_s}`. 409 when the agent is not enrolled or the uid differs, 413 above 64 KiB, 429 with `Retry-After` beyond `GRIDHAVEN_AGENT_RATE_PER_MIN` reports a minute per token. Samples are stamped with server time and kept for `GRIDHAVEN_AGENT_METRICS_DAYS`.
 
 ## Examples

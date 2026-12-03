@@ -28,6 +28,7 @@ class AgentSummary(BaseModel):
     last_seen_at: datetime | None
     node_id: int | None
     online: bool
+    machine_id: str = ""
 
 
 class AgentTokenOut(BaseModel):
@@ -36,6 +37,7 @@ class AgentTokenOut(BaseModel):
     prefix: str
     tags: list[str]
     canvas_id: int | None
+    enrolment_key_id: int | None = None
     created_at: datetime
     last_used_at: datetime | None = None
     agent: AgentSummary | None = None
@@ -49,24 +51,28 @@ def _utc(value: datetime | None) -> datetime | None:
     return value.replace(tzinfo=UTC) if value is not None and value.tzinfo is None else value
 
 
+def summary_of(agent: Agent, now: datetime) -> AgentSummary:
+    return AgentSummary(
+        id=agent.id,
+        name=agent.name,
+        hostname=agent.hostname,
+        version=agent.version,
+        last_seen_at=_utc(agent.last_seen_at),
+        node_id=agent.node_id,
+        online=is_online(agent, now),
+        machine_id=(agent.machine_id or "")[:12],
+    )
+
+
 def _out(row: AgentToken, agent: Agent | None, now: datetime) -> AgentTokenOut:
-    summary = None
-    if agent is not None:
-        summary = AgentSummary(
-            id=agent.id,
-            name=agent.name,
-            hostname=agent.hostname,
-            version=agent.version,
-            last_seen_at=_utc(agent.last_seen_at),
-            node_id=agent.node_id,
-            online=is_online(agent, now),
-        )
+    summary = summary_of(agent, now) if agent is not None else None
     return AgentTokenOut(
         id=row.id,
         name=row.name,
         prefix=row.prefix,
         tags=list(row.tags or []),
         canvas_id=row.canvas_id,
+        enrolment_key_id=row.enrolment_key_id,
         created_at=_utc(row.created_at),  # type: ignore[arg-type]
         last_used_at=_utc(row.last_used_at),
         agent=summary,
@@ -113,3 +119,28 @@ def revoke_agent_token(token_id: int, _user: UserDep, session: SessionDep) -> Re
     row.revoked = True
     session.commit()
     return Response(status_code=204)
+
+
+@router.post("/{token_id}/rotate", response_model=AgentTokenCreated)
+def rotate_agent_token(token_id: int, _user: UserDep, session: SessionDep) -> AgentTokenCreated:
+    old = get_or_404(session, AgentToken, token_id)
+    if old.revoked:
+        raise HTTPException(status_code=404, detail=f"AgentToken {token_id} not found")
+    secret = new_secret(TOKEN_PREFIX)
+    row = AgentToken(
+        name=old.name,
+        token_hash=hash_secret(secret),
+        prefix=secret[len(TOKEN_PREFIX) :][:8],
+        canvas_id=old.canvas_id,
+        enrolment_key_id=old.enrolment_key_id,
+        tags=list(old.tags or []),
+    )
+    session.add(row)
+    session.flush()
+    agent = session.scalar(select(Agent).where(Agent.token_id == old.id))
+    if agent is not None:
+        agent.token_id = row.id
+    old.revoked = True
+    session.commit()
+    out = _out(row, agent, datetime.now(UTC))
+    return AgentTokenCreated(**out.model_dump(), token=secret)

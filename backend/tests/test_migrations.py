@@ -11,6 +11,7 @@ from gridhaven.migrate import alembic_config, upgrade_to_head
 
 EXPECTED = {
     "canvases",
+    "enrolment_keys",
     "agent_tokens",
     "agents",
     "agent_metrics",

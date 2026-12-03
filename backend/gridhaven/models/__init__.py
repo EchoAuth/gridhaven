@@ -1,4 +1,4 @@
-from gridhaven.models.agent import Agent, AgentMetric, AgentToken
+from gridhaven.models.agent import Agent, AgentMetric, AgentToken, EnrolmentKey
 from gridhaven.models.alert import (
     Alert,
     AlertKind,
@@ -35,6 +35,7 @@ __all__ = [
     "Agent",
     "AgentMetric",
     "AgentToken",
+    "EnrolmentKey",
     "Alert",
     "AlertKind",
     "AlertMessage",
