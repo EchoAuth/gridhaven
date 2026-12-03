@@ -9,6 +9,8 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
 
 from gridhaven.api import (
+    agent,
+    agent_tokens,
     alert_rules,
     alerts,
     auth,
@@ -78,6 +80,7 @@ OPENAPI_TAGS = [
     {"name": "events", "description": "Live check state changes over Server-Sent Events."},
     {"name": "auth", "description": "Admin setup, login, logout and password change."},
     {"name": "tokens", "description": "Bearer API tokens for scripts and automation."},
+    {"name": "agents", "description": "Remote node agents: tokens, enrollment and metric reports."},
     {"name": "share", "description": "Read-only share link for viewing without an account."},
     {"name": "settings", "description": "Interface preferences such as the theme."},
     {"name": "system", "description": "Health and build metadata."},
@@ -131,6 +134,7 @@ def create_app() -> FastAPI:
     api.include_router(health.router, tags=["system"])
     api.include_router(meta.router, tags=["system"])
     api.include_router(auth.router)
+    api.include_router(agent.router)
     protected = APIRouter(dependencies=[Depends(read_scope)])
     protected.include_router(canvases.router)
     protected.include_router(zones.router)
@@ -158,6 +162,7 @@ def create_app() -> FastAPI:
     protected.include_router(snmp.router)
     protected.include_router(events.router)
     protected.include_router(tokens.router)
+    protected.include_router(agent_tokens.router)
     protected.include_router(share.router)
     protected.include_router(settings_ui.router)
     protected.include_router(system.router)

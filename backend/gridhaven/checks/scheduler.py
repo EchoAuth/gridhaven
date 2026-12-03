@@ -7,7 +7,7 @@ from datetime import UTC, datetime, timedelta
 from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
-from gridhaven import events_log
+from gridhaven import agents, events_log
 from gridhaven.alerts import engine as alert_engine
 from gridhaven.alerts.dispatch import dispatch_due
 from gridhaven.checks import events
@@ -16,7 +16,15 @@ from gridhaven.config import Settings
 from gridhaven.configlogs.retention import prune_logs
 from gridhaven.db import SessionLocal, get_engine, utcnow
 from gridhaven.health import upsert_cert
-from gridhaven.models import Check, CheckResult, CheckState, NodeEvent, NodePort, PortSource
+from gridhaven.models import (
+    Check,
+    CheckKind,
+    CheckResult,
+    CheckState,
+    NodeEvent,
+    NodePort,
+    PortSource,
+)
 from gridhaven.snmp.poller import poll_due
 
 log = logging.getLogger(__name__)
@@ -104,7 +112,7 @@ async def run_due(session_factory: SessionFactory, now: datetime) -> int:
         rows = session.execute(
             select(Check, last.c.last_at)
             .outerjoin(last, last.c.check_id == Check.id)
-            .where(Check.enabled.is_(True))
+            .where(Check.enabled.is_(True), Check.kind != CheckKind.agent)
             .order_by(Check.id)
         ).all()
         due = [
@@ -176,6 +184,8 @@ async def scheduler_loop(settings: Settings) -> None:
             try:
                 now = utcnow()
                 await run_due(factory, now)
+                with factory() as session:
+                    agents.sweep_offline(session, now)
                 # SNMP walks are slow: run them beside the checks, one pass at a time.
                 if settings.snmp_enabled and (snmp_task is None or snmp_task.done()):
                     snmp_task = asyncio.create_task(poll_snmp(now))
@@ -190,6 +200,7 @@ async def scheduler_loop(settings: Settings) -> None:
                             settings.observation_ttl_hours,
                         )
                         prune_logs(session, now)
+                        agents.purge_metrics(session, now, settings.agent_metrics_days)
                     last_purge = now
             except asyncio.CancelledError:
                 raise

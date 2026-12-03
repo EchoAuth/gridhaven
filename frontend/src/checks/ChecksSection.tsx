@@ -35,7 +35,12 @@ function every(s: number): string {
   return `${s}s`;
 }
 
-const KIND_LABEL = { icmp: "Ping", tcp: "TCP", http: "HTTP" } as const;
+const KIND_LABEL = {
+  icmp: "Ping",
+  tcp: "TCP",
+  http: "HTTP",
+  agent: "Agent heartbeat",
+} as const;
 
 function Dot({ state }: { state: CheckState }) {
   return (

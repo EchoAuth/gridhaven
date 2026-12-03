@@ -12,6 +12,7 @@ class CheckKind(enum.StrEnum):
     icmp = "icmp"
     tcp = "tcp"
     http = "http"
+    agent = "agent"  # heartbeat set by agent reports, never probed
 
 
 class CheckState(enum.StrEnum):

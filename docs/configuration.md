@@ -26,6 +26,8 @@ Gridhaven reads its settings from environment variables. Defaults suit a trial r
 | `GRIDHAVEN_ALERT_MAX_ATTEMPTS` | `6` | Send attempts per message before it is marked failed. Retries back off from 30 seconds, doubling each time. |
 | `GRIDHAVEN_TIMEZONE` | `UTC` | IANA timezone that per-check quiet hours are read in, for example `Europe/Berlin`. |
 | `GRIDHAVEN_CHECK_TICK_S` | `1.0` | Seconds between scheduler passes over due checks. |
+| `GRIDHAVEN_AGENT_METRICS_DAYS` | `30` | Days of agent metric samples to keep. |
+| `GRIDHAVEN_AGENT_RATE_PER_MIN` | `12` | Reports one agent token may send per minute; more get 429 with `Retry-After`. |
 | `GRIDHAVEN_SCAN_MAX_HOSTS` | `1024` | Largest number of addresses a single network scan may cover. |
 | `GRIDHAVEN_SCAN_PREFER_NMAP` | `true` | Use nmap for scans when it is installed. |
 | `GRIDHAVEN_SESSION_DAYS` | `14` | Days a login session stays valid. |

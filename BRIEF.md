@@ -201,3 +201,31 @@ One agent build, many hosts. Everything above applies per host; in addition:
   per-agent rate limit and a global ingest cap; load test with 100 simulated agents in CI.
 - **Map**: agent nodes group into zones per provider or tag, collapsible so ten VPS do not clutter the canvas,
   and appear with the tidy auto-layout. Per-service alerts and Services/Health pages cover all agents.
+
+## Hardware catalog: specs and common homelab models
+The device model catalog (front panels, ports) also carries **hardware specs**, and a device keeps its own
+installed specs next to the model's.
+- **Model spec fields**: vendor, family, model, form factor (Tiny/Micro/1U/desktop), release year, CPU options
+  (name, cores, threads, base/boost GHz, TDP), RAM (type, slots, max GB, speed), storage bays
+  (M.2 NVMe/SATA slots, 2.5" bays, PCIe), NICs (count, speed, chipset), video, USB, power adapter/PSU watts,
+  vPro/AMT, dimensions, links to vendor spec page. Fields not known stay empty.
+- **Device installed specs** (editable, shown in the drawer and device page): CPU model, cores/threads, RAM
+  installed and slots free, storage list (device, type, size, health), NICs with MAC. Filled automatically
+  where a source exists (node agent, Proxmox import, SNMP) and by hand otherwise, with the source shown.
+  Fleet-wide totals (cores, RAM, storage) on a Hardware summary and a sortable Hardware table with CSV export.
+- **Seed catalog, servers** (one YAML file per family under `catalog/models/`):
+  Lenovo ThinkCentre Tiny/Micro: M700, M710q, M715q, M720q, M725q, M73, M75q-1, M75q-2, M90q Gen 1,
+  M90q Gen 2, M90q Gen 3, M910q, M920q, M920x. Dell OptiPlex Micro: 3050, 3060, 3070, 3080, 5050, 5060, 5070,
+  5080, 7050, 7060, 7070, 7080, 7090, 7010, 7020. Also add HP EliteDesk/ProDesk Mini 400/600/800 G3 to G6 and
+  Intel NUC 7 to 13 as a bonus once the above are in.
+- **Seed catalog, switches**: Netgear: GS105, GS108, GS108E, GS110EMX, GS116E, GS305, GS308E, GS308EP, GS316EP,
+  GS324TP, GS724T, GS748T, XS505M, XS508M, XS708E, XS712T, MS108EUP, MS510TX, MS510TXPP, MS510TXUP.
+  Plus TP-Link TL-SG105E to TL-SG3428, Ubiquiti USW Lite/Pro/Aggregation, MikroTik CRS305/CRS309/CRS326,
+  Zyxel GS1200 series as a bonus. Each with the real front panel (port count, SFP/SFP+ cages, PoE ports and budget).
+- **Accuracy rule**: specs must come from the vendor's own spec pages (Lenovo PSREF, Dell support specs,
+  Netgear datasheets) fetched with the web tools, with the `source` URL and `verified: true`. Anything that
+  could not be confirmed is `verified: false` and left empty rather than guessed. A catalog validation test
+  fails on missing source for verified entries, and CI lints the YAML schema.
+- **UI**: model picker with search and filters (vendor, family, form factor, RAM max, 2.5" bay, 2.5G NIC),
+  spec card on the model page, "Add device from model" prefilling everything, and a model comparison view
+  (two to four models side by side).

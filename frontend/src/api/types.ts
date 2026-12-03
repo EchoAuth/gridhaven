@@ -200,7 +200,7 @@ export interface CheckStateEvent {
   at: string;
 }
 
-export type CheckKind = "icmp" | "tcp" | "http";
+export type CheckKind = "icmp" | "tcp" | "http" | "agent";
 
 export interface Check {
   id: number;

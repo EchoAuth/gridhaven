@@ -8,7 +8,7 @@ from sqlalchemy import func, select
 from gridhaven.api.alerts import send_test_message
 from gridhaven.api.deps import SessionDep, get_or_404, unprocessable
 from gridhaven.checks.scheduler import run_check
-from gridhaven.models import AlertTarget, Canvas, Check, CheckResult, CheckState, Node
+from gridhaven.models import AlertTarget, Canvas, Check, CheckKind, CheckResult, CheckState, Node
 from gridhaven.schemas import (
     CheckCreate,
     CheckRead,
@@ -57,11 +57,26 @@ def get_check(check_id: int, session: SessionDep) -> Check:
 def update_check(check_id: int, body: CheckUpdate, session: SessionDep) -> Check:
     check = get_or_404(session, Check, check_id)
     data = body.model_dump(exclude_unset=True)
-    merged = {name: getattr(check, name) for name in _FIELDS} | data
-    try:
-        CheckCreate.model_validate(merged)
-    except ValidationError as exc:
-        raise unprocessable("; ".join(e["msg"] for e in exc.errors())) from exc
+    if check.kind == CheckKind.agent:
+        if any(
+            k in data
+            for k in (
+                "kind",
+                "target",
+                "port",
+                "expect_status",
+                "keyword",
+                "interval_s",
+                "timeout_s",
+            )
+        ):
+            raise unprocessable("agent heartbeat checks only accept alert and enabled changes")
+    else:
+        merged = {name: getattr(check, name) for name in _FIELDS} | data
+        try:
+            CheckCreate.model_validate(merged)
+        except ValidationError as exc:
+            raise unprocessable("; ".join(e["msg"] for e in exc.errors())) from exc
     _check_targets(session, data.get("alert_target_ids"))
     for key, value in data.items():
         setattr(check, key, value)
@@ -79,6 +94,8 @@ def delete_check(check_id: int, session: SessionDep) -> Response:
 @router.post("/checks/{check_id}/run", response_model=CheckResultRead)
 async def run_now(check_id: int, session: SessionDep) -> CheckResult:
     check = get_or_404(session, Check, check_id)
+    if check.kind == CheckKind.agent:
+        raise unprocessable("agent heartbeats are set by the agent's reports, not run")
     return await run_check(session, check)
 
 

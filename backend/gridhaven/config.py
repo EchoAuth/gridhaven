@@ -36,6 +36,8 @@ class Settings(BaseSettings):
     log_max_rows_per_node: int = 50000
     log_retention_days: int = 30
     config_max_bytes: int = 1024 * 1024
+    agent_metrics_days: int = 30
+    agent_rate_per_min: int = 12
 
     @property
     def db_url(self) -> str:

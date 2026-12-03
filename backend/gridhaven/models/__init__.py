@@ -1,3 +1,4 @@
+from gridhaven.models.agent import Agent, AgentMetric, AgentToken
 from gridhaven.models.alert import (
     Alert,
     AlertKind,
@@ -31,6 +32,9 @@ from gridhaven.models.setting import Setting
 from gridhaven.models.snmp import SnmpConfig
 
 __all__ = [
+    "Agent",
+    "AgentMetric",
+    "AgentToken",
     "Alert",
     "AlertKind",
     "AlertMessage",

@@ -19,6 +19,8 @@ def validate_rules(
 ) -> None:
     if timeout_s >= interval_s:
         raise ValueError("timeout_s must be less than interval_s")
+    if kind == CheckKind.agent:
+        raise ValueError("agent checks are created by enrolling an agent")
     if kind == CheckKind.tcp:
         if port is None or not 1 <= port <= 65535:
             raise ValueError("tcp checks need a port between 1 and 65535")
@@ -110,6 +112,13 @@ class CheckUpdate(_Update):
     @classmethod
     def _quiet_format(cls, value: str | None) -> str | None:
         return _hhmm(value)
+
+    @field_validator("kind")
+    @classmethod
+    def _not_agent(cls, value: CheckKind | None) -> CheckKind | None:
+        if value == CheckKind.agent:
+            raise ValueError("agent checks are created by enrolling an agent")
+        return value
 
 
 class CheckRead(_Read):

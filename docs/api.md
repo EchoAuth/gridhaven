@@ -412,6 +412,21 @@ Deleting a device removes its media rows and files.
 
 The web app shows these on the `/media` page, grouped by device, and in the Media section of the canvas device drawer.
 
+### Agents
+
+A remote node agent reports a host's metrics over HTTPS. The host appears as a server node in the "External" zone of the first canvas (or the token's canvas), with one `agent` heartbeat check. After 3 missed intervals the check goes down, which raises node events, live updates and per-service alerts like any other check. `agent` checks are created only by enrolling; `POST /api/nodes/{node_id}/checks` and `PATCH /api/checks/{check_id}` reject `kind: agent` with 422, and `POST /api/checks/{check_id}/run` does not run them.
+
+Admin routes (session or API token):
+
+- `GET /api/agent-tokens` - active tokens: `id`, `name`, `prefix`, `tags`, `canvas_id`, `created_at`, `last_used_at` and `agent` (null, or `{id, name, hostname, version, last_seen_at, node_id, online}`). The secret is never listed.
+- `POST /api/agent-tokens` - `{name, canvas_id?, tags?}`; returns 201 with the row and `token` (prefix `gha_`), shown once. 422 for an unknown canvas.
+- `DELETE /api/agent-tokens/{token_id}` - revoke; 204.
+
+Agent routes send `Authorization: Bearer gha_...`. A missing, unknown or revoked token, and any `gh_` API token, gets 401; an agent token is not accepted anywhere else.
+
+- `POST /api/agent/enroll` - `{agent_uid, name?, hostname, os, kernel, version, interval_s}`. `agent_uid` is 8 to 64 characters of letters, digits and `-`; `interval_s` is 10 to 3600. Returns `{agent_id, node_id, interval_s, server_time}`. Enrolling again with the same uid returns the same node; another uid on the same token gets 409, as does enrolling when there is no canvas.
+- `POST /api/agent/report` - `{agent_uid, sent_at, version, uptime_s, cpu_pct, load1, mem_pct, swap_pct, disks: [{mount, used_bytes, total_bytes}], net_rx_bps, net_tx_bps, public_ip?}`. Returns 202 `{next_in_s}`. 409 when the agent is not enrolled or the uid differs, 413 above 64 KiB, 429 with `Retry-After` beyond `GRIDHAVEN_AGENT_RATE_PER_MIN` reports a minute per token. Samples are stamped with server time and kept for `GRIDHAVEN_AGENT_METRICS_DAYS`.
+
 ## Examples
 
 Health check:

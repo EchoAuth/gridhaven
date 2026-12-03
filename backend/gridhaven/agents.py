@@ -1,0 +1,153 @@
+"""Remote node agents: node and heartbeat check upkeep, report storage, offline sweep.
+
+The heartbeat is an ordinary check of kind `agent`; its state goes through the scheduler's
+`_record`, so node events, SSE and per-service alerts need no agent-specific code.
+"""
+
+from datetime import UTC, datetime, timedelta
+from typing import Any
+
+from sqlalchemy import delete, select
+from sqlalchemy.orm import Session
+
+from gridhaven import events_log
+from gridhaven.checks.probes import ProbeResult
+from gridhaven.models import (
+    Agent,
+    AgentMetric,
+    AgentToken,
+    Canvas,
+    Check,
+    CheckKind,
+    CheckState,
+    Node,
+    NodeType,
+    Zone,
+)
+
+EXTERNAL_ZONE = "External"
+MISSED_INTERVALS = 3
+
+
+def _aware(value: datetime) -> datetime:
+    return value.replace(tzinfo=UTC) if value.tzinfo is None else value
+
+
+def is_online(agent: Agent, now: datetime) -> bool:
+    if agent.last_seen_at is None:
+        return False
+    return (now - _aware(agent.last_seen_at)).total_seconds() <= MISSED_INTERVALS * agent.interval_s
+
+
+def ensure_node(session: Session, agent: Agent) -> Node:
+    """Create or repair the agent's node, External zone and heartbeat check. Commits."""
+    token = session.get(AgentToken, agent.token_id)
+    canvas = session.get(Canvas, token.canvas_id) if token and token.canvas_id else None
+    node = session.get(Node, agent.node_id) if agent.node_id is not None else None
+    if node is None:
+        if canvas is None:
+            canvas = session.scalar(select(Canvas).order_by(Canvas.id).limit(1))
+        if canvas is None:
+            raise ValueError("no canvas to place the agent on")
+        zone = session.scalar(
+            select(Zone).where(Zone.canvas_id == canvas.id, Zone.name == EXTERNAL_ZONE)
+        )
+        if zone is None:
+            zone = Zone(canvas_id=canvas.id, name=EXTERNAL_ZONE)
+            session.add(zone)
+            session.flush()
+        node = Node(
+            canvas_id=canvas.id,
+            zone_id=zone.id,
+            type=NodeType.server,
+            label=agent.name,
+            hostname=agent.hostname,
+            meta_json={
+                "agent": True,
+                "agent_uid": agent.agent_uid,
+                "tags": list(token.tags) if token else [],
+            },
+        )
+        session.add(node)
+        session.flush()
+        events_log.record(session, node, "created")
+        agent.node_id = node.id
+    check = session.get(Check, agent.check_id) if agent.check_id is not None else None
+    if check is None:
+        check = Check(
+            node_id=node.id,
+            kind=CheckKind.agent,
+            target=f"agent:{agent.agent_uid}",
+            interval_s=agent.interval_s,
+        )
+        session.add(check)
+        session.flush()
+        agent.check_id = check.id
+    elif check.interval_s != agent.interval_s:
+        check.interval_s = agent.interval_s
+    session.commit()
+    events_log.notify(node.canvas_id)
+    return node
+
+
+def record_report(session: Session, agent: Agent, data: dict[str, Any], now: datetime) -> None:
+    """Store one metric sample, mark the agent seen and record the heartbeat as up."""
+    from gridhaven.checks.scheduler import _record
+
+    if agent.node_id is None or agent.check_id is None:
+        ensure_node(session, agent)
+    session.add(
+        AgentMetric(
+            agent_id=agent.id,
+            at=now,
+            cpu_pct=data.get("cpu_pct"),
+            load1=data.get("load1"),
+            mem_pct=data.get("mem_pct"),
+            swap_pct=data.get("swap_pct"),
+            uptime_s=data.get("uptime_s"),
+            net_rx_bps=data.get("net_rx_bps"),
+            net_tx_bps=data.get("net_tx_bps"),
+            disks_json=data.get("disks") or [],
+            public_ip=data.get("public_ip") or "",
+        )
+    )
+    agent.last_seen_at = now
+    agent.last_report_json = data
+    if data.get("version"):
+        agent.version = str(data["version"])[:32]
+    check = session.get(Check, agent.check_id)
+    if check is None:  # unreachable after ensure_node, kept for the type checker
+        session.commit()
+        return
+    _record(session, check, ProbeResult(CheckState.up), now)
+
+
+def sweep_offline(session: Session, now: datetime) -> int:
+    """Record `down` for agents silent for more than 3 intervals. Returns how many flipped."""
+    from gridhaven.checks.scheduler import _record
+
+    rows = session.execute(
+        select(Agent, Check)
+        .join(Check, Check.id == Agent.check_id)
+        .where(Agent.last_seen_at.is_not(None), Check.enabled.is_(True))
+        .order_by(Agent.id)
+    ).all()
+    flipped = 0
+    for agent, check in rows:
+        silent = (now - _aware(agent.last_seen_at)).total_seconds()  # type: ignore[arg-type]
+        if silent <= MISSED_INTERVALS * agent.interval_s or check.last_state == CheckState.down:
+            continue
+        _record(
+            session,
+            check,
+            ProbeResult(CheckState.down, None, f"no report for {int(silent)} s"),
+            now,
+        )
+        flipped += 1
+    return flipped
+
+
+def purge_metrics(session: Session, now: datetime, days: int) -> int:
+    res = session.execute(delete(AgentMetric).where(AgentMetric.at < now - timedelta(days=days)))
+    session.commit()
+    return res.rowcount or 0

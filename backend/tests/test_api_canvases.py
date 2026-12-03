@@ -252,6 +252,7 @@ def test_openapi_lists_tags_and_paths(client: TestClient) -> None:
         "discovery",
         "imports",
         "tokens",
+        "agents",
         "share",
         "services",
         "settings",
