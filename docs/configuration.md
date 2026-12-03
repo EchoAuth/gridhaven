@@ -34,6 +34,8 @@ Gridhaven reads its settings from environment variables. Defaults suit a trial r
 | `GRIDHAVEN_AGENT_INGEST_PER_S` | `50` | Reports per second the station accepts across all agent tokens; more get 429 `Server busy` with `Retry-After`. `0` means unlimited. |
 | `GRIDHAVEN_AGENT_INGEST_BURST` | `100` | Reports the global limit lets through in a burst before it starts refusing. |
 | `GRIDHAVEN_AGENT_JITTER_PCT` | `10` | Percent by which the `next_in_s` returned to each agent is randomly spread, so a large fleet does not report in lockstep. Clamped to 0..50; `0` turns it off. |
+| `GRIDHAVEN_AGENT_METRIC_FLUSH_MS` | `1000` | Milliseconds between bulk writes of buffered agent metric samples. Reports are held in memory and inserted together; readers flush first, and the buffer is flushed on shutdown. `0` writes each sample inside the report request. |
+| `GRIDHAVEN_AGENT_METRIC_BATCH_MAX` | `500` | Buffered samples that trigger an immediate bulk write before the timer fires. |
 | `GRIDHAVEN_SCAN_MAX_HOSTS` | `1024` | Largest number of addresses a single network scan may cover. |
 | `GRIDHAVEN_SCAN_PREFER_NMAP` | `true` | Use nmap for scans when it is installed. |
 | `GRIDHAVEN_SESSION_DAYS` | `14` | Days a login session stays valid. |

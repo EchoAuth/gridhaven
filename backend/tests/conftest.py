@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 from gridhaven.config import get_settings
 from gridhaven.db import SessionLocal, get_engine
 from gridhaven.main import create_app
+from gridhaven.metric_buffer import reset_buffer
 from gridhaven.migrate import upgrade_to_head
 
 
@@ -22,10 +23,13 @@ def _env(monkeypatch: pytest.MonkeyPatch, tmp_path: Path):
     monkeypatch.delenv("GRIDHAVEN_DATABASE_URL", raising=False)
     monkeypatch.delenv("GRIDHAVEN_SEED_DEMO", raising=False)
     monkeypatch.setenv("GRIDHAVEN_CHECKS_ENABLED", "false")
+    monkeypatch.setenv("GRIDHAVEN_AGENT_METRIC_FLUSH_MS", "0")
     get_settings.cache_clear()
+    reset_buffer()
     yield
     get_engine().dispose()
     get_settings.cache_clear()
+    reset_buffer()
 
 
 @pytest.fixture

@@ -44,6 +44,8 @@ class Settings(BaseSettings):
     agent_ingest_per_s: float = 50
     agent_ingest_burst: int = 100
     agent_jitter_pct: int = 10
+    agent_metric_flush_ms: int = 1000
+    agent_metric_batch_max: int = 500
 
     @property
     def db_url(self) -> str:

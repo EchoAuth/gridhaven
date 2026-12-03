@@ -1,4 +1,5 @@
 import asyncio
+import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -51,6 +52,7 @@ from gridhaven.api.deps import read_scope
 from gridhaven.checks.scheduler import scheduler_loop
 from gridhaven.config import get_settings
 from gridhaven.db import SessionLocal, get_engine
+from gridhaven.metric_buffer import flush_loop, flush_now
 from gridhaven.migrate import upgrade_to_head
 from gridhaven.seed import seed_demo
 
@@ -99,12 +101,20 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
         with SessionLocal(bind=get_engine(settings.db_url)) as session:
             seed_demo(session)
     task = asyncio.create_task(scheduler_loop(settings)) if settings.checks_enabled else None
+    flusher = (
+        asyncio.create_task(flush_loop(settings)) if settings.agent_metric_flush_ms > 0 else None
+    )
     try:
         yield
     finally:
-        if task is not None:
-            task.cancel()
-            await asyncio.gather(task, return_exceptions=True)
+        running = [t for t in (task, flusher) if t is not None]
+        for t in running:
+            t.cancel()
+        await asyncio.gather(*running, return_exceptions=True)
+        try:
+            flush_now(settings)
+        except Exception:
+            logging.getLogger(__name__).exception("final agent metric flush failed")
 
 
 SECRET_FIELDS = {"community", "v3_auth_key", "v3_priv_key", "secret"}

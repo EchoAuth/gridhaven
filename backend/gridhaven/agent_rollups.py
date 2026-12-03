@@ -10,6 +10,7 @@ from typing import Any
 from sqlalchemy import ColumnElement, Integer, cast, delete, exists, func, select
 from sqlalchemy.orm import Session
 
+from gridhaven.metric_buffer import flush_pending
 from gridhaven.models import Agent, AgentMetric, AgentMetricRollup
 
 BUCKETS = (300, 3600)
@@ -41,6 +42,7 @@ def _naive(at: datetime) -> datetime:
 
 def rollup(session: Session, now: datetime, raw_hours: int) -> dict[int, int]:
     """Aggregate raw rows of complete buckets into rollups. Commits; returns rows written."""
+    flush_pending(session)
     written = {b: 0 for b in BUCKETS}
     epoch = _epoch(session, AgentMetric.at)
     horizon = now - timedelta(hours=raw_hours)  # raw rows older than this may be gone
@@ -106,6 +108,7 @@ def purge(
     session: Session, now: datetime, raw_hours: int, five_min_days: int, metrics_days: int
 ) -> None:
     """Drop old raw rows (only once rolled up, never the newest per agent) and old rollups."""
+    flush_pending(session)
     cutoff = _naive(now - timedelta(hours=raw_hours))
     keep = []
     for agent_id in session.scalars(select(Agent.id)).all():

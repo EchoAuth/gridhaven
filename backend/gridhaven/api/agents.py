@@ -9,6 +9,7 @@ from gridhaven import agents as agent_logic
 from gridhaven.api.agent_tokens import AgentSummary, summary_of
 from gridhaven.api.deps import SessionDep, UserDep, get_or_404
 from gridhaven.config import get_settings
+from gridhaven.metric_buffer import flush_pending
 from gridhaven.models import Agent, AgentMetric, AgentMetricRollup, Node
 from gridhaven.schemas.agents import AgentDetail, AgentMetricOut, AgentOverview, AgentPoint
 
@@ -100,6 +101,7 @@ def list_agents(
     canvas_id: int | None = None,
     problems: bool = False,
 ) -> list[AgentOverview]:
+    flush_pending(session)
     stmt = select(Agent, Node.canvas_id).outerjoin(Node, Node.id == Agent.node_id)
     if canvas_id is not None:
         stmt = stmt.where(Node.canvas_id == canvas_id)
@@ -136,6 +138,7 @@ def node_agent(
     session: SessionDep,
     range: Literal["1h", "24h", "7d", "30d"] = "24h",  # noqa: A002
 ) -> AgentDetail:
+    flush_pending(session)
     agent = session.scalar(select(Agent).where(Agent.node_id == node_id))
     node = session.get(Node, node_id)
     if agent is None or node is None:

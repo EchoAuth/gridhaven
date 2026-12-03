@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 
 from gridhaven import events_log
 from gridhaven.checks.probes import ProbeResult
+from gridhaven.metric_buffer import flush_pending, get_buffer
 from gridhaven.models import (
     Agent,
     AgentMetric,
@@ -105,6 +106,34 @@ def ensure_node(session: Session, agent: Agent) -> Node:
     return node
 
 
+def _metric_row(
+    agent_id: int, at: datetime, data: dict[str, Any], public_ip: str
+) -> dict[str, Any]:
+    return {
+        "agent_id": agent_id,
+        "at": at,
+        "cpu_pct": data.get("cpu_pct"),
+        "load1": data.get("load1"),
+        "mem_pct": data.get("mem_pct"),
+        "swap_pct": data.get("swap_pct"),
+        "uptime_s": data.get("uptime_s"),
+        "net_rx_bps": data.get("net_rx_bps"),
+        "net_tx_bps": data.get("net_tx_bps"),
+        "disks_json": data.get("disks") or [],
+        "public_ip": public_ip,
+    }
+
+
+def _store_metric(session: Session, row: dict[str, Any]) -> None:
+    """Buffer the row for a bulk insert, or add it to the session when write-through."""
+    from gridhaven.config import get_settings
+
+    if get_settings().agent_metric_flush_ms <= 0:
+        session.add(AgentMetric(**row))
+    elif get_buffer().add(row):
+        flush_pending(session)
+
+
 def _store_backlog(
     session: Session, agent: Agent, backlog: list[dict[str, Any]], now: datetime, days: int
 ) -> None:
@@ -120,27 +149,14 @@ def _store_backlog(
             select(AgentMetric.at).where(AgentMetric.agent_id == agent.id, AgentMetric.at >= oldest)
         )
     }
+    seen |= get_buffer().pending_times(agent.id)
     for item in backlog:
         at = _aware(datetime.fromisoformat(str(item["sent_at"])))
         at = min(max(at, oldest), now)
         if at in seen:
             continue
         seen.add(at)
-        session.add(
-            AgentMetric(
-                agent_id=agent.id,
-                at=at,
-                cpu_pct=item.get("cpu_pct"),
-                load1=item.get("load1"),
-                mem_pct=item.get("mem_pct"),
-                swap_pct=item.get("swap_pct"),
-                uptime_s=item.get("uptime_s"),
-                net_rx_bps=item.get("net_rx_bps"),
-                net_tx_bps=item.get("net_tx_bps"),
-                disks_json=item.get("disks") or [],
-                public_ip="",
-            )
-        )
+        _store_metric(session, _metric_row(agent.id, at, item, ""))
 
 
 def record_report(session: Session, agent: Agent, data: dict[str, Any], now: datetime) -> None:
@@ -157,21 +173,7 @@ def record_report(session: Session, agent: Agent, data: dict[str, Any], now: dat
         ensure_node(session, agent)
     if backlog:
         _store_backlog(session, agent, backlog, now, get_settings().agent_metrics_days)
-    session.add(
-        AgentMetric(
-            agent_id=agent.id,
-            at=now,
-            cpu_pct=data.get("cpu_pct"),
-            load1=data.get("load1"),
-            mem_pct=data.get("mem_pct"),
-            swap_pct=data.get("swap_pct"),
-            uptime_s=data.get("uptime_s"),
-            net_rx_bps=data.get("net_rx_bps"),
-            net_tx_bps=data.get("net_tx_bps"),
-            disks_json=data.get("disks") or [],
-            public_ip=data.get("public_ip") or "",
-        )
-    )
+    _store_metric(session, _metric_row(agent.id, now, data, data.get("public_ip") or ""))
     agent.last_seen_at = now
     agent.last_report_json = data
     if data.get("version"):

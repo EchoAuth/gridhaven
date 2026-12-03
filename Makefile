@@ -1,4 +1,4 @@
-.PHONY: agent-test agent-build agent-e2e install lint test build dev-backend dev-frontend migrate seed docker-build docker-up release shellcheck test-scripts screenshots screenshots-pages
+.PHONY: loadtest agent-test agent-build agent-e2e install lint test build dev-backend dev-frontend migrate seed docker-build docker-up release shellcheck test-scripts screenshots screenshots-pages
 
 install:
 	cd backend && pip install -e '.[dev]'
@@ -59,3 +59,8 @@ agent-build:
 
 agent-e2e: agent-build
 	bash scripts/tests/test_agent_e2e.sh
+
+URL ?= http://127.0.0.1:8080
+
+loadtest:
+	python scripts/loadtest-agents.py --url $(URL)

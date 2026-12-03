@@ -152,6 +152,22 @@ limit (`GRIDHAVEN_AGENT_INGEST_PER_S` and `GRIDHAVEN_AGENT_INGEST_BURST`) caps a
 the station answers 429 `Server busy` with `Retry-After`, which the agent honours. A host is marked
 down only after three missed intervals, so jitter never flips a healthy agent.
 
+## Load testing
+
+`scripts/loadtest-agents.py` enrols simulated agents and reports as each of them, then prints one
+JSON line with the request counts, error rate and p50, p95 and max latency. It exits 1 when p95
+or the error rate is over its limit.
+
+```sh
+python scripts/loadtest-agents.py --url http://127.0.0.1:8080 --password "$GRIDHAVEN_LOADTEST_PASSWORD" \
+  --agents 100 --reports 10 --p95-ms 500
+```
+
+Run it against a test station, not production: it creates one agent token per simulated agent.
+Samples are written in batches, so a metric shows up within one flush tick
+(`GRIDHAVEN_AGENT_METRIC_FLUSH_MS`, 1 s by default); the Health page and the API flush first, so
+they never lag behind.
+
 ## doctor
 
 ```sh
