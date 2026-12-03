@@ -4,8 +4,9 @@ import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { OfflineBuffer } from "../src/buffer.js";
 import { ExitError, runAgent, type Deps } from "../src/agent.js";
-import { HttpError } from "../src/client.js";
+import { HttpError, type ReportResult } from "../src/client.js";
 import type { Config } from "../src/config.js";
+import type { UpdateDeps } from "../src/selfupdate.js";
 
 const metrics = {
   uptime_s: 5, cpu_pct: 1, load1: 0.1, mem_pct: 2, swap_pct: 0, disks: [], net_rx_bps: 0, net_tx_bps: 0,
@@ -15,7 +16,7 @@ function setup(over: Partial<Config> = {}) {
   const stateDir = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "gha-")), "s");
   const cfg: Config = {
     url: "http://h", tags: [], intervalS: 30, stateDir, hostRoot: "", once: true,
-    docker: null, units: [], updates: null, tlsHosts: [], checks: [], ...over,
+    docker: null, units: [], updates: null, tlsHosts: [], checks: [], selfUpdate: false, ...over,
   };
   const logs: string[] = [];
   const client = {
@@ -23,7 +24,7 @@ function setup(over: Partial<Config> = {}) {
     enrollKey: vi.fn(async () => ({
       agent_id: 1, node_id: 7, interval_s: 30, server_time: "", agent_uid: "server-uid-1234", token: "gha_issued_tok",
     })),
-    report: vi.fn<(token: string, body: unknown) => Promise<{ next_in_s: number }>>(async () => ({ next_in_s: 30 })),
+    report: vi.fn<(token: string, body: unknown) => Promise<ReportResult>>(async () => ({ next_in_s: 30 })),
   };
   const deps: Deps = {
     client,
@@ -259,6 +260,75 @@ describe("runAgent", () => {
       expect(item).toBeDefined();
       for (const k of keys) expect(item).not.toHaveProperty(k);
       expect(JSON.stringify(item)).not.toContain("nginx");
+    });
+  });
+
+  describe("self-update", () => {
+    const offer = { version: "9.9.9", url: "/agent/gridhaven-agent.mjs", sha256: "a".repeat(64) };
+    const active = (update: UpdateDeps) => ({
+      env: {},
+      bundlePath: "/opt/gridhaven-agent/gridhaven-agent.mjs",
+      exists: () => false,
+      update,
+    });
+    const fakeUpdate = (): UpdateDeps => ({
+      download: async () => new Uint8Array(),
+      writeFile: () => {},
+      fsync: () => {},
+      rename: () => {},
+      unlink: () => {},
+      log: () => {},
+      addError: () => {},
+    });
+
+    it("sends self_update only when requested and not blocked", async () => {
+      const a = setup({ token: "gha_t", selfUpdate: true });
+      a.deps.selfUpdate = active(fakeUpdate());
+      await runAgent(a.cfg, a.deps);
+      expect((a.client.report.mock.calls[0]?.[1] as { self_update: boolean }).self_update).toBe(true);
+
+      const b = setup({ token: "gha_t", selfUpdate: true });
+      b.deps.selfUpdate = { ...active(fakeUpdate()), env: { GRIDHAVEN_IN_DOCKER: "1" } };
+      await runAgent(b.cfg, b.deps);
+      expect((b.client.report.mock.calls[0]?.[1] as { self_update: boolean }).self_update).toBe(false);
+      expect(b.logs.filter((l) => l.includes("self-update requested but skipped: docker"))).toHaveLength(1);
+
+      const c = setup({ token: "gha_t" });
+      await runAgent(c.cfg, c.deps);
+      expect((c.client.report.mock.calls[0]?.[1] as { self_update: boolean }).self_update).toBe(false);
+    });
+
+    it("exits 75 after a successful update", async () => {
+      const { cfg, client, deps, logs } = setup({ token: "gha_t", selfUpdate: true, once: false });
+      const { createHash } = await import("node:crypto");
+      const data = new TextEncoder().encode("new bundle");
+      const good = { ...offer, sha256: createHash("sha256").update(data).digest("hex") };
+      const u = fakeUpdate();
+      u.download = async () => data;
+      const rename = vi.fn();
+      u.rename = rename;
+      deps.selfUpdate = active(u);
+      client.report.mockResolvedValue({ next_in_s: 30, update: good });
+      expect(await runAgent(cfg, deps)).toBe(75);
+      expect(rename).toHaveBeenCalledTimes(1);
+      expect(logs.some((l) => l.includes("updated to 9.9.9, restarting"))).toBe(true);
+    });
+
+    it("does not retry a failed version", async () => {
+      const { cfg, client, deps } = setup({ token: "gha_t", selfUpdate: true, once: false });
+      const u = fakeUpdate();
+      const download = vi.fn(async () => new Uint8Array([1]));
+      u.download = download; // sha will not match
+      deps.selfUpdate = active(u);
+      let n = 0;
+      deps.stopped = () => n >= 3;
+      client.report.mockImplementation(async () => {
+        n++;
+        return { next_in_s: 10, update: offer };
+      });
+      expect(await runAgent(cfg, deps)).toBe(0);
+      expect(client.report).toHaveBeenCalledTimes(3);
+      expect(download).toHaveBeenCalledTimes(1);
     });
   });
 });

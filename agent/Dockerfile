@@ -23,7 +23,8 @@ RUN groupadd --system --gid 10002 gridhaven \
  && chown 10002:10002 /var/lib/gridhaven-agent
 
 ENV GRIDHAVEN_STATE_DIR=/var/lib/gridhaven-agent \
-    GRIDHAVEN_HOST_ROOT=/host
+    GRIDHAVEN_HOST_ROOT=/host \
+    GRIDHAVEN_IN_DOCKER=1
 COPY --from=build /src/dist/gridhaven-agent.mjs /app/gridhaven-agent.mjs
 
 VOLUME /var/lib/gridhaven-agent

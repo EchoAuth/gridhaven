@@ -1,7 +1,7 @@
 #!/bin/sh
 # Gridhaven agent installer.
 # Usage: install.sh [install|uninstall|print-unit] --url URL (--token gha_... | --key ghk_...)
-#                   [--name NAME] [--tags a,b] [--interval SECONDS] [--no-systemd]
+#                   [--name NAME] [--tags a,b] [--interval SECONDS] [--no-systemd] [--self-update]
 set -eu
 
 PREFIX="${GRIDHAVEN_AGENT_PREFIX:-/opt/gridhaven-agent}"
@@ -20,6 +20,7 @@ NAME=""
 TAGS=""
 INTERVAL=""
 SYSTEMD=1
+SELF_UPDATE=0
 WORK=""
 NODE_BIN=""
 
@@ -41,6 +42,8 @@ usage() {
   cat <<'USAGE'
 Usage: install.sh [install|uninstall|print-unit] --url URL (--token gha_... | --key ghk_...)
                   [--name NAME] [--tags a,b] [--interval SECONDS] [--no-systemd]
+                  [--self-update]
+  --self-update  let the agent replace its own bundle when the main station offers a newer one
 Running install again without --token or --key upgrades the bundle and keeps the settings.
 USAGE
 }
@@ -65,6 +68,10 @@ while [ $# -gt 0 ]; do
       ;;
     --no-systemd)
       SYSTEMD=0
+      shift
+      ;;
+    --self-update)
+      SELF_UPDATE=1
       shift
       ;;
     -h | --help)
@@ -220,11 +227,24 @@ write_env() {
     echo "AGENT_NAME=$(quote "$NAME")"
     echo "AGENT_TAGS=$(quote "$TAGS")"
     echo "GRIDHAVEN_INTERVAL=$(quote "${INTERVAL:-30}")"
+    if [ "$SELF_UPDATE" -eq 1 ]; then echo "GRIDHAVEN_SELF_UPDATE=1"; fi
   } >"$tmp"
   if [ "$NO_ROOT" != 1 ]; then chown "root:$SVC_USER" "$tmp"; fi
   chmod 0640 "$tmp"
   mv -f "$tmp" "$ENV_FILE"
   log "Wrote $ENV_FILE"
+}
+
+# With --self-update the service user owns the bundle and its folder so it can swap the bundle in.
+ensure_self_update() {
+  if [ "$SELF_UPDATE" -ne 1 ]; then return 0; fi
+  if [ "$NO_ROOT" != 1 ]; then
+    chown "$SVC_USER:$SVC_USER" "$PREFIX" "$PREFIX/gridhaven-agent.mjs"
+  fi
+  if [ -f "$ENV_FILE" ] && ! grep -q '^GRIDHAVEN_SELF_UPDATE=' "$ENV_FILE"; then
+    echo "GRIDHAVEN_SELF_UPDATE=1" >>"$ENV_FILE"
+  fi
+  log "Self-update is on: $SVC_USER owns $PREFIX"
 }
 
 ensure_state() {
@@ -235,6 +255,8 @@ ensure_state() {
 
 print_unit() {
   node_path="${NODE_BIN:-$(command -v node 2>/dev/null || echo /usr/bin/node)}"
+  RW_EXTRA=""
+  if [ "$SELF_UPDATE" -eq 1 ]; then RW_EXTRA=" $PREFIX"; fi
   cat <<UNIT
 [Unit]
 Description=Gridhaven agent
@@ -251,7 +273,7 @@ StateDirectory=gridhaven-agent
 NoNewPrivileges=yes
 ProtectSystem=strict
 ProtectHome=yes
-ReadWritePaths=$STATE_DIR
+ReadWritePaths=$STATE_DIR$RW_EXTRA
 PrivateTmp=yes
 PrivateDevices=yes
 ProtectKernelTunables=yes
@@ -291,6 +313,7 @@ do_install() {
   ensure_user
   install_bundle
   write_env
+  ensure_self_update
   ensure_state
   mkdir -p "$UNIT_DIR"
   print_unit >"$UNIT_DIR/$UNIT_NAME"

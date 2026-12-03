@@ -13,6 +13,18 @@ _lock = threading.Lock()
 _cache: dict[Path, tuple[int, "AgentRelease | None"]] = {}
 
 
+BUNDLE_NAME = "gridhaven-agent.mjs"
+BUNDLE_URL = f"/agent/{BUNDLE_NAME}"
+_SHA256 = re.compile(r"^[0-9a-f]{64}$")
+
+
+@dataclass(frozen=True)
+class UpdateOffer:
+    version: str
+    url: str
+    sha256: str
+
+
 @dataclass(frozen=True)
 class AgentRelease:
     version: str
@@ -67,3 +79,18 @@ def latest_release() -> AgentRelease | None:
 def latest_version() -> str | None:
     release = latest_release()
     return release.version if release else None
+
+
+def update_offer(version: str, self_update: bool) -> UpdateOffer | None:
+    """An offer to replace the agent's bundle, only for an opted-in, outdated agent."""
+    if not self_update:
+        return None
+    release = latest_release()
+    if release is None or not is_outdated(version, release.version):
+        return None
+    if release.sha256 is None or not _SHA256.match(release.sha256):
+        return None
+    dist = get_settings().agent_dist_dir
+    if not dist or not (dist / BUNDLE_NAME).is_file():
+        return None
+    return UpdateOffer(release.version, BUNDLE_URL, release.sha256)

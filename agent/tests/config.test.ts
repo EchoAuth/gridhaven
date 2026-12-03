@@ -174,4 +174,13 @@ describe("GRIDHAVEN_CHECKS", () => {
   it("removes duplicates", () => {
     expect(parse("tcp://A.test:80;tcp://A.test:80; HTTP://x.test/ ;http://x.test/")).toHaveLength(2);
   });
+
+  it("parses self-update from env and flag, off by default", () => {
+    expect(loadConfig([], base, files({})).selfUpdate).toBe(false);
+    for (const v of ["1", "true", "yes", "YES"]) {
+      expect(loadConfig([], { ...base, GRIDHAVEN_SELF_UPDATE: v }, files({})).selfUpdate).toBe(true);
+    }
+    expect(loadConfig([], { ...base, GRIDHAVEN_SELF_UPDATE: "0" }, files({})).selfUpdate).toBe(false);
+    expect(loadConfig(["--self-update"], base, files({})).selfUpdate).toBe(true);
+  });
 });

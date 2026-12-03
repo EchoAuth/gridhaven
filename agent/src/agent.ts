@@ -1,11 +1,13 @@
+import fs from "node:fs";
 import os from "node:os";
 import { collect, type Metrics, type Sample } from "./collect.js";
 import { nextDelayMs, retryAfterMs } from "./backoff.js";
 import { OfflineBuffer } from "./buffer.js";
 import { ClockSkew } from "./clock.js";
-import { Client, HttpError, type EnrollBody, type ReportBody } from "./client.js";
+import { Client, HttpError, type EnrollBody, type ReportBody, type ReportResult } from "./client.js";
 import { collectExtras, createExtras, type Extras } from "./extras/index.js";
 import type { Config, ReadFile } from "./config.js";
+import { applyUpdate, realUpdateDeps, selfUpdateBlocker, type UpdateDeps } from "./selfupdate.js";
 import { loadState, machineId, saveState, type State } from "./state.js";
 import { VERSION } from "./version.js";
 
@@ -25,7 +27,7 @@ const GRACE_MS = 5000;
 const REPLAY_GAP_MS = 5000;
 
 export interface Deps {
-  client: Pick<Client, "enroll" | "enrollKey" | "report">;
+  client: Pick<Client, "enroll" | "enrollKey" | "report"> & Partial<Pick<Client, "download">>;
   readFile: ReadFile;
   log: (line: string) => void;
   /** Resolve after `ms`, or as soon as `signal` aborts. */
@@ -39,6 +41,13 @@ export interface Deps {
   collect?: (prev: Sample | null) => Promise<{ metrics: Metrics; sample: Sample }>;
   /** Optional collectors (tests inject fakes); default built from the config. */
   extras?: Extras;
+  /** Self-update environment (tests inject fakes); defaults to the real process. */
+  selfUpdate?: {
+    env: Record<string, string | undefined>;
+    bundlePath: string;
+    exists: (p: string) => boolean;
+    update?: UpdateDeps;
+  };
   /** Stop the loop when this returns true (tests). */
   stopped?: () => boolean;
 }
@@ -75,6 +84,16 @@ export async function runAgent(cfg: Config, deps: Deps): Promise<number> {
   const state = loadState(cfg.stateDir);
   const buffer = deps.buffer ?? new OfflineBuffer(cfg.stateDir);
   let interval = cfg.intervalS;
+
+  const su = deps.selfUpdate ?? {
+    env: process.env,
+    bundlePath: process.argv[1] ?? "",
+    exists: (p: string) => fs.existsSync(p),
+  };
+  const blocker = cfg.selfUpdate ? selfUpdateBlocker(su.env, su.bundlePath, su.exists) : null;
+  const selfUpdateOn = cfg.selfUpdate && blocker === null;
+  if (cfg.selfUpdate && blocker !== null) log(`self-update requested but skipped: ${blocker}`);
+  const attempted = new Set<string>();
 
   const errors: string[] = [];
   const addError = (kind: string, e: unknown): void => {
@@ -200,7 +219,7 @@ export async function runAgent(cfg: Config, deps: Deps): Promise<number> {
           addError(kind, e);
         });
         const sentAt = clock.now().toISOString();
-        let res: { next_in_s: number } | undefined;
+        let res: ReportResult | undefined;
         for (;;) {
           const batch = buffer.peek(batchSize);
           const sentErrors = errors.slice();
@@ -211,6 +230,7 @@ export async function runAgent(cfg: Config, deps: Deps): Promise<number> {
             ...metrics,
             ...extraFields,
             public_ip: null,
+            self_update: selfUpdateOn,
           };
           if (batch.length > 0) body.backlog = batch;
           if (sentErrors.length > 0) body.errors = sentErrors;
@@ -246,6 +266,25 @@ export async function runAgent(cfg: Config, deps: Deps): Promise<number> {
         delayMs = Math.max(1, res.next_in_s) * 1000;
         if (buffer.size() > 0) delayMs = Math.min(delayMs, REPLAY_GAP_MS);
         log(`reported cpu=${metrics.cpu_pct}% mem=${metrics.mem_pct}% next in ${Math.round(delayMs / 1000)}s`);
+        const offer = res.update;
+        if (selfUpdateOn && offer && !attempted.has(offer.version)) {
+          attempted.add(offer.version);
+          const dl = client.download?.bind(client);
+          const result = await applyUpdate(
+            offer,
+            su.bundlePath,
+            su.update ??
+              realUpdateDeps(
+                dl ?? (async () => Promise.reject(new Error("download unavailable"))),
+                log,
+                addError,
+              ),
+          );
+          if (result === "updated") {
+            log(`updated to ${offer.version}, restarting`);
+            return finish(75);
+          }
+        }
       }
     } catch (e) {
       if (e instanceof HttpError && e.status === 401) throw tokenRejected();

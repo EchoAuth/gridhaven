@@ -15,6 +15,7 @@ export interface Config {
   updates: { everyS: number } | null;
   tlsHosts: { host: string; port: number }[];
   checks: RemoteCheck[];
+  selfUpdate: boolean;
 }
 
 export interface RemoteCheck {
@@ -69,6 +70,10 @@ export function parseFlags(argv: string[]): { values: Record<string, string>; on
     const a = argv[i] as string;
     if (a === "--once") {
       once = true;
+      continue;
+    }
+    if (a === "--self-update") {
+      values["GRIDHAVEN_SELF_UPDATE"] = "1";
       continue;
     }
     const eq = a.indexOf("=");
@@ -266,5 +271,6 @@ export function loadConfig(
     updates,
     tlsHosts: parseTlsHosts(get("GRIDHAVEN_TLS_HOSTS")),
     checks: parseChecks(get("GRIDHAVEN_CHECKS")),
+    selfUpdate: ["1", "true", "yes"].includes((get("GRIDHAVEN_SELF_UPDATE") ?? "").toLowerCase()),
   };
 }

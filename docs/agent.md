@@ -101,6 +101,7 @@ is flag, then environment, then env file. Without `--env-file` the agent reads
 | | `GRIDHAVEN_DOCKER_SOCKET` | `/var/run/docker.sock` | Docker socket path. |
 | | `GRIDHAVEN_UPDATES` | on | `0` turns pending-update checks off. |
 | | `GRIDHAVEN_UPDATES_EVERY` | `21600` | Seconds between update checks, at least 600. |
+| `--self-update` | `GRIDHAVEN_SELF_UPDATE` | off | `1`, `true` or `yes` lets the agent replace its own bundle, see Self-update. |
 | `--env-file` | | see above | Env file to read. |
 | `--once` | | | Report once and exit. |
 
@@ -146,7 +147,13 @@ reads the tier that fits the range.
 
 ## Versions and the Outdated badge
 
-The server announces the newest agent version in every report response (`latest_version`). It reads it from `GRIDHAVEN_AGENT_LATEST_VERSION`, else from `version.json` in the agent dist directory (written by `npm run build` in `agent/`, holding the version and the bundle's sha256), else it announces nothing. An agent is outdated when its reported `major.minor.patch` is numerically lower than the latest: a leading `v` is ignored, `-prerelease` and `+build` suffixes are ignored (so `0.2.0-rc1` is not outdated against `0.2.0`), and anything unparsable is never outdated. Fleet and Settings > Agents show an "Outdated" chip on those agents. The agent does not update itself yet.
+The server announces the newest agent version in every report response (`latest_version`). It reads it from `GRIDHAVEN_AGENT_LATEST_VERSION`, else from `version.json` in the agent dist directory (written by `npm run build` in `agent/`, holding the version and the bundle's sha256), else it announces nothing. An agent is outdated when its reported `major.minor.patch` is numerically lower than the latest: a leading `v` is ignored, `-prerelease` and `+build` suffixes are ignored (so `0.2.0-rc1` is not outdated against `0.2.0`), and anything unparsable is never outdated. Fleet and Settings > Agents show an "Outdated" chip on those agents. Agents can update themselves when you opt in, see below.
+
+## Self-update
+
+An agent started with `GRIDHAVEN_SELF_UPDATE=1` (or `--self-update`) tells the server so in each report. When it is outdated and the server has the bundle and its sha256 in the dist directory, the response carries an `update` offer (`version`, `url`, `sha256`). The agent downloads the bundle (20 MB at most, no credentials sent), checks the sha256, writes a temporary file beside the bundle, fsyncs it and renames it over the bundle. On a checksum mismatch or any file error it keeps the old bundle, records a `self-update` error and does not retry that version until it restarts. After a successful swap it logs `updated to <version>, restarting` and exits with code 75. Under systemd, `Restart=on-failure` counts that as a failure and starts the new version.
+
+Self-update is skipped under npx and in Docker (the image sets `GRIDHAVEN_IN_DOCKER=1`), and when the running file is not a `.mjs` bundle; the agent logs why once. In Docker, update the image instead. The one-liner installer takes `--self-update`: it writes `GRIDHAVEN_SELF_UPDATE=1` to the env file, gives the service user ownership of the install folder and bundle, and adds the folder to the unit's `ReadWritePaths`. Without the flag nothing changes.
 
 ## Large fleets
 

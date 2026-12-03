@@ -15,7 +15,7 @@ from sqlalchemy import select
 
 from gridhaven import agents
 from gridhaven.agent_ingest import get_limiter, jittered_interval, reset_limiter
-from gridhaven.agent_release import latest_version
+from gridhaven.agent_release import latest_version, update_offer
 from gridhaven.api.deps import SessionDep
 from gridhaven.auth import hash_secret, new_secret
 from gridhaven.config import get_settings
@@ -229,11 +229,19 @@ class ReportIn(BaseModel):
     updates: UpdatesIn | None = None
     certs: list[CertIn] | None = Field(default=None, max_length=50)
     checks: list[RemoteCheckIn] | None = Field(default=None, max_length=20)
+    self_update: bool = False
+
+
+class UpdateOffer(BaseModel):
+    version: str
+    url: str
+    sha256: str
 
 
 class ReportOut(BaseModel):
     next_in_s: int
     latest_version: str | None = None
+    update: UpdateOffer | None = None
 
 
 def _touch(token: AgentToken, now: datetime) -> None:
@@ -401,7 +409,12 @@ async def report(request: Request, token: AgentTokenDep, session: SessionDep) ->
     _touch(token, now)
     data: dict[str, Any] = body.model_dump(mode="json")
     agents.record_report(session, agent, data, now)
+    found = update_offer(body.version, body.self_update)
+    offer = (
+        UpdateOffer(version=found.version, url=found.url, sha256=found.sha256) if found else None
+    )
     return ReportOut(
         next_in_s=jittered_interval(agent.interval_s, settings.agent_jitter_pct),
         latest_version=latest_version(),
+        update=offer,
     )

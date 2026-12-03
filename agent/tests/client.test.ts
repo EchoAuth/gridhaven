@@ -40,4 +40,21 @@ describe("Client", () => {
     expect((err as HttpError).status).toBe(409);
     expect((err as HttpError).detail).toBe("not enrolled");
   });
+
+  it("downloads a bundle without auth and resolves a relative url", async () => {
+    const f = vi.fn(async () => new Response(new Uint8Array([1, 2, 3])));
+    const c = new Client("http://h/base", f as unknown as typeof fetch);
+    const data = await c.download("/agent/gridhaven-agent.mjs");
+    expect([...data]).toEqual([1, 2, 3]);
+    const [url, init] = f.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe("http://h/base/agent/gridhaven-agent.mjs");
+    expect((init.headers as Record<string, string>)["Authorization"]).toBeUndefined();
+  });
+
+  it("refuses a download over 20 MB", async () => {
+    const big = new Uint8Array(20 * 1024 * 1024 + 1);
+    const f = vi.fn(async () => new Response(big));
+    const c = new Client("http://h", f as unknown as typeof fetch);
+    await expect(c.download("/x")).rejects.toThrow(/exceeds 20 MB/);
+  });
 });

@@ -6,7 +6,15 @@ from fastapi.testclient import TestClient
 from test_agents import ENROLL, auth, make_token, report_body
 
 from gridhaven.agent_release import is_outdated, latest_release
+from gridhaven.api import agent as agent_api
 from gridhaven.config import get_settings
+
+
+@pytest.fixture(autouse=True)
+def _reset_agent_rate_limits():
+    agent_api.reset_rate_limits()
+    yield
+    agent_api.reset_rate_limits()
 
 
 @pytest.mark.parametrize(
@@ -137,3 +145,55 @@ def test_bad_file_is_ignored(dist: Path) -> None:
 
 def test_requires_session(dist: Path, anon_client: TestClient) -> None:
     assert anon_client.get("/api/agent-release").status_code == 401
+
+
+def _report(client: TestClient, token: str, *, self_update: bool | None, version: str = "0.0.1"):
+    body = {**report_body(), "version": version}
+    if self_update is not None:
+        body["self_update"] = self_update
+    res = client.post("/api/agent/report", json=body, headers=auth(token))
+    assert res.status_code == 202
+    return res.json()
+
+
+def test_offer_when_outdated_and_opted_in(dist: Path, client: TestClient) -> None:
+    _write(dist, "0.1.0")
+    (dist / "gridhaven-agent.mjs").write_text("// bundle")
+    token = _enrol(client)
+    assert _report(client, token, self_update=True)["update"] == {
+        "version": "0.1.0",
+        "url": "/agent/gridhaven-agent.mjs",
+        "sha256": "ab" * 32,
+    }
+
+
+def test_no_offer_without_opt_in(dist: Path, client: TestClient) -> None:
+    _write(dist, "0.1.0")
+    (dist / "gridhaven-agent.mjs").write_text("// bundle")
+    token = _enrol(client)
+    assert _report(client, token, self_update=None)["update"] is None
+    assert _report(client, token, self_update=False)["update"] is None
+
+
+def test_no_offer_when_current(dist: Path, client: TestClient) -> None:
+    _write(dist, "0.1.0")
+    (dist / "gridhaven-agent.mjs").write_text("// bundle")
+    token = _enrol(client)
+    assert _report(client, token, self_update=True, version="0.1.0")["update"] is None
+
+
+def test_no_offer_without_sha(
+    dist: Path, client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _write(dist, "0.1.0")
+    (dist / "gridhaven-agent.mjs").write_text("// bundle")
+    monkeypatch.setenv("GRIDHAVEN_AGENT_LATEST_VERSION", "0.3.0")
+    get_settings.cache_clear()
+    token = _enrol(client)
+    assert _report(client, token, self_update=True)["update"] is None
+
+
+def test_no_offer_without_bundle_file(dist: Path, client: TestClient) -> None:
+    _write(dist, "0.1.0")
+    token = _enrol(client)
+    assert _report(client, token, self_update=True)["update"] is None

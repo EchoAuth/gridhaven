@@ -23,6 +23,8 @@ Usage: gridhaven-agent [options]
   --tls-hosts <h,h:p>  TLS hosts whose certificate expiry to report (GRIDHAVEN_TLS_HOSTS)
   --checks <entry;entry>  tcp:// and http(s):// checks to probe and report (GRIDHAVEN_CHECKS)
   --env-file <path>    Env file (default /etc/gridhaven-agent.env, then ./.env)
+  --self-update        Let the main station replace this bundle with a newer one, then exit 75 so
+                       systemd restarts it (GRIDHAVEN_SELF_UPDATE=1); off under npx and Docker
   --once               Report once and exit
   --help, --version
 `;
