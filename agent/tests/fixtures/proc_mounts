@@ -1,0 +1,8 @@
+sysfs /sys sysfs rw,nosuid,nodev,noexec,relatime 0 0
+proc /proc proc rw,nosuid,nodev,noexec,relatime 0 0
+/dev/sda2 / ext4 rw,relatime 0 0
+/dev/sda1 /boot/efi vfat rw,relatime 0 0
+/dev/sda2 /var/lib/docker/btrfs/subvol ext4 rw,relatime 0 0
+tmpfs /run tmpfs rw,nosuid,nodev 0 0
+/dev/sdb1 /mnt/data\040disk xfs rw,relatime 0 0
+overlay /var/lib/docker/overlay2/x overlay rw 0 0

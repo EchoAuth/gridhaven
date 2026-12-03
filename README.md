@@ -5,6 +5,8 @@ attach live status checks and write documentation for each device next to it. It
 container or a single systemd service with a SQLite file for storage, and it is released under the
 MIT licence.
 
+The node agent that reports metrics to the main station lives in [`agent/`](agent/).
+
 ## Screenshots
 
 ![The demo canvas in the dark theme: a core switch, a Proxmox host with VMs, and a VLAN zone](docs/screenshots/canvas-dark.png)
