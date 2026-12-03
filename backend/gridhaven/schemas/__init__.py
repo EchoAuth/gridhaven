@@ -1,3 +1,9 @@
+from gridhaven.schemas.agents import (
+    AgentDetail,
+    AgentMetricOut,
+    AgentOverview,
+    AgentPoint,
+)
 from gridhaven.schemas.bond import BondCreate, BondRead, BondUpdate
 from gridhaven.schemas.cable import (
     CableCreate,
@@ -82,6 +88,10 @@ from gridhaven.schemas.services import (
 )
 
 __all__ = [
+    "AgentDetail",
+    "AgentMetricOut",
+    "AgentOverview",
+    "AgentPoint",
     "FloorPinCreate",
     "FloorPinOut",
     "FloorPinUpdate",

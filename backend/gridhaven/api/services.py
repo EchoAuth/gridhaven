@@ -153,6 +153,7 @@ def list_services(
                 kind=check.kind,
                 target=check.target,
                 port=check.port,
+                agent=(node.meta_json or {}).get("agent") is True,
                 enabled=check.enabled,
                 alert_enabled=check.alert_enabled,
                 interval_s=check.interval_s,

@@ -15,6 +15,7 @@ export default function DeviceNode({ data, selected, isConnectable }: NodeProps<
         status={data.status}
         selected={selected}
         services={data.services}
+        agent={data.agent}
       />
       <Handle type="source" position={Position.Bottom} className="flow-handle" isConnectable={isConnectable} />
     </div>

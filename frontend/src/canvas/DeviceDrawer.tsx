@@ -10,13 +10,15 @@ import { useCables } from "../cables/useCables";
 import ChecksSection from "../checks/ChecksSection";
 import MediaSection from "../media/MediaSection";
 import NodeDocsButton from "../docs/NodeDocsButton";
-import { nodeIcons } from "../icons/nodes";
+import AgentSection from "../agents/AgentSection";
+import { CloudIcon, nodeIcons } from "../icons/nodes";
 import FrontPanel, { type PortState as PanelPortState } from "../models/FrontPanel";
 import { useModel } from "../models/useModel";
 import PortEditForm from "../ports/PortEditForm";
 import PortTable from "../ports/PortTable";
 import SnmpSection from "../ports/SnmpSection";
 import { usePorts } from "../ports/usePorts";
+import { isAgentNode } from "./agentNode";
 import { KIND_LABELS } from "./LinkForm";
 import { formatSpeed } from "./LinkEdge";
 import { mgmtUrl } from "./mgmtUrl";
@@ -89,7 +91,8 @@ export default function DeviceDrawer({
   onPolled,
 }: DeviceDrawerProps) {
   const now = useNow();
-  const Glyph = nodeIcons[node.type] ?? nodeIcons.server;
+  const agent = isAgentNode(node);
+  const Glyph = agent ? CloudIcon : (nodeIcons[node.type] ?? nodeIcons.server);
   const state = statuses.get(node.id);
   const catalog = useModel(node.model_slug);
   const catalogModel = catalog.state?.status === "ready" ? catalog.state.model : null;
@@ -128,7 +131,7 @@ export default function DeviceDrawer({
   const connected = new Set(mine.map((l) => (l.source_id === node.id ? l.target_id : l.source_id)));
 
   const details: [string, string, boolean?][] = [
-    ["Kind", TYPE_LABELS[node.type] ?? node.type],
+    ["Kind", agent ? "Remote host (agent)" : (TYPE_LABELS[node.type] ?? node.type)],
     ["Mgmt IP", node.ip, true],
     ["Hostname", node.hostname],
     ["OS", metaText(node, "os")],
@@ -396,6 +399,8 @@ export default function DeviceDrawer({
           </ul>
         )}
       </section>
+
+      {agent && <AgentSection key={`agent-${node.id}`} nodeId={node.id} refreshToken={checksTick} />}
 
       <ChecksSection
         key={`checks-${node.id}`}

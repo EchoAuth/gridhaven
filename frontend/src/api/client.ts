@@ -1,4 +1,7 @@
 import type {
+  AgentDetail,
+  AgentListParams,
+  AgentOverview,
   AgentSummary,
   AgentToken,
   AgentTokenCreate,
@@ -363,6 +366,14 @@ export const api = {
   agents: {
     rename: (id: number, name: string) =>
       request<AgentSummary>("PATCH", `/agents/${id}`, { name }),
+    list: (params: AgentListParams = {}) => {
+      const qs = new URLSearchParams();
+      if (params.canvas_id !== undefined) qs.set("canvas_id", String(params.canvas_id));
+      if (params.problems) qs.set("problems", "true");
+      const s = qs.toString();
+      return request<AgentOverview[]>("GET", s ? `/agents?${s}` : "/agents");
+    },
+    forNode: (nodeId: number) => request<AgentDetail>("GET", `/nodes/${nodeId}/agent`),
   },
   enrolmentKeys: {
     list: () => request<EnrolmentKey[]>("GET", "/enrolment-keys"),

@@ -42,6 +42,8 @@ export default function DevFaceplates() {
           {nodes.map((n) => (
             <Faceplate key={n.type} {...n} />
           ))}
+          <Faceplate type="server" label="edge-vps-01" agent />
+          <Faceplate type="server" label="edge-vps-02" ip="203.0.113.5" agent status="ok" />
           <Faceplate
             type="service"
             label="grafana-dashboards-for-the-homelab-rack-and-all-network-gear"

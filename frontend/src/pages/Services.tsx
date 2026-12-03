@@ -6,6 +6,7 @@ import AlertSwitch from "../alerts/AlertSwitch";
 import MasterNotice from "../alerts/MasterNotice";
 import { useBasePath } from "../auth/readOnly";
 import { formatAgo, useNow } from "../canvas/relativeTime";
+import { CloudIcon } from "../icons/nodes";
 import { PlayIcon } from "../icons/nav";
 import Dialog from "../models/Dialog";
 import LiveIndicator from "../live/LiveIndicator";
@@ -13,7 +14,8 @@ import type { Connection } from "../live/useLiveStatus";
 import "./pages.css";
 import "./services.css";
 
-const KINDS: CheckKind[] = ["icmp", "tcp", "http"];
+const KINDS: CheckKind[] = ["icmp", "tcp", "http", "agent"];
+const KIND_OPTION: Record<CheckKind, string> = { icmp: "ICMP", tcp: "TCP", http: "HTTP", agent: "Agent heartbeat" };
 const SEARCH_DEBOUNCE_MS = 250;
 const SSE_DEBOUNCE_MS = 500;
 const POLL_MS = 60_000;
@@ -318,7 +320,8 @@ export default function Services() {
     let ok = 0;
     let failed = 0;
     let none = 0;
-    for (const id of selectedIds) {
+    const testable = rows.filter((r) => selected.has(r.check_id) && !r.agent).map((r) => r.check_id);
+    for (const id of testable) {
       try {
         const r = await api.checks.alertTest(id);
         if (!Array.isArray(r) || r.length === 0) none += 1;
@@ -331,7 +334,7 @@ export default function Services() {
     const parts = [`${ok} delivered`];
     if (failed) parts.push(`${failed} with errors`);
     if (none) parts.push(`${none} with no targets`);
-    setBulkMsg(`Test sent for ${selectedIds.length} ${selectedIds.length === 1 ? "service" : "services"}: ${parts.join(", ")}`);
+    setBulkMsg(`Test sent for ${testable.length} ${testable.length === 1 ? "service" : "services"}: ${parts.join(", ")}`);
     setBulkBusy(false);
   }
 
@@ -406,7 +409,7 @@ export default function Services() {
             <option value="">All kinds</option>
             {KINDS.map((k) => (
               <option key={k} value={k}>
-                {k.toUpperCase()}
+                {KIND_OPTION[k]}
               </option>
             ))}
           </select>
@@ -689,7 +692,10 @@ function Row({
         </span>
       </td>
       <td className="svc-service" data-label="Service">
-        <span className="svc-kind">{row.kind.toUpperCase()}</span>
+        <span className="svc-kind">
+          {row.agent && <CloudIcon className="svc-kind__icon" width={14} height={14} />}
+          {row.kind.toUpperCase()}
+        </span>
         {row.port !== null && <span className="svc-sub num">:{row.port}</span>}
       </td>
       <td className="svc-target" data-label="Target">
@@ -733,9 +739,9 @@ function Row({
         <button
           type="button"
           className="icon-btn"
-          disabled={busy}
+          disabled={busy || row.agent}
           aria-label={`Run check now for ${row.node_name} ${row.kind}`}
-          title="Run now"
+          title={row.agent ? "Set by agent reports" : "Run now"}
           onClick={() => onRun(row)}
         >
           <PlayIcon />

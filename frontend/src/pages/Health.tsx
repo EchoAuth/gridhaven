@@ -1,16 +1,22 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { ApiError, api } from "../api/client";
-import type { Canvas, HealthDeviceGroup, HealthItem, HealthKind, HealthParams, HealthState } from "../api/types";
+import type { AgentListParams, AgentOverview, Canvas, HealthDeviceGroup, HealthItem, HealthKind, HealthParams, HealthState } from "../api/types";
 import { useBasePath } from "../auth/readOnly";
 import { formatAgo, useNow } from "../canvas/relativeTime";
-import { nodeIcons } from "../icons/nodes";
+import { formatPct, maxDiskPct } from "../agents/format";
+import { CloudIcon, nodeIcons } from "../icons/nodes";
 import Dialog from "../models/Dialog";
 import HealthItemForm, { KINDS, KIND_LABEL } from "./HealthItemForm";
 import "./pages.css";
 import "./health.css";
 
 const SKELETON_ROWS = 5;
+
+type AgentLoad =
+  | { status: "loading" }
+  | { status: "error"; message: string }
+  | { status: "ready"; agents: AgentOverview[] };
 
 type Load =
   | { status: "loading" }
@@ -147,6 +153,32 @@ export default function Health() {
     [result, requestKey],
   );
 
+  const [agentResult, setAgentResult] = useState<{ key: string; agents?: AgentOverview[]; error?: string } | null>(null);
+  useEffect(() => {
+    let live = true;
+    const p: AgentListParams = {};
+    const canvasId = Number(canvas);
+    if (canvas && Number.isInteger(canvasId)) p.canvas_id = canvasId;
+    if (problems) p.problems = true;
+    Promise.resolve(api.agents.list(p))
+      .then((agents) => live && setAgentResult({ key: requestKey, agents: Array.isArray(agents) ? agents : [] }))
+      .catch((e: unknown) => live && setAgentResult({ key: requestKey, error: messageOf(e) }));
+    return () => {
+      live = false;
+    };
+  }, [canvas, problems, requestKey]);
+
+  const agentLoad = useMemo<AgentLoad>(
+    () =>
+      !agentResult || agentResult.key !== requestKey
+        ? { status: "loading" }
+        : agentResult.agents
+          ? { status: "ready", agents: agentResult.agents }
+          : { status: "error", message: agentResult.error ?? "Request failed" },
+    [agentResult, requestKey],
+  );
+  const agents = useMemo(() => (agentLoad.status === "ready" ? agentLoad.agents : []), [agentLoad]);
+
   useEffect(() => {
     let live = true;
     Promise.resolve(api.canvases.list())
@@ -171,8 +203,9 @@ export default function Health() {
   const counts = useMemo(() => {
     const c: Record<HealthState, number> = { ok: 0, warn: 0, degraded: 0, unknown: 0 };
     for (const g of groups) for (const i of g.items) c[i.state] += 1;
+    for (const a of agents) c[a.health] += 1;
     return c;
-  }, [groups]);
+  }, [groups, agents]);
 
   async function confirmRemove() {
     if (!removing) return;
@@ -262,7 +295,7 @@ export default function Health() {
         </div>
       )}
 
-      {load.status === "ready" && groups.length === 0 && (
+      {load.status === "ready" && groups.length === 0 && agentLoad.status === "ready" && agents.length === 0 && (
         <div className="empty">
           {problems ? (
             <>
@@ -285,6 +318,8 @@ export default function Health() {
           )}
         </div>
       )}
+
+      <RemoteHosts load={agentLoad} base={base} now={now} onRetry={refetch} />
 
       {groups.map((g) => {
         const Icon = nodeIcons[g.node_type];
@@ -390,6 +425,101 @@ export default function Health() {
             </button>
           </div>
         </Dialog>
+      )}
+    </section>
+  );
+}
+
+const SKELETON_AGENT_ROWS = 2;
+
+function RemoteHosts({
+  load,
+  base,
+  now,
+  onRetry,
+}: {
+  load: AgentLoad;
+  base: string;
+  now: number;
+  onRetry: () => void;
+}) {
+  if (load.status === "ready" && load.agents.length === 0) return null;
+  return (
+    <section className="hl-device hl-remote" aria-labelledby="hl-remote-title">
+      <header className="hl-device__head">
+        <CloudIcon className="hl-device__icon" aria-hidden="true" />
+        <h3 id="hl-remote-title" className="hl-device__name">
+          Remote hosts
+        </h3>
+        <span className="hl-device__canvas">Reported by agents</span>
+      </header>
+      {load.status === "loading" && (
+        <>
+          <div className="hl-skeletons hl-remote__skeletons" aria-hidden="true">
+            {Array.from({ length: SKELETON_AGENT_ROWS }, (_, i) => (
+              <span key={i} className="hl-skel" />
+            ))}
+          </div>
+          <div role="status" className="sr-only">
+            Loading remote hosts
+          </div>
+        </>
+      )}
+      {load.status === "error" && (
+        <div role="alert" className="hl-remote__error">
+          <p>Could not load remote hosts: {load.message}</p>
+          <button type="button" className="btn btn--secondary" onClick={onRetry}>
+            Retry
+          </button>
+        </div>
+      )}
+      {load.status === "ready" && (
+        <table className="hl-table hl-agents">
+          <caption className="sr-only">Remote hosts reported by agents</caption>
+          <thead>
+            <tr>
+              <th scope="col">Host</th>
+              <th scope="col">State</th>
+              <th scope="col">Problems</th>
+              <th scope="col">CPU</th>
+              <th scope="col">Memory</th>
+              <th scope="col">Disk</th>
+              <th scope="col">Last seen</th>
+            </tr>
+          </thead>
+          <tbody>
+            {load.agents.map((a) => (
+              <tr key={a.id} className={`hl-row hl-row--${a.health}`}>
+                <td className="hl-name hl-agent-name" data-label="Host">
+                  <CloudIcon className="hl-agent-icon" width={16} height={16} aria-hidden="true" />
+                  {a.node_id !== null && a.canvas_id !== null ? (
+                    <Link to={`${base}/canvas/${a.canvas_id}?node=${a.node_id}`}>{a.name}</Link>
+                  ) : (
+                    a.name
+                  )}
+                </td>
+                <td className="hl-state" data-label="State">
+                  <StateBadge state={a.health} />
+                </td>
+                <td className="hl-problems" data-label="Problems">
+                  {a.problems.length > 0 ? a.problems.join(", ") : <span className="hl-none">none</span>}
+                </td>
+                <td className="hl-metric num" data-label="CPU">
+                  {formatPct(a.latest?.cpu_pct)}
+                </td>
+                <td className="hl-metric num" data-label="Memory">
+                  {formatPct(a.latest?.mem_pct)}
+                </td>
+                <td className="hl-metric num" data-label="Disk">
+                  {formatPct(maxDiskPct(a.latest?.disks))}
+                </td>
+                <td className="hl-observed num" data-label="Last seen">
+                  {a.last_seen_at ? formatAgo(a.last_seen_at, now) : "never"}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
       )}
     </section>
   );

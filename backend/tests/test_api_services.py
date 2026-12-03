@@ -217,3 +217,23 @@ def test_query_count_is_constant(client: TestClient) -> None:
     few = _count_queries(client, 3)
     many = _count_queries(client, 30)
     assert few == many
+
+
+def test_agent_flag_true_for_heartbeat_row(client: TestClient) -> None:
+    from gridhaven import agents
+    from gridhaven.models import Agent, AgentToken
+
+    cid = canvas(client)
+    plain = check(client, node(client, cid, "plain"))
+    with SessionLocal(bind=get_engine()) as s:
+        token = AgentToken(name="hb", token_hash="h" * 64, prefix="hbhbhbhb", canvas_id=cid)
+        s.add(token)
+        s.flush()
+        agent = Agent(token_id=token.id, agent_uid="uid-hb", name="hb", hostname="hb")
+        s.add(agent)
+        s.flush()
+        agents.ensure_node(s, agent)
+    rows = {r["check_id"]: r for r in client.get("/api/services").json()}
+    assert rows[plain]["agent"] is False
+    heartbeat = [r for r in rows.values() if r["kind"] == "agent"]
+    assert len(heartbeat) == 1 and heartbeat[0]["agent"] is True

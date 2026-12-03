@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { NodeType } from "../api/types";
-import { nodeIcons } from "../icons/nodes";
+import { CloudIcon, nodeIcons } from "../icons/nodes";
 import "./faceplate.css";
 
 export type FaceplateStatus = "ok" | "warn" | "down" | "unknown";
@@ -13,6 +13,8 @@ export interface FaceplateProps {
   status?: FaceplateStatus;
   selected?: boolean;
   services?: FaceplateService[];
+  /** Agent-backed remote host: cloud glyph, no type word in the sub line. */
+  agent?: boolean;
 }
 
 export interface FaceplateService {
@@ -22,9 +24,9 @@ export interface FaceplateService {
 
 const MAX_CHIPS = 3;
 
-export default function Faceplate({ type, label, ip, hostname, status, selected, services }: FaceplateProps) {
-  const Glyph = nodeIcons[type];
-  const sub = ip || hostname || type;
+export default function Faceplate({ type, label, ip, hostname, status, selected, services, agent }: FaceplateProps) {
+  const Glyph = agent ? CloudIcon : nodeIcons[type];
+  const sub = ip || hostname || (agent ? "agent" : type);
   const chips = services ?? [];
   const extra = chips.length - MAX_CHIPS;
   // One short pulse when a node turns down; not on first paint.
@@ -36,7 +38,7 @@ export default function Faceplate({ type, label, ip, hostname, status, selected,
   }
   const halo = status === "down" ? " faceplate--halo-down" : status === "warn" ? " faceplate--halo-degraded" : "";
   const tagText = status === "down" ? "DOWN" : status === "warn" ? "DEGRADED" : null;
-  const cls = `faceplate faceplate--type-${type}${selected ? " faceplate--selected" : ""}${halo}`;
+  const cls = `faceplate faceplate--type-${type}${agent ? " faceplate--agent" : ""}${selected ? " faceplate--selected" : ""}${halo}`;
   const showHost = Boolean(ip && hostname);
   const subClass = ip ? "faceplate__sub num" : hostname ? "faceplate__sub" : "faceplate__sub faceplate__sub--type";
   return (

@@ -349,3 +349,73 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* Remote hosts (agents) */
+.hl-agent-name {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+}
+
+.hl-agent-name a {
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.hl-agent-name a:hover {
+  text-decoration: underline;
+}
+
+.hl-agent-icon {
+  flex: none;
+  color: var(--muted);
+}
+
+.hl-problems {
+  overflow-wrap: anywhere;
+}
+
+.hl-none {
+  color: var(--muted);
+}
+
+.hl-metric {
+  white-space: nowrap;
+}
+
+.hl-remote__skeletons {
+  padding: var(--s-3) var(--s-4);
+}
+
+.hl-remote__error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-3);
+  padding: var(--s-3) var(--s-4);
+  color: var(--down);
+  font-size: var(--t-small);
+}
+
+.hl-remote__error p {
+  margin: 0;
+}
+
+@container (max-width: 720px) {
+  .hl-agents .hl-agent-name { grid-column: 1; grid-row: 1; }
+  .hl-agents .hl-problems { grid-column: 1 / -1; grid-row: 2; }
+  .hl-agents .hl-metric { grid-column: 1 / -1; grid-row: auto; }
+  .hl-agents .hl-metric::before { content: attr(data-label) " "; color: var(--muted); }
+  .hl-agents .hl-observed { grid-column: 1 / -1; grid-row: auto; justify-self: start; }
+}
+
+@media (max-width: 639px) {
+  .hl-agent-name a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+  .hl-remote__error .btn {
+    min-height: 44px;
+  }
+}

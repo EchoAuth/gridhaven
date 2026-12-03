@@ -2,7 +2,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { MemoryRouter, useLocation } from "react-router";
 import Health, { keyValue } from "./Health";
-import type { HealthDeviceGroup, HealthItem } from "../api/types";
+import type { AgentOverview, HealthDeviceGroup, HealthItem } from "../api/types";
 import { expectNoA11yViolations } from "../test/a11y";
 
 function item(over: Partial<HealthItem> = {}): HealthItem {
@@ -57,6 +57,33 @@ const groups: HealthDeviceGroup[] = [
   },
 ];
 
+const agentRow: AgentOverview = {
+  id: 1,
+  name: "edge-vps",
+  hostname: "edge",
+  version: "0.1.0",
+  last_seen_at: new Date(Date.now() - 20_000).toISOString(),
+  node_id: 30,
+  online: true,
+  machine_id: "",
+  os: "Debian 12",
+  canvas_id: 2,
+  health: "warn",
+  problems: ["disk / 93%"],
+  latest: {
+    at: new Date().toISOString(),
+    cpu_pct: 12.5,
+    load1: 0.4,
+    mem_pct: 40,
+    swap_pct: 0,
+    uptime_s: 1000,
+    net_rx_bps: 1,
+    net_tx_bps: 1,
+    disks: [{ mount: "/", used_pct: 93 }],
+    public_ip: "203.0.113.5",
+  },
+};
+
 type Reply = unknown | Error | ((url: string, init?: RequestInit) => unknown);
 function stubApi(summary: Reply, extra: (url: string, init?: RequestInit) => unknown = () => undefined) {
   const f = vi.fn((url: string, init?: RequestInit) => {
@@ -92,6 +119,56 @@ function setup(entry = "/health") {
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+});
+
+describe("Health remote hosts", () => {
+  const withAgents = (agents: unknown) => (url: string) => (url.startsWith("/api/agents") ? agents : undefined);
+
+  it("lists agents above the device groups and counts their state", async () => {
+    const f = stubApi(groups, withAgents([agentRow]));
+    setup("/health?problems=1&canvas=2");
+    const remote = within(await screen.findByRole("region", { name: "Remote hosts" }));
+    const link = remote.getByRole("link", { name: "edge-vps" });
+    expect(link.getAttribute("href")).toBe("/canvas/2?node=30");
+    expect(remote.getByText("Needs a look")).toBeTruthy();
+    expect(remote.getByText("disk / 93%")).toBeTruthy();
+    expect(remote.getByText("12.5%")).toBeTruthy();
+    expect(remote.getByText("93%")).toBeTruthy();
+    expect(remote.getByText("20s ago")).toBeTruthy();
+    expect(calls(f, "/api/agents")[0][0]).toBe("/api/agents?canvas_id=2&problems=true");
+    await screen.findByText("CPU temp");
+    // 1 warn from nas-01 group items (cert) + 1 agent
+    expect(screen.getByText(/needs a look/, { selector: ".health__count" }).textContent).toContain("2");
+  });
+
+  it("is hidden when there are no agents", async () => {
+    stubApi(groups, withAgents([]));
+    setup();
+    await screen.findByText("CPU temp");
+    expect(screen.queryByRole("region", { name: "Remote hosts" })).toBeNull();
+  });
+
+  it("shows an inline error with Retry while the rest of the page works", async () => {
+    let fail = true;
+    const f = stubApi(groups, (url) => {
+      if (!url.startsWith("/api/agents")) return undefined;
+      return fail ? new Error("agents down") : [agentRow];
+    });
+    setup();
+    await screen.findByText("CPU temp");
+    const remote = await screen.findByRole("region", { name: "Remote hosts" });
+    expect(within(remote).getByRole("alert").textContent).toContain("agents down");
+    fail = false;
+    fireEvent.click(within(remote).getByRole("button", { name: "Retry" }));
+    await screen.findByRole("link", { name: "edge-vps" });
+    expect(calls(f, "/api/agents").length).toBe(2);
+  });
+
+  it("shows two skeleton rows while loading", () => {
+    stubApi(new Promise(() => {}), () => new Promise(() => {}));
+    const { container } = setup();
+    expect(container.querySelectorAll(".hl-remote .hl-skel").length).toBe(2);
+  });
 });
 
 describe("Health", () => {

@@ -1,3 +1,4 @@
+import { isAgentNode } from "./agentNode";
 import type { CanvasDetail, Layout, Link, Node, Zone } from "../api/types";
 import type { FaceplateService } from "./Faceplate";
 import type { DeviceFlowNode, LinkFlowEdge, ZoneFlowNode } from "./flowTypes";
@@ -70,6 +71,7 @@ export function nodeToFlow(node: Node, zones: Zone[]): DeviceFlowNode {
       ip: node.ip,
       hostname: node.hostname,
       services: servicesFromMeta(node.meta),
+      ...(isAgentNode(node) ? { agent: true } : {}),
       apiId: node.id,
     },
   };

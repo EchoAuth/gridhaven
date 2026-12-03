@@ -166,6 +166,7 @@ def create_app() -> FastAPI:
     protected.include_router(tokens.router)
     protected.include_router(agent_tokens.router)
     protected.include_router(agents.router)
+    protected.include_router(agents.nodes_router)
     protected.include_router(enrolment_keys.router)
     protected.include_router(share.router)
     protected.include_router(settings_ui.router)

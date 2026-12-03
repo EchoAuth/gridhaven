@@ -21,6 +21,7 @@ SHARE_PATHS = (
     "/api/canvases",
     "/api/zones",
     "/api/nodes",
+    "/api/agents",
     "/api/links",
     "/api/checks",
     "/api/pages",

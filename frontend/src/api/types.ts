@@ -512,6 +512,51 @@ export interface AgentSummary {
   machine_id: string | null;
 }
 
+export type AgentHealth = "ok" | "warn" | "degraded" | "unknown";
+
+export interface AgentDisk {
+  mount: string;
+  used_bytes?: number;
+  total_bytes?: number;
+  used_pct?: number;
+}
+
+export interface AgentMetric {
+  at: string;
+  cpu_pct: number | null;
+  load1: number | null;
+  mem_pct: number | null;
+  swap_pct: number | null;
+  uptime_s: number | null;
+  net_rx_bps: number | null;
+  net_tx_bps: number | null;
+  disks: AgentDisk[];
+  public_ip: string;
+}
+
+export interface AgentOverview extends AgentSummary {
+  os: string;
+  canvas_id: number | null;
+  latest: AgentMetric | null;
+  health: AgentHealth;
+  problems: string[];
+}
+
+export interface AgentPoint {
+  at: string;
+  cpu_pct: number | null;
+  mem_pct: number | null;
+}
+
+export interface AgentDetail extends AgentOverview {
+  history: AgentPoint[];
+}
+
+export interface AgentListParams {
+  canvas_id?: number;
+  problems?: boolean;
+}
+
 export interface AgentToken {
   id: number;
   name: string;
@@ -900,6 +945,7 @@ export interface ServiceRow {
   kind: CheckKind;
   target: string;
   port: number | null;
+  agent: boolean;
   enabled: boolean;
   alert_enabled: boolean;
   interval_s: number;

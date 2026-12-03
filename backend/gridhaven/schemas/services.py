@@ -43,6 +43,7 @@ class ServiceRow(BaseModel):
     kind: CheckKind
     target: str
     port: int | None
+    agent: bool = False
     enabled: bool
     alert_enabled: bool
     interval_s: int

@@ -165,3 +165,30 @@ def purge_metrics(session: Session, now: datetime, days: int) -> int:
     res = session.execute(delete(AgentMetric).where(AgentMetric.at < now - timedelta(days=days)))
     session.commit()
     return res.rowcount or 0
+
+
+def disk_pct(disk: dict[str, Any]) -> float | None:
+    pct = disk.get("used_pct")
+    if pct is not None:
+        return float(pct)
+    total, used = disk.get("total_bytes"), disk.get("used_bytes")
+    if total and used is not None:
+        return round(used * 100 / total, 1)
+    return None
+
+
+def agent_health(agent: Agent, latest: AgentMetric | None, now: datetime) -> tuple[str, list[str]]:
+    """Health state and problem strings for one agent."""
+    if agent.last_seen_at is None:
+        return "unknown", []
+    if not is_online(agent, now):
+        return "degraded", ["offline"]
+    problems: list[str] = []
+    if latest is not None:
+        for disk in latest.disks_json or []:
+            pct = disk_pct(disk)
+            if pct is not None and pct >= 90:
+                problems.append(f"disk {disk.get('mount', '?')} {round(pct)}%")
+        if latest.mem_pct is not None and latest.mem_pct >= 95:
+            problems.append(f"memory {round(latest.mem_pct)}%")
+    return ("warn" if problems else "ok"), problems

@@ -79,6 +79,13 @@ export const ServiceIcon = (p: IconProps) => (
   </Icon>
 );
 
+export const CloudIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M5.5 15.5a3.5 3.5 0 01-.4-6.97 5 5 0 019.6-.5A4 4 0 0114.5 15.5z" />
+    <path d="M8 12.5h4" />
+  </Icon>
+);
+
 export const nodeIcons: Record<NodeType, Comp> = {
   server: ServerIcon,
   vm: VmIcon,

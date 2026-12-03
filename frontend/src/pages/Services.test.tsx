@@ -47,6 +47,7 @@ function row(over: Partial<ServiceRow> = {}): ServiceRow {
     kind: "tcp",
     target: "10.0.0.5",
     port: 443,
+    agent: false,
     enabled: true,
     alert_enabled: false,
     interval_s: 60,
@@ -104,6 +105,43 @@ afterEach(() => {
   cleanup();
   vi.useRealTimers();
   vi.unstubAllGlobals();
+});
+
+describe("Services agent rows", () => {
+  it("shows AGENT, disables run now and skips agent rows in bulk tests", async () => {
+    const agentRow = row({ check_id: 9, node_name: "edge-vps", kind: "agent", target: "agent:abc", port: null, agent: true });
+    const f = stubApi(() => [agentRow, up]);
+    f.mockImplementation((url: string) => {
+      const body = url.startsWith("/api/services")
+        ? [agentRow, up]
+        : url.startsWith("/api/checks/")
+          ? []
+          : url === "/api/canvases"
+            ? []
+            : {};
+      return Promise.resolve({ ok: true, status: 200, statusText: "", json: () => Promise.resolve(body) });
+    });
+    setup();
+    await screen.findByText("edge-vps");
+    expect(screen.getByText("AGENT")).toBeTruthy();
+    const run = screen.getByRole("button", { name: "Run check now for edge-vps agent" }) as HTMLButtonElement;
+    expect(run.disabled).toBe(true);
+    expect(run.title).toBe("Set by agent reports");
+    expect((screen.getByRole("button", { name: "Run check now for nas-01 tcp" }) as HTMLButtonElement).disabled).toBe(false);
+
+    fireEvent.click(screen.getByLabelText("Select all services"));
+    fireEvent.click(screen.getByRole("button", { name: "Send test" }));
+    await screen.findByText(/Test sent for 1 service/);
+    const tested = f.mock.calls.map((c) => c[0] as string).filter((u) => u.endsWith("/alert-test"));
+    expect(tested).toEqual(["/api/checks/1/alert-test"]);
+  });
+
+  it("offers the Agent heartbeat kind filter", async () => {
+    stubApi(() => [up]);
+    setup();
+    await screen.findByText("nas-01");
+    expect(screen.getByRole("option", { name: "Agent heartbeat" })).toBeTruthy();
+  });
 });
 
 describe("Services", () => {

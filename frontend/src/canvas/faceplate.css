@@ -23,6 +23,11 @@
 .faceplate--type-iot { --type: var(--type-iot); }
 .faceplate--type-ap { --type: var(--type-ap); }
 
+.faceplate--agent {
+  --type: var(--type-service);
+  border-style: dashed;
+}
+
 .faceplate--selected {
   outline: 2px solid var(--selection);
   outline-offset: 2px;

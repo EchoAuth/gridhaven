@@ -422,6 +422,8 @@ Admin routes (session or API token):
 - `POST /api/agent-tokens` - `{name, canvas_id?, tags?}`; returns 201 with the row and `token` (prefix `gha_`), shown once. 422 for an unknown canvas.
 - `DELETE /api/agent-tokens/{token_id}` - revoke; 204.
 - `POST /api/agent-tokens/{token_id}/rotate` - issues a new secret on a new row with the same name, canvas and tags, points the agent at it and revokes the old row; 200 with the row and `token`. 404 for an unknown or revoked token. Rows also carry `enrolment_key_id`, and `agent` carries `machine_id` (first 12 characters).
+- `GET /api/agents` - `?canvas_id=&problems=`; every agent with `os`, `canvas_id`, its `latest` metric sample, `health` (`ok`, `warn`, `degraded`, `unknown`) and `problems` strings, sorted degraded, warn, unknown, ok, then by name. `problems=true` keeps warn and degraded. Readable with a session, an API token or a share key.
+- `GET /api/nodes/{node_id}/agent` - the same overview plus `history` (the last 24 h of `{at, cpu_pct, mem_pct}`, oldest first, at most 288 points). 404 `Not an agent node` when no agent owns that node.
 - `PATCH /api/agents/{agent_id}` - `{name}` (1 to 120 characters); renames the agent and its node label and returns the agent summary. 409 `Name already used` when another agent has that name; 404 for an unknown agent.
 - `GET /api/enrolment-keys` - active keys: `id`, `name`, `prefix`, `canvas_id`, `tags`, `expires_at`, `max_uses`, `uses`, `created_at`, `last_used_at` and `usable` (not expired and not used up). The secret is never listed.
 - `POST /api/enrolment-keys` - `{name, canvas_id?, tags?, expires_at?, max_uses?}` (`max_uses` 1 to 10000); returns 201 with the row and `key` (prefix `ghk_`), shown once. 422 for an unknown canvas or an `expires_at` in the past.

@@ -1,0 +1,153 @@
+.agent {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+}
+
+.agent .drawer__h {
+  margin: 0;
+}
+
+.agent__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-1) var(--s-3);
+  margin: 0;
+  font-size: var(--t-small);
+  color: var(--muted);
+}
+
+.agent__state {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.agent__problems {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--t-small);
+}
+
+.agent__problems li {
+  padding: var(--s-1) var(--s-2);
+  border-left: 3px solid var(--warn);
+  background: var(--g-alt);
+  color: var(--ink);
+}
+
+.agent__disks {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.agent__disk {
+  display: grid;
+  grid-template-columns: minmax(0, 7rem) 1fr 4rem;
+  align-items: center;
+  gap: var(--s-3);
+  font-size: var(--t-small);
+}
+
+.agent__mount {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-mono, monospace);
+}
+
+.agent__bar {
+  display: block;
+  height: 8px;
+  overflow: hidden;
+  border-radius: var(--r-sm, 4px);
+  background: var(--g-sunk);
+}
+
+.agent__fill {
+  display: block;
+  height: 100%;
+  background: var(--ok);
+}
+
+.agent__disk--full .agent__fill {
+  background: var(--warn);
+}
+
+.agent__pct {
+  text-align: right;
+}
+
+.agent__trends {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-3) var(--s-5);
+}
+
+.agent__trend {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-1);
+  min-width: 0;
+}
+
+.agent__trend-name {
+  font-size: var(--t-label);
+  color: var(--muted);
+}
+
+.agent__skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+}
+
+.agent__skel {
+  display: block;
+  height: 20px;
+  border-radius: var(--r-md);
+  background: var(--g-sunk);
+}
+
+.agent__error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-3);
+  margin: 0;
+  font-size: var(--t-small);
+  color: var(--down);
+}
+
+.agent a,
+.agent .btn {
+  min-height: 32px;
+}
+
+@media (max-width: 639px) {
+  .agent a,
+  .agent .btn {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .agent__skel {
+    animation: agent-pulse 1.4s ease-in-out infinite;
+  }
+  @keyframes agent-pulse {
+    50% {
+      opacity: 0.5;
+    }
+  }
+}

@@ -123,3 +123,19 @@ describe("Faceplate pulse", () => {
     expect(dot.getAttribute("title")).toBe("status: down");
   });
 });
+
+describe("Faceplate agent", () => {
+  it("uses the cloud glyph, the agent class and an agent sub line", () => {
+    const { container } = render(<Faceplate type="server" label="edge" agent />);
+    expect(container.firstElementChild?.className).toContain("faceplate--agent");
+    expect(container.querySelector(".faceplate__tile path")?.getAttribute("d")).toContain("a3.5 3.5");
+    expect(screen.getByText("agent").className).toContain("faceplate__sub--type");
+  });
+  it("keeps the ip when there is one and the server glyph otherwise", () => {
+    const { container, rerender } = render(<Faceplate type="server" label="edge" ip="203.0.113.5" agent />);
+    expect(screen.getByText("203.0.113.5")).toBeTruthy();
+    rerender(<Faceplate type="server" label="edge" />);
+    expect(container.firstElementChild?.className).not.toContain("faceplate--agent");
+    expect(container.querySelector(".faceplate__tile path")?.getAttribute("d") ?? "").not.toContain("a3.5 3.5");
+  });
+});

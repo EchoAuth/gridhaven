@@ -9,6 +9,8 @@ export interface DeviceNodeData extends Record<string, unknown> {
   hostname: string;
   status?: FaceplateStatus;
   services: FaceplateService[];
+  /** Agent-backed remote host. */
+  agent?: boolean;
   apiId: number;
 }
 

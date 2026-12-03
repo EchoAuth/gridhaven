@@ -462,3 +462,10 @@
     max-width: none;
   }
 }
+
+.svc-kind__icon {
+  display: inline-block;
+  margin-right: var(--s-1);
+  vertical-align: -2px;
+  color: var(--muted);
+}
