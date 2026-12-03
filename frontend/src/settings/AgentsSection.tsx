@@ -79,6 +79,7 @@ function RenameInput({
 export default function AgentsSection() {
   const [load, setLoad] = useState<Load>({ status: "loading" });
   const [adding, setAdding] = useState(false);
+  const [keysVersion, setKeysVersion] = useState(0);
   const [renaming, setRenaming] = useState<number | null>(null);
   const [renameError, setRenameError] = useState<string | null>(null);
   const [rotated, setRotated] = useState<{
@@ -404,12 +405,13 @@ export default function AgentsSection() {
         </table>
       )}
 
-      <EnrolmentKeysPanel />
+      <EnrolmentKeysPanel refreshToken={keysVersion} />
 
       {adding && (
         <AddAgentDialog
           onClose={() => setAdding(false)}
           onCreated={(info) => patch((all) => [info, ...all])}
+          onKeyCreated={() => setKeysVersion((v) => v + 1)}
         />
       )}
       <div>

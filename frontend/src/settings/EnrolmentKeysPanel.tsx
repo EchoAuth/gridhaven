@@ -19,7 +19,7 @@ function stateLabel(k: EnrolmentKey): string | null {
   return "Expired";
 }
 
-export default function EnrolmentKeysPanel() {
+export default function EnrolmentKeysPanel({ refreshToken = 0 }: { refreshToken?: number }) {
   const canvases = useCanvases();
   const [load, setLoad] = useState<Load>({ status: "loading" });
   const [name, setName] = useState("");
@@ -45,7 +45,7 @@ export default function EnrolmentKeysPanel() {
 
   useEffect(() => {
     fetchKeys();
-  }, [fetchKeys]);
+  }, [fetchKeys, refreshToken]);
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();

@@ -129,6 +129,23 @@ body. An entry that does not parse stops the agent with a config error, so typos
   `/etc/machine-id` so the same host does not enrol twice. After that first run the key is not
   needed.
 
+## Bulk install
+
+Settings, Agents, Add agent has two tabs for many hosts. Both create one reusable `ghk_` enrolment key that
+expires in 24 hours and put it into generated text.
+
+- **Many hosts (SSH).** List one host per line as `host`, `user@host` or `host name`. Blank lines and `#`
+  comments are ignored, duplicates are dropped and the limit is 500 hosts. The default name is the host up to its
+  first dot. The key is limited to as many uses as there are hosts. The result is a POSIX `sh` script that runs
+  `ssh -o BatchMode=yes` to each host, installs the agent with `sudo`, then prints `ok N, failed M` with the
+  failed hosts and exits 1 if any failed. A per-line user wins over the SSH user field.
+- **Ansible.** A playbook for the `gridhaven_agents` group. It downloads the installer and runs it with
+  `creates: /etc/gridhaven-agent.env` and `no_log: true`, so re-runs skip enrolled hosts. The key has no use
+  limit. Keep it in ansible-vault rather than in plain text.
+
+The key is shown once. Gridhaven only generates the text: it never runs SSH or Ansible, and nothing runs
+server-side. Run the script or playbook from a machine that has access to your hosts.
+
 ## Offline buffer and backoff
 
 When the station is unreachable the agent keeps reports in `buffer.jsonl` in the state directory,
