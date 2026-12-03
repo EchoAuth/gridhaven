@@ -140,6 +140,8 @@ class CheckRead(_Read):
     alert_quiet_end: str | None
     alert_target_ids: list[int] | None
     fail_count: int
+    source: str
+    remote_key: str | None
     last_state: CheckState
     last_change_at: datetime | None
     created_at: datetime

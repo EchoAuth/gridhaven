@@ -99,3 +99,20 @@ Alert targets are managed through the API, not environment variables. Config is 
 | `smtp` | `host`, `port`, `from_addr`, `to_addrs` (1-10 emails) / `username`, `tls` (`starttls` default, `ssl`, `none`) | `password` optional | mail via SMTP, login only with a password |
 
 SMTP and ntfy/Gotify servers are called from the Gridhaven host, so they must be reachable from it. Every send has a 10 second timeout.
+
+## Node agent
+
+Set in `/etc/gridhaven-agent.env`, the environment, or the matching flag.
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `GRIDHAVEN_CHECKS` | none | Remote service checks the agent probes from its own node and reports (flag `--checks`). Entries are separated by `;`, at most 20. `tcp://host:port` (host may be `[v6]`) and `http(s)://url`, which accepts the suffixes `\|status=NNN` (100-599) and `\|keyword=text` (1-255 characters). Each probe times out after 5 s; an HTTP check is up on a 200-399 status (or exactly `status`) and, with `keyword`, when the first 64 KiB of the body contain it. Redirects are not followed. An invalid entry stops the agent at start. |
+
+Examples:
+
+```
+GRIDHAVEN_CHECKS=tcp://db.internal:5432;tcp://[::1]:6379
+GRIDHAVEN_CHECKS=https://app.example.com/health|status=200|keyword=ok;tcp://10.0.0.5:22
+```
+
+The server turns each entry into a check on the agent's node, with history and alerts. Removing an entry removes its check on the next report.

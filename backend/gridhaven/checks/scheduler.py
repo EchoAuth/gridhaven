@@ -112,7 +112,11 @@ async def run_due(session_factory: SessionFactory, now: datetime) -> int:
         rows = session.execute(
             select(Check, last.c.last_at)
             .outerjoin(last, last.c.check_id == Check.id)
-            .where(Check.enabled.is_(True), Check.kind != CheckKind.agent)
+            .where(
+                Check.enabled.is_(True),
+                Check.kind != CheckKind.agent,
+                Check.source != "agent",
+            )
             .order_by(Check.id)
         ).all()
         due = [

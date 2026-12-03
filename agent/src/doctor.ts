@@ -123,6 +123,9 @@ export async function runDoctor(argv: string[], deps: DoctorDeps): Promise<numbe
   if (cfg.tlsHosts.length > 0) {
     line("ok", "tls", `${cfg.tlsHosts.length} hosts: ${cfg.tlsHosts.map((h) => `${h.host}:${h.port}`).join(", ")}`.slice(0, 120));
   }
+  if (cfg.checks.length > 0) {
+    line("ok", "checks", `${cfg.checks.length} entries: ${cfg.checks.map((c) => c.key).join("; ")}`.slice(0, 120));
+  }
 
   return failed ? 1 : 0;
 }

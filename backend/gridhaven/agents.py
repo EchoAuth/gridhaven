@@ -27,7 +27,7 @@ from gridhaven.models import (
 
 EXTERNAL_ZONE = "External"
 MISSED_INTERVALS = 3
-EXTRA_KEYS = ("containers", "units", "updates", "certs")
+EXTRA_KEYS = ("containers", "units", "updates", "certs", "checks")
 
 
 def _aware(value: datetime) -> datetime:
@@ -151,6 +151,7 @@ def record_report(session: Session, agent: Agent, data: dict[str, Any], now: dat
     data = dict(data)
     backlog = data.pop("backlog", None) or []
     popped = {k: data.pop(k, None) for k in EXTRA_KEYS}
+    remote_checks = popped.pop("checks")
     extras = {k: v for k, v in popped.items() if v is not None}
     if agent.node_id is None or agent.check_id is None:
         ensure_node(session, agent)
@@ -184,6 +185,28 @@ def record_report(session: Session, agent: Agent, data: dict[str, Any], now: dat
         from gridhaven.agents_extras import ingest_extras
 
         ingest_extras(session, agent, agent.node_id, extras, now)
+    if remote_checks is not None:
+        from gridhaven.agents_checks import sync_remote_checks
+
+        sync_remote_checks(session, agent, agent.node_id, remote_checks, now)
+
+
+def _mark_remote_unknown(session: Session, node_id: int, now: datetime) -> None:
+    """An offline agent cannot vouch for its remote checks: record them as unknown once."""
+    from gridhaven.checks.scheduler import _record
+
+    rows = list(
+        session.scalars(
+            select(Check).where(
+                Check.node_id == node_id,
+                Check.source == "agent",
+                Check.enabled.is_(True),
+                Check.last_state != CheckState.unknown,
+            )
+        )
+    )
+    for row in rows:
+        _record(session, row, ProbeResult(CheckState.unknown, None, "agent offline"), now)
 
 
 def sweep_offline(session: Session, now: datetime) -> int:
@@ -208,6 +231,8 @@ def sweep_offline(session: Session, now: datetime) -> int:
             now,
         )
         flipped += 1
+        if agent.node_id is not None:
+            _mark_remote_unknown(session, agent.node_id, now)
     return flipped
 
 

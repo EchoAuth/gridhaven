@@ -108,3 +108,64 @@ describe("loadConfig", () => {
     });
   });
 });
+
+describe("GRIDHAVEN_CHECKS", () => {
+  const base = { GRIDHAVEN_URL: "http://h:8080/", GRIDHAVEN_AGENT_TOKEN: "gha_x" };
+  const parse = (v: string) => loadConfig([], { ...base, GRIDHAVEN_CHECKS: v }, files({})).checks;
+
+  it("defaults to none", () => {
+    expect(loadConfig([], base, files({})).checks).toEqual([]);
+  });
+
+  it("parses valid entries", () => {
+    expect(
+      parse(" tcp://db.test:5432 ; HTTPS://a.test/health|status=204|keyword=ok ;tcp://[::1]:22;"),
+    ).toEqual([
+      { key: "tcp://db.test:5432", kind: "tcp", target: "db.test", port: 5432 },
+      {
+        key: "https://a.test/health|status=204|keyword=ok",
+        kind: "http",
+        target: "https://a.test/health",
+        expect_status: 204,
+        keyword: "ok",
+      },
+      { key: "tcp://[::1]:22", kind: "tcp", target: "::1", port: 22 },
+    ]);
+  });
+
+  it("reads the --checks flag", () => {
+    const c = loadConfig(["--checks", "tcp://a.test:1"], base, files({})).checks;
+    expect(c).toHaveLength(1);
+  });
+
+  it.each([
+    "tcp://host",
+    "tcp://host:0",
+    "tcp://host:70000",
+    "ftp://host/x",
+    "host:80",
+    "http://",
+    "http://a.test|status=99",
+    "http://a.test|status=600",
+    "http://a.test|keyword=",
+    "http://a.test|bogus=1",
+    "tcp://a.test:80|status=200",
+  ])("rejects %s", (v) => {
+    expect(() => parse(v)).toThrow(ConfigError);
+    expect(() => parse(v)).toThrow(/GRIDHAVEN_CHECKS: invalid entry/);
+  });
+
+  it("rejects a keyword over 255 characters", () => {
+    expect(() => parse(`http://a.test|keyword=${"x".repeat(256)}`)).toThrow(ConfigError);
+  });
+
+  it("limits to 20 entries", () => {
+    const many = (n: number) => Array.from({ length: n }, (_, i) => `tcp://h${i}.test:80`).join(";");
+    expect(parse(many(20))).toHaveLength(20);
+    expect(() => parse(many(21))).toThrow(/at most 20/);
+  });
+
+  it("removes duplicates", () => {
+    expect(parse("tcp://A.test:80;tcp://A.test:80; HTTP://x.test/ ;http://x.test/")).toHaveLength(2);
+  });
+});

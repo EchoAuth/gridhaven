@@ -23,7 +23,10 @@ class CheckState(enum.StrEnum):
 
 class Check(TimestampMixin, Base):
     __tablename__ = "checks"
-    __table_args__ = (CheckConstraint("interval_s >= 10", name="interval_min"),)
+    __table_args__ = (
+        CheckConstraint("interval_s >= 10", name="interval_min"),
+        Index("uq_checks_node_remote_key", "node_id", "remote_key", unique=True),
+    )
 
     id: Mapped[int] = mapped_column(primary_key=True)
     node_id: Mapped[int] = mapped_column(ForeignKey("nodes.id", ondelete="CASCADE"))
@@ -50,6 +53,8 @@ class Check(TimestampMixin, Base):
     alert_quiet_end: Mapped[str | None] = mapped_column(String(5), default=None)
     alert_target_ids: Mapped[list[int] | None] = mapped_column(JSON, default=None)
     fail_count: Mapped[int] = mapped_column(default=0)
+    source: Mapped[str] = mapped_column(String(8), default="server", server_default="server")
+    remote_key: Mapped[str | None] = mapped_column(String(300), default=None)
 
     node: Mapped[Node] = relationship(back_populates="checks")
 

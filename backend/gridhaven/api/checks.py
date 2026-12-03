@@ -21,6 +21,7 @@ from gridhaven.schemas.alert import AlertTargetTest
 router = APIRouter(tags=["checks"])
 
 _FIELDS = tuple(CheckCreate.model_fields)
+_AGENT_PATCHABLE = frozenset(f for f in _FIELDS if f.startswith("alert_")) | {"enabled"}
 
 
 def _check_targets(session: SessionDep, ids: list[int] | None) -> None:
@@ -57,7 +58,10 @@ def get_check(check_id: int, session: SessionDep) -> Check:
 def update_check(check_id: int, body: CheckUpdate, session: SessionDep) -> Check:
     check = get_or_404(session, Check, check_id)
     data = body.model_dump(exclude_unset=True)
-    if check.kind == CheckKind.agent:
+    if check.source == "agent":
+        if set(data) - _AGENT_PATCHABLE:
+            raise unprocessable("agent checks only accept alert and enabled changes")
+    elif check.kind == CheckKind.agent:
         if any(
             k in data
             for k in (
@@ -94,6 +98,8 @@ def delete_check(check_id: int, session: SessionDep) -> Response:
 @router.post("/checks/{check_id}/run", response_model=CheckResultRead)
 async def run_now(check_id: int, session: SessionDep) -> CheckResult:
     check = get_or_404(session, Check, check_id)
+    if check.source == "agent" and check.kind != CheckKind.agent:
+        raise unprocessable("agent checks are run by the agent")
     if check.kind == CheckKind.agent:
         raise unprocessable("agent heartbeats are set by the agent's reports, not run")
     return await run_check(session, check)

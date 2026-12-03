@@ -20,6 +20,7 @@ Usage: gridhaven-agent [options]
   --state-dir <dir>    State directory (GRIDHAVEN_STATE_DIR)
   --units <a,b>        systemd units to report, e.g. nginx.service,sshd (GRIDHAVEN_UNITS)
   --tls-hosts <h,h:p>  TLS hosts whose certificate expiry to report (GRIDHAVEN_TLS_HOSTS)
+  --checks <entry;entry>  tcp:// and http(s):// checks to probe and report (GRIDHAVEN_CHECKS)
   --env-file <path>    Env file (default /etc/gridhaven-agent.env, then ./.env)
   --once               Report once and exit
   --help, --version

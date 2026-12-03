@@ -221,6 +221,8 @@ export interface Check {
   alert_quiet_end: string | null;
   alert_target_ids: number[] | null;
   fail_count: number;
+  source: "server" | "agent";
+  remote_key: string | null;
   last_state: CheckState;
   last_change_at: string | null;
   created_at: string;

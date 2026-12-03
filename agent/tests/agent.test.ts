@@ -15,7 +15,7 @@ function setup(over: Partial<Config> = {}) {
   const stateDir = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "gha-")), "s");
   const cfg: Config = {
     url: "http://h", tags: [], intervalS: 30, stateDir, once: true,
-    docker: null, units: [], updates: null, tlsHosts: [], ...over,
+    docker: null, units: [], updates: null, tlsHosts: [], checks: [], ...over,
   };
   const logs: string[] = [];
   const client = {

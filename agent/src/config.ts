@@ -13,6 +13,16 @@ export interface Config {
   units: string[];
   updates: { everyS: number } | null;
   tlsHosts: { host: string; port: number }[];
+  checks: RemoteCheck[];
+}
+
+export interface RemoteCheck {
+  key: string;
+  kind: "tcp" | "http";
+  target: string;
+  port?: number;
+  expect_status?: number;
+  keyword?: string;
 }
 
 export type ReadFile = (path: string) => string | null;
@@ -46,6 +56,7 @@ const VALUE_FLAGS: Record<string, string> = {
   "--state-dir": "GRIDHAVEN_STATE_DIR",
   "--units": "GRIDHAVEN_UNITS",
   "--tls-hosts": "GRIDHAVEN_TLS_HOSTS",
+  "--checks": "GRIDHAVEN_CHECKS",
   "--env-file": "--env-file",
 };
 
@@ -101,6 +112,62 @@ function parseTlsHosts(raw: string | undefined): { host: string; port: number }[
     out.push({ host, port });
   }
   if (out.length > MAX_TLS_HOSTS) throw new ConfigError(`GRIDHAVEN_TLS_HOSTS: at most ${MAX_TLS_HOSTS} hosts`);
+  return out;
+}
+
+const MAX_CHECKS = 20;
+const MAX_KEY = 300;
+
+function parseCheck(entry: string): RemoteCheck | null {
+  const [urlPart, ...opts] = entry.split("|").map((p) => p.trim());
+  const base = urlPart ?? "";
+  const scheme = /^([A-Za-z][A-Za-z0-9+.-]*):\/\//.exec(base)?.[1]?.toLowerCase();
+  if (scheme === "tcp") {
+    if (opts.length > 0) return null;
+    const m = /^tcp:\/\/(\[[0-9A-Fa-f:]+\]|[A-Za-z0-9](?:[A-Za-z0-9._-]*[A-Za-z0-9])?):(\d{1,5})$/i.exec(base);
+    const port = m ? Number(m[2]) : 0;
+    if (!m || port < 1 || port > 65535) return null;
+    const host = (m[1] as string).replace(/^\[|\]$/g, "");
+    return { key: `tcp://${m[1]}:${port}`, kind: "tcp", target: host, port };
+  }
+  if (scheme !== "http" && scheme !== "https") return null;
+  let u: URL;
+  try {
+    u = new URL(base);
+  } catch {
+    return null;
+  }
+  if (!u.hostname) return null;
+  const check: RemoteCheck = { key: "", kind: "http", target: `${scheme}${base.slice(base.indexOf("://"))}` };
+  let status: number | undefined;
+  let keyword: string | undefined;
+  for (const o of opts) {
+    const eq = o.indexOf("=");
+    const name = eq > 0 ? o.slice(0, eq).trim().toLowerCase() : "";
+    const val = eq > 0 ? o.slice(eq + 1).trim() : "";
+    if (name === "status" && status === undefined && /^\d{3}$/.test(val) && Number(val) >= 100 && Number(val) <= 599) {
+      status = Number(val);
+    } else if (name === "keyword" && keyword === undefined && val.length >= 1 && val.length <= 255) {
+      keyword = val;
+    } else return null;
+  }
+  if (status !== undefined) check.expect_status = status;
+  if (keyword !== undefined) check.keyword = keyword;
+  check.key = check.target + (status !== undefined ? `|status=${status}` : "") + (keyword !== undefined ? `|keyword=${keyword}` : "");
+  if (check.target.length > 255) return null;
+  return check;
+}
+
+function parseChecks(raw: string | undefined): RemoteCheck[] {
+  const out: RemoteCheck[] = [];
+  for (const part of (raw ?? "").split(";")) {
+    const entry = part.trim();
+    if (!entry) continue;
+    const c = parseCheck(entry);
+    if (!c || c.key.length > MAX_KEY) throw new ConfigError(`GRIDHAVEN_CHECKS: invalid entry "${entry}"`);
+    if (!out.some((o) => o.key === c.key)) out.push(c);
+  }
+  if (out.length > MAX_CHECKS) throw new ConfigError(`GRIDHAVEN_CHECKS: at most ${MAX_CHECKS} entries`);
   return out;
 }
 
@@ -195,5 +262,6 @@ export function loadConfig(
     units: parseUnits(get("GRIDHAVEN_UNITS")),
     updates,
     tlsHosts: parseTlsHosts(get("GRIDHAVEN_TLS_HOSTS")),
+    checks: parseChecks(get("GRIDHAVEN_CHECKS")),
   };
 }

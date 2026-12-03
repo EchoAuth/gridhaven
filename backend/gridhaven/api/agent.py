@@ -186,6 +186,20 @@ class CertIn(BaseModel):
     error: str | None = Field(default=None, max_length=200)
 
 
+class RemoteCheckIn(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    key: str = Field(min_length=1, max_length=300)
+    kind: Literal["tcp", "http"]
+    target: str = Field(min_length=1, max_length=255)
+    port: int | None = Field(default=None, ge=1, le=65535)
+    expect_status: int | None = Field(default=None, ge=100, le=599)
+    keyword: str | None = Field(default=None, min_length=1, max_length=255)
+    state: Literal["up", "down"]
+    latency_ms: float | None = Field(default=None, ge=0)
+    detail: str = Field(default="", max_length=200)
+
+
 class ReportIn(BaseModel):
     model_config = ConfigDict(extra="ignore")
 
@@ -207,6 +221,7 @@ class ReportIn(BaseModel):
     units: list[UnitIn] | None = Field(default=None, max_length=100)
     updates: UpdatesIn | None = None
     certs: list[CertIn] | None = Field(default=None, max_length=50)
+    checks: list[RemoteCheckIn] | None = Field(default=None, max_length=20)
 
 
 class ReportOut(BaseModel):

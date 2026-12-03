@@ -3,6 +3,7 @@ import path from "node:path";
 import type { Config } from "../config.js";
 import { fetchContainers, type Container } from "./docker.js";
 import { defaultExec, type Exec, type Which } from "./exec.js";
+import { runChecks, type CheckResult } from "./checks.js";
 import { collectUnits, type Unit } from "./systemd.js";
 import { createTlsCollector, type Cert } from "./tls.js";
 import { createUpdatesCollector, type Updates } from "./updates.js";
@@ -12,12 +13,14 @@ export interface Extras {
   systemd?: () => Promise<Unit[]>;
   updates?: () => Promise<Updates>;
   tls?: () => Promise<Cert[]>;
+  checks?: () => Promise<CheckResult[]>;
 }
 export interface ExtraFields {
   containers?: Container[];
   units?: Unit[];
   updates?: Updates;
   certs?: Cert[];
+  checks?: CheckResult[];
 }
 
 export const onPath: Which = (cmd) =>
@@ -32,7 +35,7 @@ export const onPath: Which = (cmd) =>
   });
 
 export function createExtras(
-  cfg: Pick<Config, "docker" | "units" | "updates" | "tlsHosts">,
+  cfg: Pick<Config, "docker" | "units" | "updates" | "tlsHosts" | "checks">,
   io: { exec?: Exec; which?: Which; now?: () => number } = {},
 ): Extras {
   const exec = io.exec ?? defaultExec;
@@ -42,6 +45,10 @@ export function createExtras(
   if (cfg.units.length > 0) extras.systemd = () => collectUnits(cfg.units, exec);
   if (cfg.updates) extras.updates = createUpdatesCollector(cfg.updates.everyS, exec, io.which ?? onPath, io.now);
   if (cfg.tlsHosts.length > 0) extras.tls = createTlsCollector(cfg.tlsHosts, io.now);
+  if (cfg.checks.length > 0) {
+    const list = cfg.checks;
+    extras.checks = () => runChecks(list);
+  }
   return extras;
 }
 
@@ -66,6 +73,10 @@ export async function collectExtras(
   if (extras.tls) {
     const fn = extras.tls;
     jobs.push({ kind: "tls", run: fn, apply: (f, v) => (f.certs = v as Cert[]) });
+  }
+  if (extras.checks) {
+    const fn = extras.checks;
+    jobs.push({ kind: "checks", run: fn, apply: (f, v) => (f.checks = v as CheckResult[]) });
   }
   const results = await Promise.allSettled(jobs.map((j) => Promise.resolve().then(j.run)));
   const out: ExtraFields = {};

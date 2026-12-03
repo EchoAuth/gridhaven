@@ -102,6 +102,7 @@ export default function CheckForm({
   const [formError, setFormError] = useState("");
   const [busy, setBusy] = useState(false);
   const uid = `chk-${check?.id ?? "new"}`;
+  const remote = check?.source === "agent";
 
   const set = (k: CheckField) => (e: { target: { value: string } }) => {
     setDraft((d) => ({ ...d, [k]: e.target.value }));
@@ -110,7 +111,7 @@ export default function CheckForm({
 
   async function submit(e: FormEvent) {
     e.preventDefault();
-    const found = validateCheck(draft);
+    const found = remote ? {} : validateCheck(draft);
     const alertFound = validateAlert(alert);
     setAlertErrors(alertFound);
     if (Object.keys(found).length || Object.keys(alertFound).length) {
@@ -121,10 +122,12 @@ export default function CheckForm({
     setBusy(true);
     setFormError("");
     try {
-      const body = { ...toBody(draft, enabled), ...alertSettingsBody(alert) };
-      const saved = check
-        ? await api.checks.update(check.id, body)
-        : await api.checks.create(nodeId, body);
+      const alertBody = alertSettingsBody(alert);
+      const saved = remote
+        ? await api.checks.update(check.id, { enabled, ...alertBody })
+        : check
+          ? await api.checks.update(check.id, { ...toBody(draft, enabled), ...alertBody })
+          : await api.checks.create(nodeId, { ...toBody(draft, enabled), ...alertBody });
       onSaved(saved);
     } catch (err) {
       const { fields, form } = serverErrors(err);
@@ -141,6 +144,24 @@ export default function CheckForm({
       noValidate
       aria-label={check ? "Edit check" : "Add check"}
     >
+      {remote && (
+        <>
+          <p className="checks__note">
+            Probe settings come from GRIDHAVEN_CHECKS on the agent. Only the switch and alerts can change here.
+          </p>
+          <label className="check-form__toggle">
+            <input
+              type="checkbox"
+              checked={enabled}
+              disabled={busy}
+              onChange={(e) => setEnabled(e.target.checked)}
+            />
+            <span>Enabled</span>
+          </label>
+        </>
+      )}
+      {!remote && (
+        <>
       <fieldset className="check-form__kind" disabled={busy}>
         <legend className="field__label">Kind</legend>
         <div className="seg">
@@ -262,6 +283,8 @@ export default function CheckForm({
           <span>Enabled</span>
         </label>
       </fieldset>
+        </>
+      )}
 
       <AlertSettingsFields
         idPrefix={uid}

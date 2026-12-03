@@ -378,6 +378,9 @@ export default function ChecksSection({
                       {c.target}
                       {c.port ? `:${c.port}` : ""}
                     </span>
+                    {c.source === "agent" && c.kind !== "agent" && (
+                      <span className="check__chip">via agent</span>
+                    )}
                   </button>
                   <p className="check__meta num">
                     <span>every {every(c.interval_s)}</span>
@@ -433,15 +436,17 @@ export default function ChecksSection({
                     </div>
                   ) : (
                     <div className="check__actions">
-                      <button
-                        type="button"
-                        className="btn btn--secondary"
-                        disabled={running === c.id}
-                        aria-busy={running === c.id}
-                        onClick={() => run(c)}
-                      >
-                        {running === c.id ? "Running" : "Run now"}
-                      </button>
+                      {c.source !== "agent" && (
+                        <button
+                          type="button"
+                          className="btn btn--secondary"
+                          disabled={running === c.id}
+                          aria-busy={running === c.id}
+                          onClick={() => run(c)}
+                        >
+                          {running === c.id ? "Running" : "Run now"}
+                        </button>
+                      )}
                       <button
                         type="button"
                         className="btn btn--secondary"
@@ -469,6 +474,11 @@ export default function ChecksSection({
                         Delete
                       </button>
                     </div>
+                  )}
+                  {!readOnly && c.source === "agent" && (
+                    <p className="checks__note">
+                      Will come back on the next report unless removed from GRIDHAVEN_CHECKS
+                    </p>
                   )}
                 </div>
                 {open === c.id && <Results checkId={c.id} reload={reload} />}

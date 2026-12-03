@@ -22,6 +22,8 @@ const check: Check = {
   alert_quiet_end: null,
   alert_target_ids: null,
   fail_count: 0,
+  source: "server",
+  remote_key: null,
   last_state: "up",
   last_change_at: null,
   created_at: "",
@@ -71,6 +73,38 @@ describe("ChecksSection", () => {
     expect(await screen.findByText("10.0.0.5:22")).toBeTruthy();
     expect(screen.getByText("up")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Run now" })).toBeTruthy();
+  });
+
+  it("marks agent checks with a chip and hides Run now", async () => {
+    const remote: Check = { ...check, id: 9, source: "agent", remote_key: "tcp://10.0.0.5:22" };
+    mockFetch([["GET", /\/nodes\/3\/checks$/, 200, [remote]]]);
+    render(<ChecksSection nodeId={3} />);
+    expect(await screen.findByText("via agent")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Run now" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Edit" })).toBeTruthy();
+    expect(
+      screen.getByText("Will come back on the next report unless removed from GRIDHAVEN_CHECKS"),
+    ).toBeTruthy();
+  });
+
+  it("edits an agent check with only the enabled switch and alert fields", async () => {
+    const remote: Check = { ...check, id: 9, source: "agent", remote_key: "tcp://10.0.0.5:22" };
+    const f = mockFetch([
+      ["GET", /\/nodes\/3\/checks$/, 200, [remote]],
+      ["GET", /\/alert-targets/, 200, []],
+      ["PATCH", /\/checks\/9$/, 200, remote],
+    ]);
+    render(<ChecksSection nodeId={3} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Edit" }));
+    expect(screen.queryByLabelText("Target")).toBeNull();
+    expect(screen.queryByLabelText("Interval (s)")).toBeNull();
+    expect(screen.getByLabelText("Enabled")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Save check" }));
+    await waitFor(() => expect(calls(f, "PATCH", /\/checks\/9$/)).toHaveLength(1));
+    const body = JSON.parse(calls(f, "PATCH", /\/checks\/9$/)[0]![1]!.body as string);
+    expect(Object.keys(body)).not.toContain("target");
+    expect(body.enabled).toBe(true);
+    expect(body.alert_threshold).toBe(3);
   });
 
   it("adds a check with the right body and prefilled target", async () => {
