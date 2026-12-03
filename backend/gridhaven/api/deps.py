@@ -22,6 +22,7 @@ SHARE_PATHS = (
     "/api/zones",
     "/api/nodes",
     "/api/agents",
+    "/api/fleet",
     "/api/links",
     "/api/checks",
     "/api/pages",

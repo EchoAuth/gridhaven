@@ -95,6 +95,25 @@ def _overview(
     }
 
 
+def latest_metrics(session: SessionDep, ids: list[int]) -> dict[int, AgentMetric]:
+    """The newest raw sample of each agent in `ids`, in one query."""
+    latest_at = (
+        select(AgentMetric.agent_id, func.max(AgentMetric.at).label("at"))
+        .where(AgentMetric.agent_id.in_(ids))
+        .group_by(AgentMetric.agent_id)
+        .subquery()
+    )
+    return {
+        m.agent_id: m
+        for m in session.scalars(
+            select(AgentMetric).join(
+                latest_at,
+                (AgentMetric.agent_id == latest_at.c.agent_id) & (AgentMetric.at == latest_at.c.at),
+            )
+        )
+    }
+
+
 @router.get("", response_model=list[AgentOverview])
 def list_agents(
     session: SessionDep,
@@ -109,21 +128,7 @@ def list_agents(
     if not found:
         return []
     ids = [a.id for a, _ in found]
-    latest_at = (
-        select(AgentMetric.agent_id, func.max(AgentMetric.at).label("at"))
-        .where(AgentMetric.agent_id.in_(ids))
-        .group_by(AgentMetric.agent_id)
-        .subquery()
-    )
-    latest = {
-        m.agent_id: m
-        for m in session.scalars(
-            select(AgentMetric).join(
-                latest_at,
-                (AgentMetric.agent_id == latest_at.c.agent_id) & (AgentMetric.at == latest_at.c.at),
-            )
-        )
-    }
+    latest = latest_metrics(session, ids)
     now = datetime.now(UTC)
     rows = [_overview(a, latest.get(a.id), cid, now) for a, cid in found]
     if problems:

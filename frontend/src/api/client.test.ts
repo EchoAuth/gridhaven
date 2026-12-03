@@ -306,6 +306,10 @@ describe("system, tokens and share", () => {
     const ren = await call(200, () => api.agents.rename(7, "web"));
     expect(ren).toMatchObject({ url: "/api/agents/7", method: "PATCH" });
     expect(JSON.parse(ren.body as string)).toEqual({ name: "web" });
+    expect(
+      await call(200, () => api.fleet.list({ zone_id: 3, tag: "web", status: "warn", problems: true })),
+    ).toMatchObject({ url: "/api/fleet?zone_id=3&tag=web&status=warn&problems=true", method: "GET" });
+    expect(await call(200, () => api.fleet.list())).toMatchObject({ url: "/api/fleet" });
     expect(await call(200, () => api.enrolmentKeys.list())).toMatchObject({ url: "/api/enrolment-keys", method: "GET" });
     const key = await call(201, () => api.enrolmentKeys.create({ name: "fleet", tags: [], max_uses: 5 }));
     expect(key).toMatchObject({ url: "/api/enrolment-keys", method: "POST" });

@@ -2,6 +2,8 @@ import type {
   AgentDetail,
   AgentRange,
   AgentListParams,
+  FleetListParams,
+  FleetOut,
   AgentOverview,
   AgentSummary,
   AgentToken,
@@ -363,6 +365,17 @@ export const api = {
     revoke: (id: number) => request<void>("DELETE", `/agent-tokens/${id}`),
     rotate: (id: number) =>
       request<AgentTokenCreated>("POST", `/agent-tokens/${id}/rotate`),
+  },
+  fleet: {
+    list: (params: FleetListParams = {}) => {
+      const qs = new URLSearchParams();
+      if (params.zone_id !== undefined) qs.set("zone_id", String(params.zone_id));
+      if (params.tag) qs.set("tag", params.tag);
+      if (params.status) qs.set("status", params.status);
+      if (params.problems) qs.set("problems", "true");
+      const s = qs.toString();
+      return request<FleetOut>("GET", s ? `/fleet?${s}` : "/fleet");
+    },
   },
   agents: {
     rename: (id: number, name: string) =>

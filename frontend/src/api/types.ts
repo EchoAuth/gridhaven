@@ -563,6 +563,50 @@ export interface AgentListParams {
   problems?: boolean;
 }
 
+export type FleetStatus = "online" | "offline" | "ok" | "warn" | "degraded" | "unknown";
+
+export interface FleetListParams {
+  zone_id?: number;
+  tag?: string;
+  status?: FleetStatus;
+  problems?: boolean;
+}
+
+export interface FleetSpark {
+  cpu: (number | null)[];
+  mem: (number | null)[];
+}
+
+export interface FleetRow extends AgentOverview {
+  tags: string[];
+  zone_id: number | null;
+  zone_name: string | null;
+  load1: number | null;
+  cpu_pct: number | null;
+  mem_pct: number | null;
+  disk_pct: number | null;
+  uptime_s: number | null;
+  containers_up: number | null;
+  containers_total: number | null;
+  updates_pending: number;
+  updates_security: number;
+  cert_days_min: number | null;
+  spark: FleetSpark;
+}
+
+export interface FleetCounters {
+  total: number;
+  online: number;
+  offline: number;
+  problems: number;
+  need_updates: number;
+}
+
+export interface FleetOut {
+  counters: FleetCounters;
+  rows: FleetRow[];
+}
+
 export interface AgentToken {
   id: number;
   name: string;
