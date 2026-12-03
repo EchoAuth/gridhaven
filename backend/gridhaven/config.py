@@ -39,6 +39,9 @@ class Settings(BaseSettings):
     config_max_bytes: int = 1024 * 1024
     agent_metrics_days: int = 30
     agent_rate_per_min: int = 12
+    agent_ingest_per_s: float = 50
+    agent_ingest_burst: int = 100
+    agent_jitter_pct: int = 10
 
     @property
     def db_url(self) -> str:

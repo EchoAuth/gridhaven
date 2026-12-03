@@ -161,7 +161,7 @@ def test_enroll_without_canvas_conflicts(client: TestClient) -> None:
 def test_report_stores_metric_and_marks_up(client: TestClient) -> None:
     token, out = enrolled(client)
     res = client.post("/api/agent/report", json=report_body(), headers=auth(token))
-    assert res.status_code == 202 and res.json() == {"next_in_s": 30}
+    assert res.status_code == 202 and 27 <= res.json()["next_in_s"] <= 33
     with app_session() as s:
         metric = s.scalars(select(AgentMetric)).one()
         assert metric.cpu_pct == 12.5 and metric.disks_json[0]["mount"] == "/"

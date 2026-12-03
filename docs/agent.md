@@ -135,6 +135,14 @@ up to 2880 reports or 2 MiB, and sends them as a backlog when the connection ret
 exponential backoff with full jitter, from 5 s up to 5 minutes, and honour `Retry-After`. On
 SIGTERM the agent finishes the request in flight, saves its state and exits 0.
 
+## Large fleets
+
+The station jitters the `next_in_s` it returns to each agent by `GRIDHAVEN_AGENT_JITTER_PCT`
+(10% by default, at most 50%), so agents drift apart instead of reporting together. A global
+limit (`GRIDHAVEN_AGENT_INGEST_PER_S` and `GRIDHAVEN_AGENT_INGEST_BURST`) caps all reports; over it
+the station answers 429 `Server busy` with `Retry-After`, which the agent honours. A host is marked
+down only after three missed intervals, so jitter never flips a healthy agent.
+
 ## doctor
 
 ```sh

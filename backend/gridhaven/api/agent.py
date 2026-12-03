@@ -1,5 +1,7 @@
 """Endpoints the remote node agent calls, authenticated by its own `gha_` bearer token."""
 
+import math
+import random
 import secrets
 import threading
 import time
@@ -12,6 +14,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from sqlalchemy import select
 
 from gridhaven import agents
+from gridhaven.agent_ingest import get_limiter, jittered_interval, reset_limiter
 from gridhaven.api.deps import SessionDep
 from gridhaven.auth import hash_secret, new_secret
 from gridhaven.config import get_settings
@@ -34,6 +37,7 @@ def reset_rate_limits() -> None:
     """Forget every rate-limit window (tests)."""
     with _lock:
         _windows.clear()
+    reset_limiter()
 
 
 def _take_slot(slot: tuple[str, int], limit: int, now: float) -> int | None:
@@ -363,6 +367,12 @@ async def report(request: Request, token: AgentTokenDep, session: SessionDep) ->
         raise HTTPException(
             status_code=429, detail="Too many reports", headers={"Retry-After": str(wait)}
         )
+    busy = get_limiter().take()
+    if busy is not None:
+        retry = max(1, math.ceil(busy) + random.randint(0, 2))
+        raise HTTPException(
+            status_code=429, detail="Server busy", headers={"Retry-After": str(retry)}
+        )
     declared = request.headers.get("content-length", "")
     if declared.isdigit() and int(declared) > MAX_BODY:
         raise HTTPException(status_code=413, detail="Report too large")
@@ -382,4 +392,4 @@ async def report(request: Request, token: AgentTokenDep, session: SessionDep) ->
     _touch(token, now)
     data: dict[str, Any] = body.model_dump(mode="json")
     agents.record_report(session, agent, data, now)
-    return ReportOut(next_in_s=agent.interval_s)
+    return ReportOut(next_in_s=jittered_interval(agent.interval_s, settings.agent_jitter_pct))
