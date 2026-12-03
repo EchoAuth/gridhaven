@@ -548,7 +548,11 @@ export interface AgentPoint {
   at: string;
   cpu_pct: number | null;
   mem_pct: number | null;
+  cpu_max?: number | null;
+  mem_max?: number | null;
 }
+
+export type AgentRange = "1h" | "24h" | "7d" | "30d";
 
 export interface AgentDetail extends AgentOverview {
   history: AgentPoint[];

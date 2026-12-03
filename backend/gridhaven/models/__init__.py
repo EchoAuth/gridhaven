@@ -1,4 +1,10 @@
-from gridhaven.models.agent import Agent, AgentMetric, AgentToken, EnrolmentKey
+from gridhaven.models.agent import (
+    Agent,
+    AgentMetric,
+    AgentMetricRollup,
+    AgentToken,
+    EnrolmentKey,
+)
 from gridhaven.models.alert import (
     Alert,
     AlertKind,
@@ -34,6 +40,7 @@ from gridhaven.models.snmp import SnmpConfig
 __all__ = [
     "Agent",
     "AgentMetric",
+    "AgentMetricRollup",
     "AgentToken",
     "EnrolmentKey",
     "Alert",

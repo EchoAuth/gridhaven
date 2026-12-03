@@ -7,7 +7,7 @@ The heartbeat is an ordinary check of kind `agent`; its state goes through the s
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
-from sqlalchemy import delete, select
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from gridhaven import events_log
@@ -236,10 +236,12 @@ def sweep_offline(session: Session, now: datetime) -> int:
     return flipped
 
 
-def purge_metrics(session: Session, now: datetime, days: int) -> int:
-    res = session.execute(delete(AgentMetric).where(AgentMetric.at < now - timedelta(days=days)))
-    session.commit()
-    return res.rowcount or 0
+def purge_metrics(
+    session: Session, now: datetime, raw_hours: int, five_min_days: int, days: int
+) -> None:
+    from gridhaven.agent_rollups import purge
+
+    purge(session, now, raw_hours, five_min_days, days)
 
 
 def disk_pct(disk: dict[str, Any]) -> float | None:

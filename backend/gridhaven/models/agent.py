@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import JSON, DateTime, Float, ForeignKey, Index, String
+from sqlalchemy import JSON, DateTime, Float, ForeignKey, Index, String, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
 from gridhaven.db import Base, TimestampMixin, utcnow
@@ -89,3 +89,26 @@ class AgentMetric(Base):
     net_tx_bps: Mapped[float | None] = mapped_column(Float, default=None)
     disks_json: Mapped[list[dict[str, Any]]] = mapped_column(JSON, default=list)
     public_ip: Mapped[str] = mapped_column(String(64), default="")
+
+
+class AgentMetricRollup(Base):
+    """Avg and max of the raw samples in one complete 5 min or 1 h UTC bucket."""
+
+    __tablename__ = "agent_metric_rollups"
+    __table_args__ = (UniqueConstraint("agent_id", "bucket_s", "at", name="uq_agent_rollup"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    agent_id: Mapped[int] = mapped_column(ForeignKey("agents.id", ondelete="CASCADE"))
+    bucket_s: Mapped[int] = mapped_column()
+    at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    samples: Mapped[int] = mapped_column(default=0)
+    cpu_avg: Mapped[float | None] = mapped_column(Float, default=None)
+    cpu_max: Mapped[float | None] = mapped_column(Float, default=None)
+    mem_avg: Mapped[float | None] = mapped_column(Float, default=None)
+    mem_max: Mapped[float | None] = mapped_column(Float, default=None)
+    load1_avg: Mapped[float | None] = mapped_column(Float, default=None)
+    load1_max: Mapped[float | None] = mapped_column(Float, default=None)
+    net_rx_avg: Mapped[float | None] = mapped_column(Float, default=None)
+    net_rx_max: Mapped[float | None] = mapped_column(Float, default=None)
+    net_tx_avg: Mapped[float | None] = mapped_column(Float, default=None)
+    net_tx_max: Mapped[float | None] = mapped_column(Float, default=None)

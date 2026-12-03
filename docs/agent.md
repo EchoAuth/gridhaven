@@ -135,6 +135,15 @@ up to 2880 reports or 2 MiB, and sends them as a backlog when the connection ret
 exponential backoff with full jitter, from 5 s up to 5 minutes, and honour `Retry-After`. On
 SIGTERM the agent finishes the request in flight, saves its state and exits 0.
 
+## Metric retention
+
+The station keeps raw samples for `GRIDHAVEN_AGENT_METRICS_RAW_HOURS` (48). Every 5 minutes it
+rolls complete 5 min and 1 h buckets up into avg and max values, and the hourly cleanup then
+deletes raw samples that are rolled up and older than the raw window (the newest sample per agent
+always stays). 5 min rollups live for `GRIDHAVEN_AGENT_METRICS_5M_DAYS` (7) and hourly rollups
+for `GRIDHAVEN_AGENT_METRICS_DAYS` (30). `GET /api/nodes/{node_id}/agent?range=1h|24h|7d|30d`
+reads the tier that fits the range.
+
 ## Large fleets
 
 The station jitters the `next_in_s` it returns to each agent by `GRIDHAVEN_AGENT_JITTER_PCT`

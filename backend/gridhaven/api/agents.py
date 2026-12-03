@@ -1,4 +1,5 @@
 from datetime import UTC, datetime, timedelta
+from typing import Literal
 
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
@@ -7,7 +8,8 @@ from sqlalchemy import func, select
 from gridhaven import agents as agent_logic
 from gridhaven.api.agent_tokens import AgentSummary, summary_of
 from gridhaven.api.deps import SessionDep, UserDep, get_or_404
-from gridhaven.models import Agent, AgentMetric, Node
+from gridhaven.config import get_settings
+from gridhaven.models import Agent, AgentMetric, AgentMetricRollup, Node
 from gridhaven.schemas.agents import AgentDetail, AgentMetricOut, AgentOverview, AgentPoint
 
 router = APIRouter(prefix="/agents", tags=["agents"])
@@ -42,8 +44,10 @@ def rename_agent(
 # ---- read side: overview for Health and the device drawer ----------------------------------
 
 SEVERITY = {"degraded": 0, "warn": 1, "unknown": 2, "ok": 3}
-HISTORY_WINDOW = timedelta(hours=24)
 HISTORY_MAX = 288
+HISTORY_RANGES = {"1h": timedelta(hours=1), "24h": timedelta(hours=24)}
+WEEK_MAX = 336
+MONTH_MAX = 720
 
 nodes_router = APIRouter(tags=["agents"])
 
@@ -127,7 +131,11 @@ def list_agents(
 
 
 @nodes_router.get("/nodes/{node_id}/agent", response_model=AgentDetail)
-def node_agent(node_id: int, session: SessionDep) -> AgentDetail:
+def node_agent(
+    node_id: int,
+    session: SessionDep,
+    range: Literal["1h", "24h", "7d", "30d"] = "24h",  # noqa: A002
+) -> AgentDetail:
     agent = session.scalar(select(Agent).where(Agent.node_id == node_id))
     node = session.get(Node, node_id)
     if agent is None or node is None:
@@ -139,13 +147,67 @@ def node_agent(node_id: int, session: SessionDep) -> AgentDetail:
         .order_by(AgentMetric.at.desc(), AgentMetric.id.desc())
         .limit(1)
     )
-    rows = session.execute(
-        select(AgentMetric.at, AgentMetric.cpu_pct, AgentMetric.mem_pct)
-        .where(AgentMetric.agent_id == agent.id, AgentMetric.at >= now - HISTORY_WINDOW)
-        .order_by(AgentMetric.at, AgentMetric.id)
-    ).all()
-    if len(rows) > HISTORY_MAX:
-        stride = -(-len(rows) // HISTORY_MAX)
-        rows = rows[::-stride][::-1]
-    history = [AgentPoint(at=_utc(at), cpu_pct=cpu, mem_pct=mem) for at, cpu, mem in rows]
+    history = _history(session, agent.id, range, now)
     return AgentDetail(**_overview(agent, latest, node.canvas_id, now), history=history)
+
+
+def _stride(points: list[AgentPoint], limit: int) -> list[AgentPoint]:
+    if len(points) > limit:
+        stride = -(-len(points) // limit)
+        points = points[::-stride][::-1]
+    return points
+
+
+def _rollup_points(
+    session: SessionDep, agent_id: int, size: int, start: datetime, end: datetime | None
+) -> list[AgentPoint]:
+    stmt = select(AgentMetricRollup).where(
+        AgentMetricRollup.agent_id == agent_id,
+        AgentMetricRollup.bucket_s == size,
+        AgentMetricRollup.at >= start,
+    )
+    if end is not None:
+        stmt = stmt.where(AgentMetricRollup.at < end)
+    return [
+        AgentPoint(
+            at=_utc(r.at),
+            cpu_pct=r.cpu_avg,
+            mem_pct=r.mem_avg,
+            cpu_max=r.cpu_max,
+            mem_max=r.mem_max,
+        )
+        for r in session.scalars(stmt.order_by(AgentMetricRollup.at))
+    ]
+
+
+def _history(session: SessionDep, agent_id: int, window: str, now: datetime) -> list[AgentPoint]:
+    settings = get_settings()
+    if window in HISTORY_RANGES:
+        start = now - HISTORY_RANGES[window]
+        rows = session.execute(
+            select(AgentMetric.at, AgentMetric.cpu_pct, AgentMetric.mem_pct)
+            .where(AgentMetric.agent_id == agent_id, AgentMetric.at >= start)
+            .order_by(AgentMetric.at, AgentMetric.id)
+        ).all()
+        points: dict[datetime, AgentPoint] = {}
+        for at, cpu, mem in rows:
+            points[_utc(at)] = AgentPoint(at=_utc(at), cpu_pct=cpu, mem_pct=mem)
+        first_raw = min(points) if points else None
+        if first_raw is None or first_raw - start > timedelta(minutes=10):
+            # raw rows are gone for the start of the window: fill it from 5 min rollups
+            for p in _rollup_points(session, agent_id, 300, start, first_raw):
+                if first_raw is None or p.at + timedelta(seconds=300) <= first_raw:
+                    points.setdefault(p.at, p)
+        return _stride([points[k] for k in sorted(points)], HISTORY_MAX)
+    if window == "7d":
+        start = now - timedelta(days=7)
+        fine = now - timedelta(days=settings.agent_metrics_5m_days)
+        merged: dict[datetime, AgentPoint] = {}
+        if fine > start:
+            for p in _rollup_points(session, agent_id, 3600, start, fine):
+                merged[p.at] = p
+        for p in _rollup_points(session, agent_id, 300, max(start, fine), None):
+            merged[p.at] = p
+        return _stride([merged[k] for k in sorted(merged)], WEEK_MAX)
+    points_30 = _rollup_points(session, agent_id, 3600, now - timedelta(days=30), None)
+    return _stride(points_30, MONTH_MAX)

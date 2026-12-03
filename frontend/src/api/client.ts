@@ -1,5 +1,6 @@
 import type {
   AgentDetail,
+  AgentRange,
   AgentListParams,
   AgentOverview,
   AgentSummary,
@@ -368,12 +369,19 @@ export const api = {
       request<AgentSummary>("PATCH", `/agents/${id}`, { name }),
     list: (params: AgentListParams = {}) => {
       const qs = new URLSearchParams();
-      if (params.canvas_id !== undefined) qs.set("canvas_id", String(params.canvas_id));
+      if (params.canvas_id !== undefined)
+        qs.set("canvas_id", String(params.canvas_id));
       if (params.problems) qs.set("problems", "true");
       const s = qs.toString();
       return request<AgentOverview[]>("GET", s ? `/agents?${s}` : "/agents");
     },
-    forNode: (nodeId: number) => request<AgentDetail>("GET", `/nodes/${nodeId}/agent`),
+    forNode: (nodeId: number, range?: AgentRange) =>
+      request<AgentDetail>(
+        "GET",
+        range
+          ? `/nodes/${nodeId}/agent?range=${range}`
+          : `/nodes/${nodeId}/agent`,
+      ),
   },
   enrolmentKeys: {
     list: () => request<EnrolmentKey[]>("GET", "/enrolment-keys"),

@@ -15,6 +15,7 @@ EXPECTED = {
     "agent_tokens",
     "agents",
     "agent_metrics",
+    "agent_metric_rollups",
     "zones",
     "nodes",
     "links",

@@ -5,7 +5,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from gridhaven import agents
+from gridhaven import agent_rollups, agents
 from gridhaven.api import agent as agent_api
 from gridhaven.checks import scheduler
 from gridhaven.config import get_settings
@@ -232,8 +232,11 @@ def test_purge_metrics_and_run_due_skips_agent_checks(
         s.add(AgentMetric(agent_id=agent.id, at=now - timedelta(days=31)))
         s.add(AgentMetric(agent_id=agent.id, at=now - timedelta(days=29)))
         s.commit()
-        assert agents.purge_metrics(s, now, 30) == 1
-        assert s.scalar(select(func.count()).select_from(AgentMetric)) == 2
+        agent_rollups.rollup(s, now, 48)
+        agents.purge_metrics(s, now, 48, 7, 30)
+        # the 31 day old and 29 day old raw rows are rolled up first, then dropped; the
+        # newest raw row (the report above) stays
+        assert s.scalar(select(func.count()).select_from(AgentMetric)) == 1
 
     async def boom(_check):
         raise AssertionError("agent checks must not be probed")

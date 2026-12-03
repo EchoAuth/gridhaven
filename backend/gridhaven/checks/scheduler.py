@@ -7,7 +7,7 @@ from datetime import UTC, datetime, timedelta
 from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
-from gridhaven import agents, events_log
+from gridhaven import agent_rollups, agents, events_log
 from gridhaven.alerts import engine as alert_engine
 from gridhaven.alerts.dispatch import dispatch_due
 from gridhaven.checks import events
@@ -31,6 +31,7 @@ log = logging.getLogger(__name__)
 
 CONCURRENCY = 32
 PURGE_EVERY_S = 3600
+ROLLUP_EVERY_S = 300
 EVENT_DAYS = 30
 OBSERVED_SOURCES = (
     PortSource.lldp,
@@ -164,6 +165,7 @@ async def scheduler_loop(settings: Settings) -> None:
         return SessionLocal(bind=engine)
 
     last_purge: datetime | None = None
+    last_rollup: datetime | None = None
     snmp_task: asyncio.Task[None] | None = None
     alert_task: asyncio.Task[None] | None = None
 
@@ -195,6 +197,10 @@ async def scheduler_loop(settings: Settings) -> None:
                     snmp_task = asyncio.create_task(poll_snmp(now))
                 if alert_task is None or alert_task.done():
                     alert_task = asyncio.create_task(send_alerts(now))
+                if last_rollup is None or (now - last_rollup).total_seconds() >= ROLLUP_EVERY_S:
+                    with factory() as session:
+                        agent_rollups.rollup(session, now, settings.agent_metrics_raw_hours)
+                    last_rollup = now
                 if last_purge is None or (now - last_purge).total_seconds() >= PURGE_EVERY_S:
                     with factory() as session:
                         purge_old(
@@ -204,7 +210,13 @@ async def scheduler_loop(settings: Settings) -> None:
                             settings.observation_ttl_hours,
                         )
                         prune_logs(session, now)
-                        agents.purge_metrics(session, now, settings.agent_metrics_days)
+                        agents.purge_metrics(
+                            session,
+                            now,
+                            settings.agent_metrics_raw_hours,
+                            settings.agent_metrics_5m_days,
+                            settings.agent_metrics_days,
+                        )
                     last_purge = now
             except asyncio.CancelledError:
                 raise

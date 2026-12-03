@@ -25,6 +25,8 @@ class AgentPoint(BaseModel):
     at: datetime
     cpu_pct: float | None = None
     mem_pct: float | None = None
+    cpu_max: float | None = None
+    mem_max: float | None = None
 
 
 class AgentOverview(AgentSummary):

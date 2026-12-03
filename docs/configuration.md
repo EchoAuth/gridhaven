@@ -27,7 +27,9 @@ Gridhaven reads its settings from environment variables. Defaults suit a trial r
 | `GRIDHAVEN_ALERT_MAX_ATTEMPTS` | `6` | Send attempts per message before it is marked failed. Retries back off from 30 seconds, doubling each time. |
 | `GRIDHAVEN_TIMEZONE` | `UTC` | IANA timezone that per-check quiet hours are read in, for example `Europe/Berlin`. |
 | `GRIDHAVEN_CHECK_TICK_S` | `1.0` | Seconds between scheduler passes over due checks. |
-| `GRIDHAVEN_AGENT_METRICS_DAYS` | `30` | Days of agent metric samples to keep. |
+| `GRIDHAVEN_AGENT_METRICS_RAW_HOURS` | `48` | Hours of raw agent metric samples to keep. Older samples are rolled up into 5 min and 1 h buckets (avg and max) and then deleted, except the newest sample per agent. |
+| `GRIDHAVEN_AGENT_METRICS_5M_DAYS` | `7` | Days of 5 min agent metric rollups to keep. |
+| `GRIDHAVEN_AGENT_METRICS_DAYS` | `30` | Days of 1 h agent metric rollups to keep (and how far back a replayed backlog may reach). |
 | `GRIDHAVEN_AGENT_RATE_PER_MIN` | `12` | Reports one agent token may send per minute; more get 429 with `Retry-After`. |
 | `GRIDHAVEN_AGENT_INGEST_PER_S` | `50` | Reports per second the station accepts across all agent tokens; more get 429 `Server busy` with `Retry-After`. `0` means unlimited. |
 | `GRIDHAVEN_AGENT_INGEST_BURST` | `100` | Reports the global limit lets through in a burst before it starts refusing. |
