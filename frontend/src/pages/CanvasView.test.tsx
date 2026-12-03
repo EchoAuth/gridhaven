@@ -120,6 +120,38 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+describe("CanvasView agent zones", () => {
+  const agentNodes = Array.from({ length: 13 }, (_, i) => ({
+    ...detail.nodes[0],
+    id: 100 + i,
+    zone_id: 7,
+    label: `agent-${i}`,
+    meta: { agent: true },
+  }));
+  const zoned: CanvasDetail = {
+    ...detail,
+    node_count: 13,
+    zones: [
+      { id: 7, canvas_id: 1, name: "Fleet", kind: "zone", vlan_id: null, color: "", x: 0, y: 0, width: 400, height: 300, collapsed: false, ...stamp },
+    ] as unknown as CanvasDetail["zones"],
+    nodes: agentNodes,
+  };
+
+  it("collapses a big agent zone once, remembers it, and stays clean", async () => {
+    localStorage.clear();
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(ok(zoned)));
+    renderAt();
+    expect(await screen.findByText("0/13 online")).toBeTruthy();
+    expect(JSON.parse(localStorage.getItem("gridhaven.autoCollapsed.1")!)).toEqual([7]);
+    expect((screen.getByRole("button", { name: "Save layout" }) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "Expand zone Fleet" }));
+    cleanup();
+    renderAt();
+    expect(await screen.findByLabelText("Collapse zone Fleet")).toBeTruthy();
+    expect(screen.queryByText("0/13 online")).toBeNull();
+  });
+});
+
 describe("CanvasView", () => {
   it("shows a loading status first", () => {
     vi.stubGlobal("fetch", vi.fn().mockReturnValue(new Promise(() => {})));

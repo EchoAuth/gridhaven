@@ -67,6 +67,26 @@ describe("ZoneNode chip", () => {
   });
 });
 
+describe("ZoneNode agent counts", () => {
+  it("shows online and offline counts with an accessible label", () => {
+    mount({ agents: { total: 13, online: 12, offline: 1 }, childCount: 14 });
+    expect(screen.getByText("12/13 online").className).toContain("num");
+    expect(screen.getByText("1 offline")).toBeTruthy();
+    expect(screen.getByLabelText("14 devices, 12 of 13 agents online, 1 offline")).toBeTruthy();
+    expect(screen.queryByText("14 devices")).toBeNull();
+  });
+  it("omits the offline span when none are offline", () => {
+    mount({ agents: { total: 13, online: 13, offline: 0 } });
+    expect(screen.getByText("13/13 online")).toBeTruthy();
+    expect(screen.queryByText(/offline$/)).toBeNull();
+  });
+  it("shows neither when expanded", () => {
+    mount({ collapsed: false, agents: { total: 13, online: 12, offline: 1 } });
+    expect(screen.queryByText("12/13 online")).toBeNull();
+    expect(screen.queryByText("1 offline")).toBeNull();
+  });
+});
+
 describe("ZoneNode expanded", () => {
   it("offers Collapse with aria-expanded true and no handles or count", () => {
     const { container, data } = mount({ collapsed: false });

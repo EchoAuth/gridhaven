@@ -146,6 +146,8 @@ reads the tier that fits the range.
 
 ## Large fleets
 
+On the Map, a collapsed zone holding agent nodes shows `online/total online` (plus `N offline` when any are down), and a zone with more than 12 agent nodes starts collapsed the first time this browser opens the canvas.
+
 The station jitters the `next_in_s` it returns to each agent by `GRIDHAVEN_AGENT_JITTER_PCT`
 (10% by default, at most 50%), so agents drift apart instead of reporting together. A global
 limit (`GRIDHAVEN_AGENT_INGEST_PER_S` and `GRIDHAVEN_AGENT_INGEST_BURST`) caps all reports; over it

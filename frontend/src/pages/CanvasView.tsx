@@ -53,6 +53,7 @@ import { backgroundProps, useResolvedPattern } from "../canvas/canvasPattern";
 import { autoLayout } from "../canvas/autoLayout";
 import { lodForZoom, type Lod } from "../canvas/lod";
 import { buildLayout } from "../canvas/layout";
+import { agentCounts, autoCollapseZoneIds, readAutoCollapsed, writeAutoCollapsed } from "../canvas/agentZones";
 import { CHIP_H, CHIP_W, collapseView, worstStatus } from "../canvas/collapse";
 import { edgeTypes, nodeTypes } from "../canvas/registry";
 import { applyLayoutToFlow, assignParallel, linkToEdge, nodeToFlow, toFlow } from "../canvas/toFlow";
@@ -188,9 +189,19 @@ function Editor({
     initial.edges,
   );
   const edgesRef = useRef(edges);
-  const [collapsed, setCollapsed] = useState(
-    () => new Set(detail.zones.filter((z) => z.collapsed).map((z) => `z-${z.id}`)),
-  );
+  const [collapsed, setCollapsed] = useState(() => {
+    const ids = new Set(detail.zones.filter((z) => z.collapsed).map((z) => `z-${z.id}`));
+    const seen = readAutoCollapsed(detail.id);
+    const fresh = autoCollapseZoneIds(detail, seen);
+    if (fresh.length > 0) {
+      for (const id of fresh) {
+        ids.add(`z-${id}`);
+        seen.add(id);
+      }
+      writeAutoCollapsed(detail.id, seen);
+    }
+    return ids;
+  });
   const collapsedRef = useRef(collapsed);
   useEffect(() => {
     collapsedRef.current = collapsed;
@@ -824,8 +835,13 @@ function Editor({
   const view = useMemo(() => {
     const statusOf = (n: DeviceFlowNode) => toFaceplateStatus(statuses.get(n.data.apiId));
     const kids = new Map<string, (ReturnType<typeof statusOf>)[]>();
+    const kidAgents = new Map<string, { agent?: boolean; status?: ReturnType<typeof statusOf> }[]>();
     for (const n of nodes) {
-      if (n.type === "device" && n.parentId) kids.set(n.parentId, [...(kids.get(n.parentId) ?? []), statusOf(n)]);
+      if (n.type === "device" && n.parentId) {
+        const status = statusOf(n);
+        kids.set(n.parentId, [...(kids.get(n.parentId) ?? []), status]);
+        kidAgents.set(n.parentId, [...(kidAgents.get(n.parentId) ?? []), { agent: n.data.agent, status }]);
+      }
     }
     const withStatus = nodes.map((n): FlowNode => {
       if (n.type === "device") {
@@ -837,7 +853,7 @@ function Editor({
       const worst = list.length > 0 ? (worstStatus(list) ?? "unknown") : undefined;
       return {
         ...n,
-        data: { ...n.data, collapsed: false, childCount: list.length, worst, onToggle: toggleZone },
+        data: { ...n.data, collapsed: false, childCount: list.length, worst, agents: agentCounts(kidAgents.get(n.id) ?? []), onToggle: toggleZone },
       };
     });
     return collapseView(withStatus, edges, collapsed);

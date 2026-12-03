@@ -22,6 +22,8 @@ export interface ZoneNodeData extends Record<string, unknown> {
   collapsed: boolean;
   childCount: number;
   worst: FaceplateStatus | undefined;
+  /** Agent node counts; absent when the zone holds no agent nodes. */
+  agents?: { total: number; online: number; offline: number };
   onToggle?: (id: string) => void;
 }
 

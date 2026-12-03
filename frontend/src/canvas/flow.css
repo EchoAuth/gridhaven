@@ -131,6 +131,17 @@
   line-height: 16px;
   color: var(--muted);
 }
+.flow-zone__counts {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+  flex: none;
+  white-space: nowrap;
+}
+.flow-zone__count--down {
+  color: var(--down);
+}
 .flow-zone__dot.faceplate__status {
   position: static;
   flex: none;

@@ -8,6 +8,10 @@ export function countLabel(n: number): string {
   return `${n} ${n === 1 ? "device" : "devices"}`;
 }
 
+function agentsLabel(devices: number, a: { total: number; online: number; offline: number }): string {
+  return `${countLabel(devices)}, ${a.online} of ${a.total} agents online, ${a.offline} offline`;
+}
+
 export default function ZoneNode({ id, data, selected, isConnectable }: NodeProps<ZoneFlowNode>) {
   const custom = /^#[0-9a-f]{3,8}$/i.test(data.color ?? "");
   const style = custom ? ({ "--zone-color": data.color } as CSSProperties) : undefined;
@@ -65,7 +69,22 @@ export default function ZoneNode({ id, data, selected, isConnectable }: NodeProp
         )}
         {collapsed && (
           <>
-            <span className="flow-zone__count num">{countLabel(data.childCount)}</span>
+            {data.agents ? (
+              <span
+                className="flow-zone__counts"
+                title={agentsLabel(data.childCount, data.agents)}
+                aria-label={agentsLabel(data.childCount, data.agents)}
+              >
+                <span className="flow-zone__count num">
+                  {data.agents.online}/{data.agents.total} online
+                </span>
+                {data.agents.offline > 0 && (
+                  <span className="flow-zone__count flow-zone__count--down num">{data.agents.offline} offline</span>
+                )}
+              </span>
+            ) : (
+              <span className="flow-zone__count num">{countLabel(data.childCount)}</span>
+            )}
             {data.childCount > 0 && data.worst && (
               <span
                 className={`faceplate__status faceplate__status--${data.worst} flow-zone__dot`}
