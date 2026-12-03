@@ -20,12 +20,17 @@ STAGE="$(mktemp -d)"
 trap 'rm -rf "$STAGE"' EXIT
 
 (cd frontend && npm ci && npm run build)
+(cd agent && npm ci && npm run build)
 
 mkdir -p "$STAGE/$NAME/backend" "$OUT"
 cp backend/pyproject.toml "$STAGE/$NAME/backend/"
 tar -C backend --exclude='__pycache__' --exclude='*.pyc' --exclude='tests' -cf - gridhaven |
   tar -C "$STAGE/$NAME/backend" -xf -
 cp -R frontend/dist "$STAGE/$NAME/static"
+mkdir -p "$STAGE/$NAME/agent"
+for f in gridhaven-agent.mjs gridhaven-agent.mjs.sha256 install.sh; do
+  cp "agent/dist/$f" "$STAGE/$NAME/agent/"
+done
 cp LICENSE .env.example "$STAGE/$NAME/"
 printf '%s\n' "$VERSION" >"$STAGE/$NAME/VERSION"
 

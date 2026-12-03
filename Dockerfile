@@ -6,6 +6,13 @@ RUN npm ci
 COPY frontend/ ./
 RUN npm run build
 
+FROM node:22-bookworm-slim AS agent
+WORKDIR /src/agent
+COPY agent/package.json agent/package-lock.json ./
+RUN npm ci
+COPY agent/ ./
+RUN npm run build
+
 FROM python:3.12-slim-bookworm AS runtime
 LABEL org.opencontainers.image.source="https://github.com/gridhaven/gridhaven" \
       org.opencontainers.image.licenses="MIT" \
@@ -21,6 +28,7 @@ COPY backend/gridhaven ./backend/gridhaven
 RUN pip install --no-cache-dir ./backend && rm -rf /build
 
 COPY --from=frontend /src/frontend/dist /app/static
+COPY --from=agent /src/agent/dist /app/agent
 
 RUN groupadd --gid 10001 gridhaven \
     && useradd --uid 10001 --gid 10001 --no-create-home --shell /usr/sbin/nologin gridhaven \
@@ -29,6 +37,7 @@ RUN groupadd --gid 10001 gridhaven \
 
 ENV GRIDHAVEN_DATA_DIR=/data \
     GRIDHAVEN_STATIC_DIR=/app/static \
+    GRIDHAVEN_AGENT_DIST_DIR=/app/agent \
     GRIDHAVEN_PORT=8080 \
     PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1

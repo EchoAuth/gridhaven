@@ -16,6 +16,7 @@ class Settings(BaseSettings):
     tunnel_metrics_url: str = ""
     tunnel_timeout_s: float = 2.0
     static_dir: Path | None = None
+    agent_dist_dir: Path | None = Path(__file__).resolve().parents[2] / "agent" / "dist"
     database_url: str | None = None
     seed_demo: bool = False
     checks_enabled: bool = True

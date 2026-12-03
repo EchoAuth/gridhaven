@@ -15,6 +15,7 @@ Gridhaven reads its settings from environment variables. Defaults suit a trial r
 | `GRIDHAVEN_TUNNEL_METRICS_URL` | empty | cloudflared metrics address, for example `http://cloudflared:2000`. Empty means the Tunnel card cannot read state. |
 | `GRIDHAVEN_TUNNEL_TIMEOUT_S` | `2.0` | Seconds to wait for the metrics endpoint. |
 | `GRIDHAVEN_STATIC_DIR` | unset | Directory of built frontend files to serve. Set by the Docker image and installer. |
+| `GRIDHAVEN_AGENT_DIST_DIR` | `<repo>/agent/dist` | Directory holding `gridhaven-agent.mjs`, its `.sha256` and `install.sh`, served under `/agent/`. Set by the Docker image and installer. |
 | `GRIDHAVEN_DATABASE_URL` | unset | Full SQLAlchemy URL. When unset, SQLite at `<data dir>/gridhaven.db` is used. |
 | `GRIDHAVEN_SEED_DEMO` | `false` | Fill an empty database with a demo canvas at startup. `.env.example` sets it to `true`. |
 | `GRIDHAVEN_CHECKS_ENABLED` | `true` | Run the background health check scheduler. |

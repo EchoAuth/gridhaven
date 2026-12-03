@@ -155,6 +155,7 @@ print_env() {
 GRIDHAVEN_SECRET_KEY=$(gen_secret)
 GRIDHAVEN_DATA_DIR=$DATA_DIR
 GRIDHAVEN_STATIC_DIR=$CURRENT/static
+GRIDHAVEN_AGENT_DIST_DIR=$CURRENT/agent
 GRIDHAVEN_PORT=$PORT
 EOF
 }
@@ -464,6 +465,7 @@ ensure_env_file() {
   # Fill in anything an older file lacks, never touching existing values.
   env_set GRIDHAVEN_DATA_DIR "$DATA_DIR"
   env_set GRIDHAVEN_STATIC_DIR "$CURRENT/static"
+  env_set GRIDHAVEN_AGENT_DIST_DIR "$CURRENT/agent"
   env_set GRIDHAVEN_PORT "$PORT"
   grep -q '^GRIDHAVEN_SECRET_KEY=.' "$ENV_FILE" || env_set GRIDHAVEN_SECRET_KEY "$(gen_secret)" replace
   [ "$PORT_EXPLICIT" -eq 0 ] || env_set GRIDHAVEN_PORT "$PORT" replace

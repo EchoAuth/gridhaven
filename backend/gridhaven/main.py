@@ -10,6 +10,7 @@ from fastapi.responses import FileResponse, JSONResponse
 
 from gridhaven.api import (
     agent,
+    agent_files,
     agent_tokens,
     agents,
     alert_rules,
@@ -173,6 +174,7 @@ def create_app() -> FastAPI:
     protected.include_router(system.router)
     api.include_router(protected)
     app.include_router(api)
+    app.include_router(agent_files.router)
 
     static_dir = settings.static_dir or DEFAULT_STATIC_DIR
     index = static_dir / "index.html"
@@ -181,7 +183,7 @@ def create_app() -> FastAPI:
 
         @app.get("/{path:path}", include_in_schema=False)
         def spa(path: str) -> FileResponse:
-            if path == "api" or path.startswith("api/"):
+            if path in ("api", "agent") or path.startswith(("api/", "agent/")):
                 raise HTTPException(status_code=404, detail="Not Found")
             candidate = (root / path).resolve()
             if path and candidate.is_file() and candidate.is_relative_to(root):
