@@ -16,6 +16,7 @@ const Docs = lazy(() => import("./pages/Docs"));
 const Models = lazy(() => import("./pages/Models"));
 const ModelEditor = lazy(() => import("./pages/ModelEditor"));
 const Import = lazy(() => import("./pages/Import"));
+const Fleet = lazy(() => import("./pages/Fleet"));
 const Health = lazy(() => import("./pages/Health"));
 const Backups = lazy(() => import("./pages/Backups"));
 const Power = lazy(() => import("./pages/Power"));
@@ -64,6 +65,7 @@ export const appChildren: RouteObject[] = [
   { path: "canvas/:id", element: <CanvasView /> },
   { path: "services", element: <Services /> },
   { path: "health", element: <Health /> },
+  { path: "fleet", element: <Fleet /> },
   { path: "backups", element: <Backups /> },
   { path: "power", element: <Power /> },
   { path: "updates", element: <Updates /> },

@@ -8,6 +8,7 @@ import {
   DocsIcon,
   DomainsIcon,
   ExposureIcon,
+  FleetIcon,
   FloorPlanIcon,
   HealthIcon,
   ImportIcon,
@@ -41,6 +42,7 @@ export const NAV_GROUPS: NavGroup[] = [
     items: [
       { to: "/services", label: "Services", Icon: ServicesIcon, keywords: ["uptime", "checks"] },
       { to: "/health", label: "Health", Icon: HealthIcon, keywords: ["status", "problems"] },
+      { to: "/fleet", label: "Fleet", Icon: FleetIcon, keywords: ["agents", "vps", "hosts"] },
       { to: "/alerts", label: "Alerts", Icon: AlertsIcon, keywords: ["notifications", "targets"] },
       { to: "/logs", label: "Logs", Icon: LogsIcon, keywords: ["syslog", "events"] },
     ],

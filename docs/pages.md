@@ -88,6 +88,23 @@ Data: manual, checks (an HTTPS check records the server certificate) and plugin 
 item that has not been seen for 24 hours reads as `unknown`.
 Route: `/health`
 
+### Fleet
+
+One table of every agent: status, last seen, load, CPU, RAM and disk, uptime, containers, pending
+updates (with a security count), the soonest certificate expiry, agent version and 24 h CPU and RAM
+trends. Counters above the table (Total, Online, Offline, Problems, Need updates) double as filters.
+
+- Filter by zone, tag and status, or switch on "Only problems". Filters and the sort order live in
+  the URL, so a reload keeps them.
+- Sort on any column; the default puts offline hosts first, then degraded, warn and OK.
+- Group by zone or first tag; each group shows how many of its agents are online.
+- Click a row, or press Enter on it, to open the agent's node on its canvas. Agents not placed on a
+  canvas are not clickable.
+- Refreshes every 30 seconds while the tab is visible, or press Refresh.
+
+Data: agent reports (see [agent.md](agent.md)).
+Route: `/fleet`
+
 ### Alerts
 
 Shows open and resolved alerts, the messages sent for each, notification targets and rules.

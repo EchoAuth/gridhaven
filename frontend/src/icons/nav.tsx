@@ -207,6 +207,14 @@ export const HealthIcon = (p: SVGProps<SVGSVGElement>) => (
   </Icon>
 );
 
+export const FleetIcon = (p: SVGProps<SVGSVGElement>) => (
+  <Icon {...p}>
+    <rect x="3" y="3" width="14" height="4" rx="1" />
+    <rect x="3" y="9" width="14" height="4" rx="1" />
+    <path d="M6 5h1M6 11h1M3 16h14" />
+  </Icon>
+);
+
 export const AlertsIcon = (p: SVGProps<SVGSVGElement>) => (
   <Icon {...p}>
     <path d="M5 8a5 5 0 0 1 10 0c0 4 1.5 5 1.5 5h-13S5 12 5 8z" />
