@@ -14,7 +14,8 @@ const metrics = {
 function setup(over: Partial<Config> = {}) {
   const stateDir = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "gha-")), "s");
   const cfg: Config = {
-    url: "http://h", tags: [], intervalS: 30, stateDir, once: true, ...over,
+    url: "http://h", tags: [], intervalS: 30, stateDir, once: true,
+    docker: null, units: [], updates: null, tlsHosts: [], ...over,
   };
   const logs: string[] = [];
   const client = {
@@ -209,5 +210,55 @@ describe("runAgent", () => {
     const sent = client.report.mock.calls as unknown as [string, { errors?: string[] }][];
     expect(sent[0]?.[1].errors).toEqual(["collector: proc unreadable"]);
     expect(sent[1]?.[1].errors).toBeUndefined();
+  });
+
+  describe("extras", () => {
+    const keys = ["containers", "units", "updates", "certs"];
+    const sent = (client: ReturnType<typeof setup>["client"]) =>
+      (client.report.mock.calls as unknown as [string, Record<string, unknown>][])[0]?.[1] as Record<string, unknown>;
+    const fakes = () => ({
+      docker: async () => [{ name: "web", image: "nginx", state: "running", health: "none" as const, status: "Up" }],
+      systemd: async () => [{ name: "nginx.service", active: "active", sub: "running" }],
+      updates: async () => ({ manager: "apt" as const, checked_at: "2030-01-01T00:00:00.000Z", items: [] }),
+      tls: async () => [{ host: "h", port: 443, expires_at: null, days_left: null, issuer: "", subject: "", error: "x" }],
+    });
+
+    it("sends none of the keys when everything is disabled", async () => {
+      const { cfg, client, deps } = setup({ token: "gha_t" });
+      await runAgent(cfg, deps);
+      const body = sent(client);
+      for (const k of keys) expect(body).not.toHaveProperty(k);
+    });
+
+    it("sends all four when enabled", async () => {
+      const { cfg, client, deps } = setup({ token: "gha_t" });
+      await runAgent(cfg, { ...deps, extras: fakes() });
+      const body = sent(client);
+      for (const k of keys) expect(body).toHaveProperty(k);
+    });
+
+    it("a throwing docker adds an error and the report is still sent", async () => {
+      const { cfg, client, deps } = setup({ token: "gha_t" });
+      const f = fakes();
+      f.docker = async () => {
+        throw new Error("socket gone");
+      };
+      expect(await runAgent(cfg, { ...deps, extras: f })).toBe(0);
+      const body = sent(client);
+      expect(body).not.toHaveProperty("containers");
+      expect(body).toHaveProperty("units");
+      expect(body["errors"]).toEqual(["docker: socket gone"]);
+    });
+
+    it("never writes extras to the backlog", async () => {
+      const { cfg, client, deps, stateDir } = setup({ token: "gha_t" });
+      client.report.mockRejectedValueOnce(new HttpError(500, "boom"));
+      await runAgent(cfg, { ...deps, extras: fakes() });
+      const buf = new OfflineBuffer(stateDir);
+      const [item] = buf.peek(5);
+      expect(item).toBeDefined();
+      for (const k of keys) expect(item).not.toHaveProperty(k);
+      expect(JSON.stringify(item)).not.toContain("nginx");
+    });
   });
 });

@@ -9,6 +9,10 @@ export interface Config {
   intervalS: number;
   stateDir: string;
   once: boolean;
+  docker: { socket: string } | null;
+  units: string[];
+  updates: { everyS: number } | null;
+  tlsHosts: { host: string; port: number }[];
 }
 
 export type ReadFile = (path: string) => string | null;
@@ -40,6 +44,8 @@ const VALUE_FLAGS: Record<string, string> = {
   "--tags": "AGENT_TAGS",
   "--interval": "GRIDHAVEN_INTERVAL",
   "--state-dir": "GRIDHAVEN_STATE_DIR",
+  "--units": "GRIDHAVEN_UNITS",
+  "--tls-hosts": "GRIDHAVEN_TLS_HOSTS",
   "--env-file": "--env-file",
 };
 
@@ -65,6 +71,37 @@ export function parseFlags(argv: string[]): { values: Record<string, string>; on
     values[target] = val;
   }
   return { values, once };
+}
+
+const MAX_UNITS = 100;
+const MAX_TLS_HOSTS = 50;
+
+function parseUnits(raw: string | undefined): string[] {
+  const out: string[] = [];
+  for (const part of (raw ?? "").split(",")) {
+    const u = part.trim();
+    if (!u) continue;
+    if (!/^[A-Za-z0-9][A-Za-z0-9:_.@\\-]*$/.test(u)) throw new ConfigError(`GRIDHAVEN_UNITS: invalid unit "${u}"`);
+    const full = /\.(service|socket|timer|mount|target|path|slice|scope|swap|automount|device)$/.test(u) ? u : `${u}.service`;
+    if (!out.includes(full)) out.push(full);
+  }
+  if (out.length > MAX_UNITS) throw new ConfigError(`GRIDHAVEN_UNITS: at most ${MAX_UNITS} units`);
+  return out;
+}
+
+function parseTlsHosts(raw: string | undefined): { host: string; port: number }[] {
+  const out: { host: string; port: number }[] = [];
+  for (const part of (raw ?? "").split(",")) {
+    const entry = part.trim();
+    if (!entry) continue;
+    const m = /^(\[[0-9A-Fa-f:]+\]|[A-Za-z0-9](?:[A-Za-z0-9.-]*[A-Za-z0-9])?)(?::(\d{1,5}))?$/.exec(entry);
+    const port = m?.[2] === undefined ? 443 : Number(m[2]);
+    if (!m || port < 1 || port > 65535) throw new ConfigError(`GRIDHAVEN_TLS_HOSTS: invalid entry "${entry}"`);
+    const host = (m[1] as string).replace(/^\[|\]$/g, "");
+    out.push({ host, port });
+  }
+  if (out.length > MAX_TLS_HOSTS) throw new ConfigError(`GRIDHAVEN_TLS_HOSTS: at most ${MAX_TLS_HOSTS} hosts`);
+  return out;
 }
 
 export function loadConfig(
@@ -135,6 +172,16 @@ export function loadConfig(
     .map((t) => t.trim())
     .filter(Boolean);
 
+  const dockerOn = ["1", "true"].includes((get("GRIDHAVEN_DOCKER") ?? "").toLowerCase());
+  let updates: { everyS: number } | null = { everyS: 21600 };
+  if (get("GRIDHAVEN_UPDATES") === "0") updates = null;
+  const rawEvery = get("GRIDHAVEN_UPDATES_EVERY");
+  if (updates && rawEvery !== undefined) {
+    const n = Number(rawEvery);
+    if (!Number.isFinite(n)) throw new ConfigError("GRIDHAVEN_UPDATES_EVERY must be a number of seconds");
+    updates = { everyS: Math.max(600, Math.round(n)) };
+  }
+
   return {
     url,
     token,
@@ -144,5 +191,9 @@ export function loadConfig(
     intervalS,
     stateDir: get("GRIDHAVEN_STATE_DIR") ?? "/var/lib/gridhaven-agent",
     once,
+    docker: dockerOn ? { socket: get("GRIDHAVEN_DOCKER_SOCKET") ?? "/var/run/docker.sock" } : null,
+    units: parseUnits(get("GRIDHAVEN_UNITS")),
+    updates,
+    tlsHosts: parseTlsHosts(get("GRIDHAVEN_TLS_HOSTS")),
   };
 }

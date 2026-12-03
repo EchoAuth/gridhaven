@@ -114,5 +114,15 @@ export async function runDoctor(argv: string[], deps: DoctorDeps): Promise<numbe
     line("warn", "buffer", `cannot read: ${(e as Error).message}`);
   }
 
+  if (cfg.docker) {
+    if (fs.existsSync(cfg.docker.socket)) line("ok", "docker", `socket ${cfg.docker.socket}`);
+    else line("warn", "docker", `socket ${cfg.docker.socket} not found`);
+  }
+  if (cfg.units.length > 0) line("ok", "systemd", `${cfg.units.length} units: ${cfg.units.join(", ")}`.slice(0, 120));
+  if (cfg.updates) line("ok", "updates", `checked every ${cfg.updates.everyS} s`);
+  if (cfg.tlsHosts.length > 0) {
+    line("ok", "tls", `${cfg.tlsHosts.length} hosts: ${cfg.tlsHosts.map((h) => `${h.host}:${h.port}`).join(", ")}`.slice(0, 120));
+  }
+
   return failed ? 1 : 0;
 }

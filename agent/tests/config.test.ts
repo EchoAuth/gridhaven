@@ -70,4 +70,41 @@ describe("loadConfig", () => {
       expect((e as Error).message).not.toMatch(/secret123x/);
     }
   });
+
+  describe("extras", () => {
+    it("defaults", () => {
+      const c = loadConfig([], base, files({}));
+      expect(c.docker).toBeNull();
+      expect(c.units).toEqual([]);
+      expect(c.updates).toEqual({ everyS: 21600 });
+      expect(c.tlsHosts).toEqual([]);
+    });
+
+    it("docker, updates switches", () => {
+      const c = loadConfig([], { ...base, GRIDHAVEN_DOCKER: "1", GRIDHAVEN_DOCKER_SOCKET: "/s.sock" }, files({}));
+      expect(c.docker).toEqual({ socket: "/s.sock" });
+      expect(loadConfig([], { ...base, GRIDHAVEN_DOCKER: "1" }, files({})).docker).toEqual({ socket: "/var/run/docker.sock" });
+      expect(loadConfig([], { ...base, GRIDHAVEN_UPDATES: "0" }, files({})).updates).toBeNull();
+      expect(loadConfig([], { ...base, GRIDHAVEN_UPDATES_EVERY: "5" }, files({})).updates).toEqual({ everyS: 600 });
+      expect(loadConfig([], { ...base, GRIDHAVEN_UPDATES_EVERY: "7200" }, files({})).updates).toEqual({ everyS: 7200 });
+    });
+
+    it("suffixes units and enforces the limit", () => {
+      expect(loadConfig([], { ...base, GRIDHAVEN_UNITS: "nginx.service, sshd,docker.socket" }, files({})).units).toEqual([
+        "nginx.service", "sshd.service", "docker.socket",
+      ]);
+      expect(loadConfig(["--units", "a,b"], base, files({})).units).toEqual(["a.service", "b.service"]);
+      const many = Array.from({ length: 101 }, (_, i) => `u${i}`).join(",");
+      expect(() => loadConfig([], { ...base, GRIDHAVEN_UNITS: many }, files({}))).toThrow(ConfigError);
+      expect(() => loadConfig([], { ...base, GRIDHAVEN_UNITS: "--now" }, files({}))).toThrow(ConfigError);
+    });
+
+    it("parses tls hosts and names a bad entry", () => {
+      expect(loadConfig([], { ...base, GRIDHAVEN_TLS_HOSTS: "a.test, b.test:8443" }, files({})).tlsHosts).toEqual([
+        { host: "a.test", port: 443 }, { host: "b.test", port: 8443 },
+      ]);
+      expect(() => loadConfig([], { ...base, GRIDHAVEN_TLS_HOSTS: "ok.test,bad host" }, files({}))).toThrow(/bad host/);
+      expect(() => loadConfig(["--tls-hosts", "x.test:99999"], base, files({}))).toThrow(/x\.test:99999/);
+    });
+  });
 });

@@ -4,6 +4,7 @@ import { nextDelayMs, retryAfterMs } from "./backoff.js";
 import { OfflineBuffer } from "./buffer.js";
 import { ClockSkew } from "./clock.js";
 import { Client, HttpError, type EnrollBody, type ReportBody } from "./client.js";
+import { collectExtras, createExtras, type Extras } from "./extras/index.js";
 import type { Config, ReadFile } from "./config.js";
 import { loadState, machineId, saveState, type State } from "./state.js";
 import { VERSION } from "./version.js";
@@ -36,6 +37,8 @@ export interface Deps {
   /** Graceful shutdown: stop sleeping, finish the in-flight request, persist, return 0. */
   signal?: AbortSignal;
   collect?: (prev: Sample | null) => Promise<{ metrics: Metrics; sample: Sample }>;
+  /** Optional collectors (tests inject fakes); default built from the config. */
+  extras?: Extras;
   /** Stop the loop when this returns true (tests). */
   stopped?: () => boolean;
 }
@@ -67,6 +70,7 @@ export async function runAgent(cfg: Config, deps: Deps): Promise<number> {
   const { client, log, sleep, signal } = deps;
   const doCollect = deps.collect ?? collect;
   const clock = deps.clock ?? new ClockSkew();
+  const extras = deps.extras ?? createExtras(cfg);
   const rand = deps.random ?? Math.random;
   const state = loadState(cfg.stateDir);
   const buffer = deps.buffer ?? new OfflineBuffer(cfg.stateDir);
@@ -191,6 +195,10 @@ export async function runAgent(cfg: Config, deps: Deps): Promise<number> {
       }
       if (collected) {
         const { metrics } = collected;
+        const extraFields = await collectExtras(extras, (kind, e) => {
+          log(`${kind} collector failed: ${(e as Error).message}`);
+          addError(kind, e);
+        });
         const sentAt = clock.now().toISOString();
         let res: { next_in_s: number } | undefined;
         for (;;) {
@@ -201,6 +209,7 @@ export async function runAgent(cfg: Config, deps: Deps): Promise<number> {
             sent_at: sentAt,
             version: VERSION,
             ...metrics,
+            ...extraFields,
             public_ip: null,
           };
           if (batch.length > 0) body.backlog = batch;

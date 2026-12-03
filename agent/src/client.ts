@@ -1,4 +1,5 @@
 import type { Metrics } from "./collect.js";
+import type { ExtraFields } from "./extras/index.js";
 import { VERSION } from "./version.js";
 
 export class HttpError extends Error {
@@ -31,7 +32,7 @@ export interface EnrollResult {
   token?: string;
   cloned?: boolean;
 }
-export interface ReportBody {
+export interface ReportBody extends ExtraFields {
   agent_uid: string;
   sent_at: string;
   version: string;

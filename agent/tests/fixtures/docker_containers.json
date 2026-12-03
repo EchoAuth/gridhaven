@@ -1,0 +1,6 @@
+[
+  {"Id":"a1b2c3d4e5f60718","Names":["/web"],"Image":"nginx:1.27","State":"running","Status":"Up 3 hours (healthy)"},
+  {"Id":"b1b2c3d4e5f60718","Names":["/db","/web/db"],"Image":"postgres:16","State":"running","Status":"Up 3 hours (unhealthy)"},
+  {"Id":"c1b2c3d4e5f60718","Names":["/cache"],"Image":"redis:7","State":"running","Status":"Up 5 seconds (health: starting)"},
+  {"Id":"d1b2c3d4e5f60718","Names":["/job"],"Image":"alpine","State":"exited","Status":"Exited (0) 2 days ago"}
+]

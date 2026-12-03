@@ -18,6 +18,8 @@ Usage: gridhaven-agent [options]
   --tags <a,b>         Comma separated tags (AGENT_TAGS)
   --interval <s>       Report interval, 10-3600, default 30 (GRIDHAVEN_INTERVAL)
   --state-dir <dir>    State directory (GRIDHAVEN_STATE_DIR)
+  --units <a,b>        systemd units to report, e.g. nginx.service,sshd (GRIDHAVEN_UNITS)
+  --tls-hosts <h,h:p>  TLS hosts whose certificate expiry to report (GRIDHAVEN_TLS_HOSTS)
   --env-file <path>    Env file (default /etc/gridhaven-agent.env, then ./.env)
   --once               Report once and exit
   --help, --version
