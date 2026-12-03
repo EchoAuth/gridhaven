@@ -123,6 +123,22 @@ class DiskIn(BaseModel):
     total_bytes: int = Field(ge=0)
 
 
+class BacklogIn(BaseModel):
+    """A sample the agent buffered while offline; `sent_at` is when it was taken."""
+
+    model_config = ConfigDict(extra="ignore")
+
+    sent_at: datetime
+    uptime_s: int = Field(ge=0)
+    cpu_pct: float = Field(ge=0)
+    load1: float = Field(ge=0)
+    mem_pct: float = Field(ge=0)
+    swap_pct: float = Field(ge=0)
+    disks: list[DiskIn] = Field(max_length=64)
+    net_rx_bps: float = Field(ge=0)
+    net_tx_bps: float = Field(ge=0)
+
+
 class ReportIn(BaseModel):
     model_config = ConfigDict(extra="ignore")
 
@@ -138,6 +154,8 @@ class ReportIn(BaseModel):
     net_rx_bps: float = Field(ge=0)
     net_tx_bps: float = Field(ge=0)
     public_ip: str | None = Field(default=None, max_length=64)
+    backlog: list[BacklogIn] = Field(default=[], max_length=50)
+    errors: list[Annotated[str, Field(max_length=200)]] = Field(default=[], max_length=10)
 
 
 class ReportOut(BaseModel):

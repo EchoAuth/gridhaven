@@ -33,6 +33,7 @@ class AgentOverview(AgentSummary):
     latest: AgentMetricOut | None = None
     health: AgentHealth = "unknown"
     problems: list[str] = Field(default_factory=list)
+    errors: list[str] = Field(default_factory=list)
 
 
 class AgentDetail(AgentOverview):

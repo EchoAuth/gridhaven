@@ -104,12 +104,55 @@ def ensure_node(session: Session, agent: Agent) -> Node:
     return node
 
 
+def _store_backlog(
+    session: Session, agent: Agent, backlog: list[dict[str, Any]], now: datetime, days: int
+) -> None:
+    """Store buffered samples at their own time, clamped to the retention window.
+
+    Samples whose time already exists for this agent are skipped, so a replay after a lost
+    response does not double up. Heartbeat and last_seen are not touched.
+    """
+    oldest = now - timedelta(days=days)
+    seen = {
+        _aware(at)
+        for at in session.scalars(
+            select(AgentMetric.at).where(AgentMetric.agent_id == agent.id, AgentMetric.at >= oldest)
+        )
+    }
+    for item in backlog:
+        at = _aware(datetime.fromisoformat(str(item["sent_at"])))
+        at = min(max(at, oldest), now)
+        if at in seen:
+            continue
+        seen.add(at)
+        session.add(
+            AgentMetric(
+                agent_id=agent.id,
+                at=at,
+                cpu_pct=item.get("cpu_pct"),
+                load1=item.get("load1"),
+                mem_pct=item.get("mem_pct"),
+                swap_pct=item.get("swap_pct"),
+                uptime_s=item.get("uptime_s"),
+                net_rx_bps=item.get("net_rx_bps"),
+                net_tx_bps=item.get("net_tx_bps"),
+                disks_json=item.get("disks") or [],
+                public_ip="",
+            )
+        )
+
+
 def record_report(session: Session, agent: Agent, data: dict[str, Any], now: datetime) -> None:
     """Store one metric sample, mark the agent seen and record the heartbeat as up."""
     from gridhaven.checks.scheduler import _record
+    from gridhaven.config import get_settings
 
+    data = dict(data)
+    backlog = data.pop("backlog", None) or []
     if agent.node_id is None or agent.check_id is None:
         ensure_node(session, agent)
+    if backlog:
+        _store_backlog(session, agent, backlog, now, get_settings().agent_metrics_days)
     session.add(
         AgentMetric(
             agent_id=agent.id,

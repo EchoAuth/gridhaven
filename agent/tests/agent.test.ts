@@ -2,6 +2,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
+import { OfflineBuffer } from "../src/buffer.js";
 import { ExitError, runAgent, type Deps } from "../src/agent.js";
 import { HttpError } from "../src/client.js";
 import type { Config } from "../src/config.js";
@@ -21,7 +22,7 @@ function setup(over: Partial<Config> = {}) {
     enrollKey: vi.fn(async () => ({
       agent_id: 1, node_id: 7, interval_s: 30, server_time: "", agent_uid: "server-uid-1234", token: "gha_issued_tok",
     })),
-    report: vi.fn(async () => ({ next_in_s: 30 })),
+    report: vi.fn<(token: string, body: unknown) => Promise<{ next_in_s: number }>>(async () => ({ next_in_s: 30 })),
   };
   const deps: Deps = {
     client,
@@ -100,5 +101,113 @@ describe("runAgent", () => {
     expect(await runAgent(cfg, deps)).toBe(0);
     expect(client.report).toHaveBeenCalledTimes(2);
     expect(logs.some((l) => l.includes("report failed: network down"))).toBe(true);
+  });
+
+  it("buffers failed reports and replays them as backlog after a success", async () => {
+    const { cfg, client, deps, stateDir } = setup({ token: "gha_t", once: false });
+    let n = 0;
+    deps.stopped = () => n >= 4;
+    client.report.mockImplementation(async () => {
+      n++;
+      if (n <= 3) throw new Error("down");
+      return { next_in_s: 10 };
+    });
+    expect(await runAgent(cfg, deps)).toBe(0);
+    const calls = client.report.mock.calls as unknown as [string, { backlog?: unknown[] }][];
+    expect(calls[3]?.[1].backlog).toHaveLength(3);
+    expect(new OfflineBuffer(stateDir).size()).toBe(0);
+  });
+
+  it("keeps the buffer when a replay fails", async () => {
+    const { cfg, client, deps, stateDir } = setup({ token: "gha_t", once: false });
+    let n = 0;
+    deps.stopped = () => n >= 3;
+    client.report.mockImplementation(async (_t: string, b: unknown) => {
+      n++;
+      if ((b as { backlog?: unknown[] }).backlog) throw new HttpError(503, "busy");
+      throw new Error("down");
+    });
+    await runAgent(cfg, deps);
+    expect(new OfflineBuffer(stateDir).size()).toBe(3);
+  });
+
+  it("429 with Retry-After sleeps that long", async () => {
+    const { cfg, client, deps } = setup({ token: "gha_t", once: false });
+    const sleeps: number[] = [];
+    deps.stopped = () => sleeps.length >= 1;
+    deps.sleep = async (ms) => {
+      sleeps.push(ms);
+    };
+    client.report.mockImplementation(async () => {
+      throw new HttpError(429, "slow down", "20");
+    });
+    await runAgent(cfg, deps);
+    expect(sleeps).toEqual([20000]);
+  });
+
+  it("413 halves the backlog batch", async () => {
+    const { cfg, client, deps, stateDir } = setup({ token: "gha_t", once: false });
+    const seed = new OfflineBuffer(stateDir);
+    for (let i = 0; i < 8; i++) seed.push({ sent_at: `2030-01-01T00:00:0${i}Z`, ...metrics });
+    let n = 0;
+    deps.stopped = () => n >= 3;
+    const sizes: number[] = [];
+    client.report.mockImplementation(async (_t: string, b: unknown) => {
+      n++;
+      const len = (b as { backlog?: unknown[] }).backlog?.length ?? 0;
+      sizes.push(len);
+      if (len > 2) throw new HttpError(413, "too large");
+      return { next_in_s: 10 };
+    });
+    await runAgent(cfg, deps);
+    expect(sizes.slice(0, 3)).toEqual([8, 4, 2]);
+  });
+
+  it("corrects sent_at by the server clock offset", async () => {
+    const { cfg, client, deps, logs } = setup({ token: "gha_t" });
+    const serverNow = Date.now() + 120_000;
+    client.enroll.mockResolvedValue({
+      agent_id: 1, node_id: 7, interval_s: 30, server_time: new Date(serverNow).toISOString(),
+    });
+    await runAgent(cfg, deps);
+    const calls = client.report.mock.calls as unknown as [string, { sent_at: string }][];
+    const sent = Date.parse(calls[0]?.[1].sent_at as string);
+    expect(Math.abs(sent - serverNow)).toBeLessThan(1000);
+    expect(logs.some((l) => /behind the server/.test(l))).toBe(true);
+  });
+
+  it("aborting during sleep returns 0 and persists the buffer", async () => {
+    const { cfg, client, deps, stateDir } = setup({ token: "gha_t", once: false });
+    const ac = new AbortController();
+    deps.signal = ac.signal;
+    client.report.mockRejectedValue(new Error("down"));
+    deps.sleep = async () => {
+      ac.abort();
+    };
+    expect(await runAgent(cfg, deps)).toBe(0);
+    expect(client.report).toHaveBeenCalledTimes(1);
+    expect(fs.existsSync(path.join(stateDir, "buffer.jsonl"))).toBe(true);
+    expect(new OfflineBuffer(stateDir).size()).toBe(1);
+  });
+
+  it("sends collector errors once, then clears them after success", async () => {
+    const { cfg, client, deps } = setup({ token: "gha_t", once: false });
+    let calls = 0;
+    const good = deps.collect as NonNullable<Deps["collect"]>;
+    deps.collect = async (p) => {
+      calls++;
+      if (calls === 1) throw new Error("proc unreadable");
+      return good(p);
+    };
+    let reports = 0;
+    deps.stopped = () => reports >= 2;
+    client.report.mockImplementation(async () => {
+      reports++;
+      return { next_in_s: 10 };
+    });
+    await runAgent(cfg, deps);
+    const sent = client.report.mock.calls as unknown as [string, { errors?: string[] }][];
+    expect(sent[0]?.[1].errors).toEqual(["collector: proc unreadable"]);
+    expect(sent[1]?.[1].errors).toBeUndefined();
   });
 });

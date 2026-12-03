@@ -86,6 +86,7 @@ def _overview(
         "latest": _metric_out(latest) if latest is not None else None,
         "health": state,
         "problems": problems,
+        "errors": [str(e) for e in report.get("errors") or []],
     }
 
 

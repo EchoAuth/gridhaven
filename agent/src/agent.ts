@@ -1,5 +1,8 @@
 import os from "node:os";
 import { collect, type Metrics, type Sample } from "./collect.js";
+import { nextDelayMs, retryAfterMs } from "./backoff.js";
+import { OfflineBuffer } from "./buffer.js";
+import { ClockSkew } from "./clock.js";
 import { Client, HttpError, type EnrollBody, type ReportBody } from "./client.js";
 import type { Config, ReadFile } from "./config.js";
 import { loadState, machineId, saveState, type State } from "./state.js";
@@ -14,11 +17,24 @@ export class ExitError extends Error {
   }
 }
 
+const BATCH_MAX = 50;
+const ERRORS_MAX = 10;
+const ERROR_LEN = 200;
+const GRACE_MS = 5000;
+const REPLAY_GAP_MS = 5000;
+
 export interface Deps {
   client: Pick<Client, "enroll" | "enrollKey" | "report">;
   readFile: ReadFile;
   log: (line: string) => void;
-  sleep: (ms: number) => Promise<void>;
+  /** Resolve after `ms`, or as soon as `signal` aborts. */
+  sleep: (ms: number, signal?: AbortSignal) => Promise<void>;
+  clock?: ClockSkew;
+  buffer?: OfflineBuffer;
+  /** Random source for backoff jitter (tests). */
+  random?: () => number;
+  /** Graceful shutdown: stop sleeping, finish the in-flight request, persist, return 0. */
+  signal?: AbortSignal;
   collect?: (prev: Sample | null) => Promise<{ metrics: Metrics; sample: Sample }>;
   /** Stop the loop when this returns true (tests). */
   stopped?: () => boolean;
@@ -48,35 +64,97 @@ function enrollBody(cfg: Config, state: State, readFile: ReadFile): EnrollBody {
 }
 
 export async function runAgent(cfg: Config, deps: Deps): Promise<number> {
-  const { client, log, sleep } = deps;
+  const { client, log, sleep, signal } = deps;
   const doCollect = deps.collect ?? collect;
+  const clock = deps.clock ?? new ClockSkew();
+  const rand = deps.random ?? Math.random;
   const state = loadState(cfg.stateDir);
+  const buffer = deps.buffer ?? new OfflineBuffer(cfg.stateDir);
   let interval = cfg.intervalS;
+
+  const errors: string[] = [];
+  const addError = (kind: string, e: unknown): void => {
+    const msg = e instanceof Error ? e.message : String(e);
+    errors.push(`${kind}: ${msg}`.slice(0, ERROR_LEN));
+    if (errors.length > ERRORS_MAX) errors.shift();
+  };
+  const isAborted = (): boolean => signal?.aborted === true || deps.stopped?.() === true;
+  const safe = (what: string, fn: () => void): void => {
+    try {
+      fn();
+    } catch (e) {
+      log(`${what} failed: ${(e as Error).message}`);
+      addError("buffer", e);
+    }
+  };
+
+  /** Wait for a request, but give up 5 s after an abort. */
+  const grace = <T>(p: Promise<T>): Promise<T> => {
+    if (!signal) return p;
+    return new Promise<T>((resolve, reject) => {
+      let timer: NodeJS.Timeout | undefined;
+      const onAbort = (): void => {
+        timer = setTimeout(() => reject(new Error("shutdown before the request finished")), GRACE_MS);
+        timer.unref();
+      };
+      if (signal.aborted) onAbort();
+      else signal.addEventListener("abort", onAbort, { once: true });
+      const done = (): void => {
+        clearTimeout(timer);
+        signal.removeEventListener("abort", onAbort);
+      };
+      p.then(
+        (v) => {
+          done();
+          resolve(v);
+        },
+        (err: unknown) => {
+          done();
+          reject(err as Error);
+        },
+      );
+    });
+  };
+
+  const finish = (code: number): number => {
+    safe("saving buffer", () => buffer.flush());
+    safe("saving state", () => saveState(cfg.stateDir, state));
+    return code;
+  };
+
+  const observeEnrol = (serverTime: string | undefined): void => {
+    clock.observe(serverTime);
+  };
 
   const enrol = async (): Promise<void> => {
     const body = enrollBody(cfg, state, deps.readFile);
     if (cfg.token) {
-      const r = await client.enroll(cfg.token, body);
+      const r = await grace(client.enroll(cfg.token, body));
       state.node_id = r.node_id;
       interval = r.interval_s ?? interval;
+      observeEnrol(r.server_time);
     } else if (state.token) {
       // token saved from a previous key enrolment
-      const r = await client.enroll(state.token, body);
+      const r = await grace(client.enroll(state.token, body));
       state.node_id = r.node_id;
       interval = r.interval_s ?? interval;
+      observeEnrol(r.server_time);
     } else if (cfg.key) {
       if (!body.machine_id) throw new ExitError(2, "enrolment key needs /etc/machine-id");
-      const r = await client.enrollKey(cfg.key, body);
+      const r = await grace(client.enrollKey(cfg.key, body));
       if (r.token) state.token = r.token;
       if (r.agent_uid) state.agent_uid = r.agent_uid;
       state.node_id = r.node_id;
       interval = r.interval_s ?? interval;
+      observeEnrol(r.server_time);
     }
     saveState(cfg.stateDir, state);
     log(`enrolled as node ${state.node_id ?? "?"} (uid ${state.agent_uid})`);
   };
 
   const tokenNow = (): string => (cfg.token ?? state.token) as string;
+  const tokenRejected = (): ExitError =>
+    new ExitError(2, "token rejected (401): create a new token in Settings > Agents");
 
   try {
     await enrol();
@@ -86,32 +164,83 @@ export async function runAgent(cfg: Config, deps: Deps): Promise<number> {
     }
     if (e instanceof ExitError) throw e;
     log(`enrolment failed: ${(e as Error).message}`);
-    if (cfg.once) return 1;
+    addError("enrol", e);
+    if (cfg.once) return finish(1);
     // keep trying on the next loop via the 409 path
   }
 
   let prev: Sample | null = null;
   let reenrolled = false;
+  let attempt = 0;
+  let batchSize = BATCH_MAX;
+  let warned = false;
+
   for (;;) {
-    let delay = interval;
+    if (isAborted()) return finish(0);
+    let delayMs = interval * 1000;
+    let failed = false;
     try {
-      const { metrics, sample } = await doCollect(prev);
-      prev = sample;
-      const body: ReportBody = {
-        agent_uid: state.agent_uid,
-        sent_at: new Date().toISOString(),
-        version: VERSION,
-        ...metrics,
-        public_ip: null,
-      };
-      const res = await client.report(tokenNow(), body);
-      reenrolled = false;
-      delay = res.next_in_s;
-      log(`reported cpu=${metrics.cpu_pct}% mem=${metrics.mem_pct}% next in ${delay}s`);
-    } catch (e) {
-      if (e instanceof HttpError && e.status === 401) {
-        throw new ExitError(2, "token rejected (401): create a new token in Settings > Agents");
+      let collected: { metrics: Metrics; sample: Sample } | null = null;
+      try {
+        collected = await doCollect(prev);
+        prev = collected.sample;
+      } catch (e) {
+        log(`collector failed: ${(e as Error).message}`);
+        addError("collector", e);
+        failed = true;
       }
+      if (collected) {
+        const { metrics } = collected;
+        const sentAt = clock.now().toISOString();
+        let res: { next_in_s: number } | undefined;
+        for (;;) {
+          const batch = buffer.peek(batchSize);
+          const sentErrors = errors.slice();
+          const body: ReportBody = {
+            agent_uid: state.agent_uid,
+            sent_at: sentAt,
+            version: VERSION,
+            ...metrics,
+            public_ip: null,
+          };
+          if (batch.length > 0) body.backlog = batch;
+          if (sentErrors.length > 0) body.errors = sentErrors;
+          try {
+            res = await grace(client.report(tokenNow(), body));
+            safe("clearing buffer", () => buffer.drop(batch.length));
+            errors.splice(0, sentErrors.length);
+            break;
+          } catch (e) {
+            if (e instanceof HttpError && e.status === 413 && batch.length > 1) {
+              batchSize = Math.max(1, Math.floor(batch.length / 2));
+              continue;
+            }
+            if (e instanceof HttpError && e.status === 422 && batch.length > 0) {
+              // the stored backlog is invalid; discard it rather than retry forever
+              safe("clearing buffer", () => buffer.drop(batch.length));
+              addError("report", e);
+              log(`backlog rejected (${e.detail}); dropped ${batch.length} samples`);
+              continue;
+            }
+            // keep this sample for the next successful report
+            const retryable =
+              !(e instanceof HttpError) || e.status >= 500 || e.status === 429 || e.status === 408;
+            if (retryable || (e instanceof HttpError && e.status === 409)) {
+              safe("saving sample", () => buffer.push({ sent_at: sentAt, ...metrics }));
+            }
+            throw e;
+          }
+        }
+        reenrolled = false;
+        attempt = 0;
+        if (batchSize < BATCH_MAX && buffer.size() === 0) batchSize = BATCH_MAX;
+        delayMs = Math.max(1, res.next_in_s) * 1000;
+        if (buffer.size() > 0) delayMs = Math.min(delayMs, REPLAY_GAP_MS);
+        log(`reported cpu=${metrics.cpu_pct}% mem=${metrics.mem_pct}% next in ${Math.round(delayMs / 1000)}s`);
+      }
+    } catch (e) {
+      if (e instanceof HttpError && e.status === 401) throw tokenRejected();
+      if (isAborted()) return finish(0);
       if (e instanceof HttpError && e.status === 409 && !reenrolled) {
         reenrolled = true;
         log("server does not know this agent; enrolling again");
@@ -119,19 +248,26 @@ export async function runAgent(cfg: Config, deps: Deps): Promise<number> {
           await enrol();
           continue;
         } catch (e2) {
-          if (e2 instanceof HttpError && e2.status === 401) {
-            throw new ExitError(2, "token rejected (401): create a new token in Settings > Agents");
-          }
+          if (e2 instanceof HttpError && e2.status === 401) throw tokenRejected();
           log(`re-enrolment failed: ${(e2 as Error).message}`);
+          addError("enrol", e2);
         }
       } else {
         log(`report failed: ${(e as Error).message}`);
+        addError("report", e);
       }
-      if (cfg.once) return 1;
+      failed = true;
+      const wait = e instanceof HttpError ? retryAfterMs(e.retryAfter, Date.now()) : null;
+      delayMs = wait ?? nextDelayMs(attempt, { rand });
+      attempt++;
     }
-    if (cfg.once && !reenrolled) return 0;
-    if (deps.stopped?.()) return 0;
-    await sleep(Math.max(1, delay) * 1000);
-    if (deps.stopped?.()) return 0;
+    const warning = clock.skewWarning();
+    if (warning && !warned) log(warning);
+    warned = warning !== null;
+    if (failed && cfg.once) return finish(1);
+    if (!failed && cfg.once && !reenrolled) return finish(0);
+    if (isAborted()) return finish(0);
+    await sleep(Math.max(1000, delayMs), signal);
+    if (isAborted()) return finish(0);
   }
 }

@@ -1,12 +1,15 @@
 import fs from "node:fs";
 import { ExitError, runAgent } from "./agent.js";
+import { ClockSkew } from "./clock.js";
 import { Client } from "./client.js";
+import { runDoctor } from "./doctor.js";
 import { ConfigError, loadConfig, type ReadFile } from "./config.js";
 import { VERSION } from "./version.js";
 
 const HELP = `gridhaven-agent ${VERSION}
 
 Usage: gridhaven-agent [options]
+       gridhaven-agent doctor [options]   check config, server, clock and state; exit 1 on failure
 
   --url <url>          Main station URL (GRIDHAVEN_URL)
   --token <gha_...>    Agent token (GRIDHAVEN_AGENT_TOKEN)
@@ -42,13 +45,39 @@ async function main(): Promise<number> {
     console.log(VERSION);
     return 0;
   }
+  if (argv[0] === "doctor") {
+    return runDoctor(argv.slice(1), { env: process.env, readFile, print: (l) => console.log(l) });
+  }
+  const ac = new AbortController();
+  let signals = 0;
+  const onSignal = (name: string): void => {
+    signals++;
+    if (signals > 1) process.exit(130);
+    log(`${name} received, shutting down`);
+    ac.abort();
+  };
+  process.on("SIGTERM", () => onSignal("SIGTERM"));
+  process.on("SIGINT", () => onSignal("SIGINT"));
   try {
     const cfg = loadConfig(argv, process.env, readFile);
+    const clock = new ClockSkew();
     return await runAgent(cfg, {
-      client: new Client(cfg.url),
+      client: new Client(cfg.url, fetch, (d) => clock.observe(d)),
+      clock,
+      signal: ac.signal,
       readFile,
       log,
-      sleep: (ms) => new Promise((r) => setTimeout(r, ms)),
+      sleep: (ms, signal) =>
+        new Promise<void>((resolve) => {
+          const done = (): void => {
+            clearTimeout(timer);
+            signal?.removeEventListener("abort", done);
+            resolve();
+          };
+          const timer = setTimeout(done, ms);
+          if (signal?.aborted) done();
+          else signal?.addEventListener("abort", done, { once: true });
+        }),
     });
   } catch (e) {
     if (e instanceof ConfigError) {

@@ -256,3 +256,67 @@ def test_checks_api_rejects_agent_kind(client: TestClient) -> None:
     assert client.patch(f"/api/checks/{check_id}", json={"kind": "agent"}).status_code == 422
     assert client.patch(f"/api/checks/{check_id}", json={"alert_enabled": True}).status_code == 200
     assert client.post(f"/api/checks/{check_id}/run").status_code == 422
+
+
+def _sample(at: datetime) -> dict:
+    body = report_body()
+    for k in ("agent_uid", "version", "public_ip"):
+        body.pop(k)
+    body["sent_at"] = at.isoformat()
+    return body
+
+
+def test_backlog_lands_at_sent_at_clamped_and_deduped(client: TestClient) -> None:
+    token, _ = enrolled(client)
+    now = datetime.now(UTC)
+    days = get_settings().agent_metrics_days
+    stamps = [now - timedelta(minutes=m) for m in (30, 20, 10)]
+    backlog = [_sample(t) for t in stamps]
+    backlog.append(_sample(now - timedelta(days=days + 5)))
+    backlog.append(_sample(now + timedelta(hours=2)))
+    body = {**report_body(), "backlog": backlog, "errors": ["collector: boom"]}
+    res = client.post("/api/agent/report", json=body, headers=auth(token))
+    assert res.status_code == 202, res.text
+    with app_session() as s:
+        ats = sorted(
+            a.replace(tzinfo=UTC) if a.tzinfo is None else a
+            for a in s.scalars(select(AgentMetric.at))
+        )
+        assert len(ats) == 6  # 5 backlog + the live sample
+        for t in stamps:
+            assert any(abs((a - t).total_seconds()) < 1 for a in ats)
+        assert (now - ats[0]).total_seconds() >= days * 86400 - 5  # clamped up to retention
+        assert ats[0] > now - timedelta(days=days, minutes=1)
+        assert ats[-1] <= datetime.now(UTC) + timedelta(seconds=1)  # future clamped
+    # replaying the same samples does not duplicate those that kept their own time
+    client.post("/api/agent/report", json=body, headers=auth(token))
+    with app_session() as s:
+        for t in stamps:
+            n = s.scalar(
+                select(func.count(AgentMetric.id)).where(
+                    AgentMetric.at.between(
+                        t.replace(tzinfo=None) - timedelta(seconds=1),
+                        t.replace(tzinfo=None) + timedelta(seconds=1),
+                    )
+                )
+            )
+            assert n == 1
+
+
+def test_backlog_over_50_is_422(client: TestClient) -> None:
+    token, _ = enrolled(client)
+    now = datetime.now(UTC)
+    body = {**report_body(), "backlog": [_sample(now - timedelta(seconds=i)) for i in range(51)]}
+    assert client.post("/api/agent/report", json=body, headers=auth(token)).status_code == 422
+    body = {**report_body(), "errors": ["x"] * 11}
+    assert client.post("/api/agent/report", json=body, headers=auth(token)).status_code == 422
+    body = {**report_body(), "errors": ["x" * 201]}
+    assert client.post("/api/agent/report", json=body, headers=auth(token)).status_code == 422
+
+
+def test_errors_visible_in_agents_list(client: TestClient) -> None:
+    token, _ = enrolled(client)
+    body = {**report_body(), "errors": ["report: HTTP 503", "collector: boom"]}
+    assert client.post("/api/agent/report", json=body, headers=auth(token)).status_code == 202
+    rows = client.get("/api/agents").json()
+    assert rows[0]["errors"] == ["report: HTTP 503", "collector: boom"]
