@@ -141,6 +141,9 @@ describe("Fleet outdated", () => {
       sha256: null,
       outdated: 1,
       total: 2,
+      rollout_pct: 100,
+      rollout_source: "env",
+      eligible: 1,
     });
     setup();
     await screen.findByRole("table");

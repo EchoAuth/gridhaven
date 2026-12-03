@@ -368,6 +368,8 @@ export const api = {
       request<AgentTokenCreated>("POST", `/agent-tokens/${id}/rotate`),
   },
   agentRelease: () => request<AgentRelease>("GET", "/agent-release"),
+  setAgentRollout: (pct: number) =>
+    request<AgentRelease>("PUT", "/agent-release/rollout", { rollout_pct: pct }),
   fleet: {
     list: (params: FleetListParams = {}) => {
       const qs = new URLSearchParams();

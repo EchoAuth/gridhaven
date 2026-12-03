@@ -17,7 +17,7 @@ const key = (o = {}) => ({
 });
 
 let release: { status?: number; body?: unknown } = {
-  body: { latest_version: null, sha256: null, outdated: 0, total: 0 },
+  body: { latest_version: null, sha256: null, outdated: 0, total: 0, rollout_pct: 100, rollout_source: "env", eligible: 0 },
 };
 
 function route(over: Record<string, Handler> = {}, tokens: unknown[] = [tok()], keys: unknown[] = []) {
@@ -100,6 +100,8 @@ describe("AgentsSection list", () => {
     let fail = true;
     stubFetch((_m, url) => {
       if (url === "/api/agent-tokens") return fail ? { status: 500, body: { detail: "boom" } } : { body: [] };
+      if (url === "/api/agent-release")
+        return { body: { latest_version: null, sha256: null, outdated: 0, total: 0, rollout_pct: 100, rollout_source: "env", eligible: 0 } };
       return { body: [] };
     });
     render(<AgentsSection />);

@@ -520,6 +520,9 @@ export interface AgentRelease {
   sha256: string | null;
   outdated: number;
   total: number;
+  rollout_pct: number;
+  rollout_source: "setting" | "env";
+  eligible: number;
 }
 
 export type AgentHealth = "ok" | "warn" | "degraded" | "unknown";

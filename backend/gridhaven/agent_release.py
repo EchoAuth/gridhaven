@@ -1,18 +1,24 @@
 """The newest agent release the server knows about, and the version comparison behind "Outdated"."""
 
+import hashlib
 import json
 import re
 import threading
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Literal
+
+from sqlalchemy.orm import Session
 
 from gridhaven.config import get_settings
+from gridhaven.models import Setting
 
 _VERSION = re.compile(r"^v?(\d+)\.(\d+)\.(\d+)(?:[-+].*)?$")
 _lock = threading.Lock()
 _cache: dict[Path, tuple[int, "AgentRelease | None"]] = {}
 
 
+ROLLOUT_KEY = "agent.rollout_pct"
 BUNDLE_NAME = "gridhaven-agent.mjs"
 BUNDLE_URL = f"/agent/{BUNDLE_NAME}"
 _SHA256 = re.compile(r"^[0-9a-f]{64}$")
@@ -81,9 +87,23 @@ def latest_version() -> str | None:
     return release.version if release else None
 
 
-def update_offer(version: str, self_update: bool) -> UpdateOffer | None:
-    """An offer to replace the agent's bundle, only for an opted-in, outdated agent."""
-    if not self_update:
+def rollout_bucket(agent_uid: str) -> int:
+    """A fixed bucket 0..99 for an agent, so a wider percentage keeps every earlier agent."""
+    return int(hashlib.sha256(agent_uid.encode()).hexdigest()[:8], 16) % 100
+
+
+def rollout_pct(session: Session) -> tuple[int, Literal["setting", "env"]]:
+    """The staged rollout percentage: the stored setting if valid, else the environment default."""
+    row = session.get(Setting, ROLLOUT_KEY)
+    value = row.value_json if row is not None else None
+    if isinstance(value, int) and not isinstance(value, bool) and 0 <= value <= 100:
+        return value, "setting"
+    return get_settings().agent_rollout_pct, "env"
+
+
+def update_offer(version: str, self_update: bool, agent_uid: str, pct: int) -> UpdateOffer | None:
+    """An offer to replace the bundle, only for an opted-in, outdated agent in the rollout."""
+    if not self_update or rollout_bucket(agent_uid) >= pct:
         return None
     release = latest_release()
     if release is None or not is_outdated(version, release.version):

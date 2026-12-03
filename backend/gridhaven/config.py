@@ -1,7 +1,7 @@
 from functools import lru_cache
 from pathlib import Path
 
-from pydantic import Field
+from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -47,6 +47,12 @@ class Settings(BaseSettings):
     agent_jitter_pct: int = 10
     agent_metric_flush_ms: int = 1000
     agent_metric_batch_max: int = 500
+    agent_rollout_pct: int = 100
+
+    @field_validator("agent_rollout_pct")
+    @classmethod
+    def _clamp_rollout(cls, v: int) -> int:
+        return max(0, min(100, v))
 
     @property
     def db_url(self) -> str:

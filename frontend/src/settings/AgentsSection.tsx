@@ -6,6 +6,7 @@ import {
   type KeyboardEvent,
 } from "react";
 import { api } from "../api/client";
+import AgentRollout from "./AgentRollout";
 import type { AgentRelease, AgentToken, AgentTokenCreated } from "../api/types";
 import AddAgentDialog from "./AddAgentDialog";
 import { envFile, installCommand } from "./agentInstall";
@@ -230,6 +231,8 @@ export default function AgentsSection() {
           </p>
         )
       )}
+
+      <AgentRollout />
 
       {mutError && (
         <p className="settings__error" role="alert">

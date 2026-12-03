@@ -155,6 +155,10 @@ An agent started with `GRIDHAVEN_SELF_UPDATE=1` (or `--self-update`) tells the s
 
 Self-update is skipped under npx and in Docker (the image sets `GRIDHAVEN_IN_DOCKER=1`), and when the running file is not a `.mjs` bundle; the agent logs why once. In Docker, update the image instead. The one-liner installer takes `--self-update`: it writes `GRIDHAVEN_SELF_UPDATE=1` to the env file, gives the service user ownership of the install folder and bundle, and adds the folder to the unit's `ReadWritePaths`. Without the flag nothing changes.
 
+### Staged rollout
+
+The server offers the update only to a share of agents. Each agent has a fixed bucket from 0 to 99 derived from its `agent_uid`, and gets the offer when its bucket is below the rollout percentage. Raising the percentage widens the same set of agents, nobody is reshuffled. The default is `GRIDHAVEN_AGENT_ROLLOUT_PCT` (100); set it in Settings > Agents to override it. `0` pauses updates for everyone. Outdated chips do not depend on the rollout.
+
 ## Large fleets
 
 On the Map, a collapsed zone holding agent nodes shows `online/total online` (plus `N offline` when any are down), and a zone with more than 12 agent nodes starts collapsed the first time this browser opens the canvas.

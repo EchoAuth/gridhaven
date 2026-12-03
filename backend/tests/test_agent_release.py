@@ -80,6 +80,9 @@ def test_report_summary_fleet_and_release(dist: Path, client: TestClient) -> Non
         "sha256": "ab" * 32,
         "outdated": 1,
         "total": 1,
+        "rollout_pct": 100,
+        "rollout_source": "env",
+        "eligible": 1,
     }
 
 
@@ -122,6 +125,9 @@ def test_nothing_known(dist: Path, client: TestClient) -> None:
         "sha256": None,
         "outdated": 0,
         "total": 1,
+        "rollout_pct": 100,
+        "rollout_source": "env",
+        "eligible": 0,
     }
 
 
