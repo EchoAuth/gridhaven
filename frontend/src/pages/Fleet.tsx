@@ -9,6 +9,7 @@ import {
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { ApiError, api } from "../api/client";
 import type {
+  AgentRelease,
   FleetListParams,
   FleetOut,
   FleetRow,
@@ -180,6 +181,7 @@ function useFleetParams() {
     : "";
   const problems = sp.get("problems") === "1";
   const updates = sp.get("updates") === "1";
+  const outdated = sp.get("outdated") === "1";
   const sortRaw = sp.get("sort") ?? "";
   const sort: SortKey | "" = (SORT_KEYS as string[]).includes(sortRaw)
     ? (sortRaw as SortKey)
@@ -205,7 +207,18 @@ function useFleetParams() {
     },
     [setSp],
   );
-  return { zone, tag, status, problems, updates, sort, dir, group, patch };
+  return {
+    zone,
+    tag,
+    status,
+    problems,
+    updates,
+    outdated,
+    sort,
+    dir,
+    group,
+    patch,
+  };
 }
 
 export default function Fleet() {
@@ -223,6 +236,7 @@ export default function Fleet() {
   const [zones, setZones] = useState<Map<number, string>>(() => new Map());
   const [tags, setTags] = useState<Set<string>>(() => new Set());
   const [refreshing, setRefreshing] = useState(false);
+  const [release, setRelease] = useState<AgentRelease | null>(null);
 
   const params = useMemo(() => {
     const p: FleetListParams = {};
@@ -277,6 +291,16 @@ export default function Fleet() {
     };
   }, [key, version]);
 
+  useEffect(() => {
+    let live = true;
+    Promise.resolve(api.agentRelease())
+      .then((r) => live && setRelease(r))
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [version]);
+
   const refetch = useCallback(() => setVersion((v) => v + 1), []);
 
   const current = good && good.key === key;
@@ -287,11 +311,11 @@ export default function Fleet() {
 
   const rows = useMemo(() => {
     if (!out) return [];
-    const list = f.updates
-      ? out.rows.filter((r) => r.updates_pending > 0)
-      : out.rows;
+    let list = out.rows;
+    if (f.updates) list = list.filter((r) => r.updates_pending > 0);
+    if (f.outdated) list = list.filter((r) => r.outdated);
     return sortRows(list, f.sort, f.dir);
-  }, [out, f.updates, f.sort, f.dir]);
+  }, [out, f.updates, f.outdated, f.sort, f.dir]);
 
   const groups = useMemo(() => {
     if (!f.group) return null;
@@ -309,7 +333,8 @@ export default function Fleet() {
     );
   }, [rows, f.group]);
 
-  const anyFilter = zone !== null || !!tag || !!status || problems || f.updates;
+  const anyFilter =
+    zone !== null || !!tag || !!status || problems || f.updates || f.outdated;
   const clear = () =>
     patch({
       zone: null,
@@ -317,14 +342,16 @@ export default function Fleet() {
       status: null,
       problems: null,
       updates: null,
+      outdated: null,
     });
 
   const counterFilter = {
-    total: !status && !problems && !f.updates,
-    online: status === "online" && !problems && !f.updates,
-    offline: status === "offline" && !problems && !f.updates,
-    problems: problems && !status && !f.updates,
-    updates: f.updates && !status && !problems,
+    total: !status && !problems && !f.updates && !f.outdated,
+    online: status === "online" && !problems && !f.updates && !f.outdated,
+    offline: status === "offline" && !problems && !f.updates && !f.outdated,
+    problems: problems && !status && !f.updates && !f.outdated,
+    updates: f.updates && !status && !problems && !f.outdated,
+    outdated: f.outdated && !status && !problems && !f.updates,
   };
   const counters = out?.counters;
   const COUNTERS: {
@@ -337,31 +364,47 @@ export default function Fleet() {
       id: "total",
       label: "Total",
       value: counters?.total,
-      apply: { status: null, problems: null, updates: null },
+      apply: { status: null, problems: null, updates: null, outdated: null },
     },
     {
       id: "online",
       label: "Online",
       value: counters?.online,
-      apply: { status: "online", problems: null, updates: null },
+      apply: {
+        status: "online",
+        problems: null,
+        updates: null,
+        outdated: null,
+      },
     },
     {
       id: "offline",
       label: "Offline",
       value: counters?.offline,
-      apply: { status: "offline", problems: null, updates: null },
+      apply: {
+        status: "offline",
+        problems: null,
+        updates: null,
+        outdated: null,
+      },
     },
     {
       id: "problems",
       label: "Problems",
       value: counters?.problems,
-      apply: { status: null, problems: "1", updates: null },
+      apply: { status: null, problems: "1", updates: null, outdated: null },
     },
     {
       id: "updates",
       label: "Need updates",
       value: counters?.need_updates,
-      apply: { status: null, problems: null, updates: "1" },
+      apply: { status: null, problems: null, updates: "1", outdated: null },
+    },
+    {
+      id: "outdated",
+      label: "Outdated agents",
+      value: counters?.outdated ?? 0,
+      apply: { status: null, problems: null, updates: null, outdated: "1" },
     },
   ];
 
@@ -381,6 +424,8 @@ export default function Fleet() {
     if (r.canvas_id === null || r.node_id === null) return;
     navigate(`${base}/canvas/${r.canvas_id}?node=${r.node_id}`);
   }
+
+  const latest = release?.latest_version ?? null;
 
   function renderRow(r: FleetRow) {
     const st = rowStatus(r);
@@ -437,7 +482,23 @@ export default function Fleet() {
         <td className="fl-num">
           <CertDays days={r.cert_days_min} />
         </td>
-        <td className="fl-muted">{r.version ?? DASH}</td>
+        <td className="fl-muted">
+          <span className="fl-version">
+            <span className="fl-version__num">{r.version ?? DASH}</span>
+            {r.outdated && (
+              <span
+                className="fl-outdated"
+                title={
+                  latest
+                    ? `Latest is ${latest}`
+                    : "A newer agent version is available"
+                }
+              >
+                Outdated
+              </span>
+            )}
+          </span>
+        </td>
         <td className="fl-spark">
           <MetricSpark label="CPU" values={r.spark.cpu} />
         </td>

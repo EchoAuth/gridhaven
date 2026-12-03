@@ -144,6 +144,10 @@ always stays). 5 min rollups live for `GRIDHAVEN_AGENT_METRICS_5M_DAYS` (7) and 
 for `GRIDHAVEN_AGENT_METRICS_DAYS` (30). `GET /api/nodes/{node_id}/agent?range=1h|24h|7d|30d`
 reads the tier that fits the range.
 
+## Versions and the Outdated badge
+
+The server announces the newest agent version in every report response (`latest_version`). It reads it from `GRIDHAVEN_AGENT_LATEST_VERSION`, else from `version.json` in the agent dist directory (written by `npm run build` in `agent/`, holding the version and the bundle's sha256), else it announces nothing. An agent is outdated when its reported `major.minor.patch` is numerically lower than the latest: a leading `v` is ignored, `-prerelease` and `+build` suffixes are ignored (so `0.2.0-rc1` is not outdated against `0.2.0`), and anything unparsable is never outdated. Fleet and Settings > Agents show an "Outdated" chip on those agents. The agent does not update itself yet.
+
 ## Large fleets
 
 On the Map, a collapsed zone holding agent nodes shows `online/total online` (plus `N offline` when any are down), and a zone with more than 12 agent nodes starts collapsed the first time this browser opens the canvas.

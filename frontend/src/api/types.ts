@@ -512,6 +512,14 @@ export interface AgentSummary {
   node_id: number | null;
   online: boolean;
   machine_id: string | null;
+  outdated?: boolean;
+}
+
+export interface AgentRelease {
+  latest_version: string | null;
+  sha256: string | null;
+  outdated: number;
+  total: number;
 }
 
 export type AgentHealth = "ok" | "warn" | "degraded" | "unknown";
@@ -600,6 +608,7 @@ export interface FleetCounters {
   offline: number;
   problems: number;
   need_updates: number;
+  outdated?: number;
 }
 
 export interface FleetOut {

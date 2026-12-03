@@ -31,6 +31,7 @@ class FleetCounters(BaseModel):
     offline: int = 0
     problems: int = 0
     need_updates: int = 0
+    outdated: int = 0
 
 
 class FleetOut(BaseModel):

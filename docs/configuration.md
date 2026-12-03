@@ -33,6 +33,7 @@ Gridhaven reads its settings from environment variables. Defaults suit a trial r
 | `GRIDHAVEN_AGENT_RATE_PER_MIN` | `12` | Reports one agent token may send per minute; more get 429 with `Retry-After`. |
 | `GRIDHAVEN_AGENT_INGEST_PER_S` | `50` | Reports per second the station accepts across all agent tokens; more get 429 `Server busy` with `Retry-After`. `0` means unlimited. |
 | `GRIDHAVEN_AGENT_INGEST_BURST` | `100` | Reports the global limit lets through in a burst before it starts refusing. |
+| `GRIDHAVEN_AGENT_LATEST_VERSION` | unset | The newest agent version to announce, as `major.minor.patch`. Beats `<dist>/version.json`; the checksum is only announced when `version.json` names the same version. Unset and no `version.json` means no version is announced and no agent is outdated. |
 | `GRIDHAVEN_AGENT_JITTER_PCT` | `10` | Percent by which the `next_in_s` returned to each agent is randomly spread, so a large fleet does not report in lockstep. Clamped to 0..50; `0` turns it off. |
 | `GRIDHAVEN_AGENT_METRIC_FLUSH_MS` | `1000` | Milliseconds between bulk writes of buffered agent metric samples. Reports are held in memory and inserted together; readers flush first, and the buffer is flushed on shutdown. `0` writes each sample inside the report request. |
 | `GRIDHAVEN_AGENT_METRIC_BATCH_MAX` | `500` | Buffered samples that trigger an immediate bulk write before the timer fires. |

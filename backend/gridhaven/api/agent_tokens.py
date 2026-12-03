@@ -4,6 +4,7 @@ from fastapi import APIRouter, HTTPException, Response
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 
+from gridhaven.agent_release import is_outdated, latest_version
 from gridhaven.agents import is_online
 from gridhaven.api.deps import SessionDep, UserDep, get_or_404
 from gridhaven.auth import hash_secret, new_secret
@@ -29,6 +30,7 @@ class AgentSummary(BaseModel):
     node_id: int | None
     online: bool
     machine_id: str = ""
+    outdated: bool = False
 
 
 class AgentTokenOut(BaseModel):
@@ -61,6 +63,7 @@ def summary_of(agent: Agent, now: datetime) -> AgentSummary:
         node_id=agent.node_id,
         online=is_online(agent, now),
         machine_id=(agent.machine_id or "")[:12],
+        outdated=is_outdated(agent.version, latest_version()),
     )
 
 

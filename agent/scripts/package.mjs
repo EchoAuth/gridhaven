@@ -13,4 +13,6 @@ const hex = createHash("sha256").update(readFileSync(join(dist, name))).digest("
 writeFileSync(join(dist, `${name}.sha256`), `${hex}  ${name}\n`);
 copyFileSync(join(root, "packaging", "install.sh"), join(dist, "install.sh"));
 chmodSync(join(dist, "install.sh"), 0o755);
+const pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
+writeFileSync(join(dist, "version.json"), `${JSON.stringify({ version: pkg.version, sha256: hex })}\n`);
 console.log(`packaged ${name} sha256 ${hex}`);

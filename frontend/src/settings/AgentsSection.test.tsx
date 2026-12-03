@@ -16,10 +16,15 @@ const key = (o = {}) => ({
   uses: 0, created_at: "2026-11-01T00:00:00Z", last_used_at: null, usable: true, ...o,
 });
 
+let release: { status?: number; body?: unknown } = {
+  body: { latest_version: null, sha256: null, outdated: 0, total: 0 },
+};
+
 function route(over: Record<string, Handler> = {}, tokens: unknown[] = [tok()], keys: unknown[] = []) {
   return stubFetch((m, url, body) => {
     for (const [k, h] of Object.entries(over)) if (`${m} ${url}` === k) return h(m, url, body);
     if (url === "/api/agent-tokens" && m === "GET") return { body: tokens };
+    if (url === "/api/agent-release") return release;
     if (url === "/api/enrolment-keys" && m === "GET") return { body: keys };
     if (url === "/api/canvases") return { body: [{ id: 2, name: "Lab" }] };
     return { status: 204 };
@@ -34,6 +39,38 @@ afterEach(() => {
 
 const posts = (f: ReturnType<typeof stubFetch>, method: string, url: string) =>
   f.mock.calls.filter((c) => c[1]?.method === method && c[0] === url);
+
+describe("AgentsSection release", () => {
+  it("shows the latest version and the Outdated chip", async () => {
+    release = { body: { latest_version: "0.4.0", sha256: null, outdated: 1, total: 2 } };
+    route({}, [
+      tok({ agent: agent({ outdated: true }) }),
+      tok({ id: 2, name: "db", prefix: "gha_db", agent: agent({ id: 11, name: "db", version: "0.4.0" }) }),
+    ]);
+    render(<AgentsSection />);
+    expect(await screen.findByText("Latest agent version:", { exact: false })).toBeTruthy();
+    expect(await screen.findByText("0.4.0", { selector: "p span" })).toBeTruthy();
+    const chips = screen.getAllByText("Outdated");
+    expect(chips).toHaveLength(1);
+    expect(chips[0].getAttribute("title")).toBe("Latest is 0.4.0");
+  });
+
+  it("says Unknown when no release is known", async () => {
+    release = { body: { latest_version: null, sha256: null, outdated: 0, total: 1 } };
+    route();
+    render(<AgentsSection />);
+    expect(await screen.findByText("Unknown")).toBeTruthy();
+    expect(screen.queryByText("Outdated")).toBeNull();
+  });
+
+  it("leaves the line out when the lookup fails", async () => {
+    release = { status: 500, body: { detail: "boom" } };
+    route();
+    render(<AgentsSection />);
+    expect(await screen.findByText("web.lan")).toBeTruthy();
+    await waitFor(() => expect(screen.queryByText("Latest agent version:", { exact: false })).toBeNull());
+  });
+});
 
 describe("AgentsSection list", () => {
   it("renders online, offline and never rows with text", async () => {

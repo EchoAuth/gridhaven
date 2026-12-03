@@ -626,6 +626,42 @@
   border-color: var(--warn);
 }
 
+.agents__latest {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--t-small);
+}
+
+.agents__latest .num {
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.agents__latest-skel {
+  display: inline-block;
+  width: 4ch;
+  height: 0.9em;
+  vertical-align: middle;
+  border-radius: var(--r-sm);
+  background: var(--line);
+}
+
+.agents__outdated {
+  display: inline-block;
+  margin-left: var(--s-2);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+@media (max-width: 640px) {
+  /* chip wraps under the version on a phone */
+  .agents__outdated {
+    display: block;
+    width: fit-content;
+    margin-left: 0;
+  }
+}
+
 .agents__actions {
   display: inline-flex;
   flex-wrap: wrap;

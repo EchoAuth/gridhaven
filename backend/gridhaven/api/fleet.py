@@ -195,5 +195,6 @@ def fleet(
         offline=sum(1 for r in rows if not r.online),
         problems=sum(1 for r in rows if r.health in ("warn", "degraded")),
         need_updates=sum(1 for r in rows if r.updates_pending > 0),
+        outdated=sum(1 for r in rows if r.outdated),
     )
     return FleetOut(counters=counters, rows=rows)

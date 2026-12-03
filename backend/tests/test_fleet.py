@@ -65,7 +65,14 @@ def _get(client: TestClient, **params) -> dict:
 
 def test_empty(client: TestClient) -> None:
     assert _get(client) == {
-        "counters": {"total": 0, "online": 0, "offline": 0, "problems": 0, "need_updates": 0},
+        "counters": {
+            "total": 0,
+            "online": 0,
+            "offline": 0,
+            "problems": 0,
+            "need_updates": 0,
+            "outdated": 0,
+        },
         "rows": [],
     }
 
@@ -104,6 +111,7 @@ def test_rows_latest_and_sort(client: TestClient) -> None:
         "offline": 1,
         "problems": 2,
         "need_updates": 0,
+        "outdated": 0,
     }
 
 
@@ -232,7 +240,14 @@ def test_filters(client: TestClient) -> None:
     assert names(status="unknown") == []
     assert names(problems="true") == ["charlie", "bravo"]
     only = _get(client, problems="true")["counters"]
-    assert only == {"total": 2, "online": 1, "offline": 1, "problems": 2, "need_updates": 0}
+    assert only == {
+        "total": 2,
+        "online": 1,
+        "offline": 1,
+        "problems": 2,
+        "need_updates": 0,
+        "outdated": 0,
+    }
     assert client.get("/api/fleet", params={"status": "bogus"}).status_code == 422
 
 

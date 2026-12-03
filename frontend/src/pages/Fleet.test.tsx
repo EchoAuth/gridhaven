@@ -40,6 +40,7 @@ function row(over: Partial<FleetRow> = {}): FleetRow {
     containers_total: 4,
     updates_pending: 0,
     updates_security: 0,
+    outdated: false,
     cert_days_min: 60,
     spark: { cpu: [10, null, 20], mem: [40, 41, 42] },
     ...over,
@@ -96,6 +97,7 @@ const out = (r: FleetRow[] = rows): FleetOut => ({
     offline: r.filter((x) => !x.online).length,
     problems: 2,
     need_updates: 1,
+    outdated: r.filter((x) => x.outdated).length,
   },
   rows: r,
 });
@@ -126,6 +128,35 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+describe("Fleet outdated", () => {
+  it("marks only outdated rows and shows the counter", async () => {
+    list.mockResolvedValue(
+      out([
+        row({ id: 1, name: "alpha", version: "0.1.0", outdated: true }),
+        row({ id: 2, name: "bravo" }),
+      ]),
+    );
+    vi.spyOn(api, "agentRelease").mockResolvedValue({
+      latest_version: "0.2.0",
+      sha256: null,
+      outdated: 1,
+      total: 2,
+    });
+    setup();
+    await screen.findByRole("table");
+    const chips = screen.getAllByText("Outdated");
+    expect(chips).toHaveLength(1);
+    await waitFor(() =>
+      expect(chips[0].getAttribute("title")).toBe("Latest is 0.2.0"),
+    );
+    const counter = screen.getByRole("button", { name: /Outdated agents/ });
+    expect(counter.textContent).toContain("1");
+    fireEvent.click(counter);
+    expect(screen.getByTestId("where").textContent).toContain("outdated=1");
+    expect(names()).toEqual(["alpha"]);
+  });
+});
+
 describe("Fleet", () => {
   it("renders rows, counters and dashes for null metrics; default sort is status", async () => {
     const { container } = setup();
@@ -136,7 +167,9 @@ describe("Fleet", () => {
     );
     expect(counters.getByRole("button", { name: /Total\s*4/ })).toBeTruthy();
     expect(counters.getByRole("button", { name: /Offline\s*1/ })).toBeTruthy();
-    expect(counters.queryByText(/Outdated/)).toBeNull();
+    expect(
+      counters.getByRole("button", { name: /Outdated agents\s*0/ }),
+    ).toBeTruthy();
     const delta = screen.getByText("delta").closest("tr")!;
     expect(within(delta).getAllByText("—").length).toBeGreaterThan(0);
     expect(

@@ -2,6 +2,7 @@ import type {
   AgentDetail,
   AgentRange,
   AgentListParams,
+  AgentRelease,
   FleetListParams,
   FleetOut,
   AgentOverview,
@@ -366,6 +367,7 @@ export const api = {
     rotate: (id: number) =>
       request<AgentTokenCreated>("POST", `/agent-tokens/${id}/rotate`),
   },
+  agentRelease: () => request<AgentRelease>("GET", "/agent-release"),
   fleet: {
     list: (params: FleetListParams = {}) => {
       const qs = new URLSearchParams();

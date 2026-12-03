@@ -1,6 +1,12 @@
-import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+} from "react";
 import { api } from "../api/client";
-import type { AgentToken, AgentTokenCreated } from "../api/types";
+import type { AgentRelease, AgentToken, AgentTokenCreated } from "../api/types";
 import AddAgentDialog from "./AddAgentDialog";
 import { envFile, installCommand } from "./agentInstall";
 import CopyField from "./CopyField";
@@ -15,10 +21,18 @@ type Load =
 
 function Status({ t }: { t: AgentToken }) {
   const kind = !t.agent ? "never" : t.agent.online ? "online" : "offline";
-  const text = kind === "never" ? "Never connected" : kind === "online" ? "Online" : "Offline";
+  const text =
+    kind === "never"
+      ? "Never connected"
+      : kind === "online"
+        ? "Online"
+        : "Offline";
   return (
     <span className="agents__status">
-      <span className={`agents__shape agents__shape--${kind}`} aria-hidden="true" />
+      <span
+        className={`agents__shape agents__shape--${kind}`}
+        aria-hidden="true"
+      />
       {text}
     </span>
   );
@@ -66,9 +80,15 @@ export default function AgentsSection() {
   const [adding, setAdding] = useState(false);
   const [renaming, setRenaming] = useState<number | null>(null);
   const [renameError, setRenameError] = useState<string | null>(null);
-  const [rotated, setRotated] = useState<{ label: string; made: AgentTokenCreated } | null>(null);
+  const [rotated, setRotated] = useState<{
+    label: string;
+    made: AgentTokenCreated;
+  } | null>(null);
   const [pending, setPending] = useState(false);
   const [mutError, setMutError] = useState<string | null>(null);
+  const [release, setRelease] = useState<AgentRelease | "loading" | null>(
+    "loading",
+  );
   const addRef = useRef<HTMLButtonElement>(null);
 
   const fetchTokens = useCallback(() => {
@@ -85,13 +105,27 @@ export default function AgentsSection() {
     fetchTokens();
   }, [fetchTokens]);
 
+  useEffect(() => {
+    let live = true;
+    Promise.resolve(api.agentRelease())
+      .then((r) => live && setRelease(r))
+      .catch(() => live && setRelease(null)); // a failed lookup leaves the line out
+    return () => {
+      live = false;
+    };
+  }, []);
+
   const patch = (fn: (t: AgentToken[]) => AgentToken[]) =>
-    setLoad((l) => (l.status === "ready" ? { status: "ready", tokens: fn(l.tokens) } : l));
+    setLoad((l) =>
+      l.status === "ready" ? { status: "ready", tokens: fn(l.tokens) } : l,
+    );
 
   const rename = async (t: AgentToken, name: string) => {
     if (!t.agent) return;
     if (!name || name.length > 80) {
-      setRenameError(name ? "Use 80 characters or fewer." : "Enter an agent name.");
+      setRenameError(
+        name ? "Use 80 characters or fewer." : "Enter an agent name.",
+      );
       return;
     }
     if (name === t.agent.name) {
@@ -101,7 +135,9 @@ export default function AgentsSection() {
     setRenameError(null);
     try {
       const updated = await api.agents.rename(t.agent.id, name);
-      patch((all) => all.map((x) => (x.id === t.id ? { ...x, agent: updated } : x)));
+      patch((all) =>
+        all.map((x) => (x.id === t.id ? { ...x, agent: updated } : x)),
+      );
       setRenaming(null);
     } catch (err) {
       setRenameError(messageOf(err));
@@ -109,14 +145,23 @@ export default function AgentsSection() {
   };
 
   const rotate = async (t: AgentToken, label: string) => {
-    if (!window.confirm(`Rotate the token for ${label}? The current token stops working immediately.`)) return;
+    if (
+      !window.confirm(
+        `Rotate the token for ${label}? The current token stops working immediately.`,
+      )
+    )
+      return;
     setMutError(null);
     setPending(true);
     try {
       const made = await api.agentTokens.rotate(t.id);
       const { token: _secret, ...info } = made;
       void _secret;
-      patch((all) => all.map((x) => (x.id === t.id ? { ...x, ...info, agent: info.agent ?? x.agent } : x)));
+      patch((all) =>
+        all.map((x) =>
+          x.id === t.id ? { ...x, ...info, agent: info.agent ?? x.agent } : x,
+        ),
+      );
       setRotated({ label, made });
     } catch (err) {
       setMutError(messageOf(err));
@@ -126,7 +171,12 @@ export default function AgentsSection() {
   };
 
   const revoke = async (t: AgentToken, label: string) => {
-    if (!window.confirm(`Revoke ${label}? The agent on that host stops reporting immediately.`)) return;
+    if (
+      !window.confirm(
+        `Revoke ${label}? The agent on that host stops reporting immediately.`,
+      )
+    )
+      return;
     setMutError(null);
     setPending(true);
     try {
@@ -140,9 +190,16 @@ export default function AgentsSection() {
     }
   };
 
+  const latest =
+    typeof release === "object" && release ? release.latest_version : null;
   const origin = window.location.origin;
   const addButton = (
-    <button ref={addRef} type="button" className="btn btn--primary" onClick={() => setAdding(true)}>
+    <button
+      ref={addRef}
+      type="button"
+      className="btn btn--primary"
+      onClick={() => setAdding(true)}
+    >
       Add agent
     </button>
   );
@@ -156,6 +213,24 @@ export default function AgentsSection() {
         {load.status === "ready" && load.tokens.length > 0 && addButton}
       </div>
 
+      {release === "loading" ? (
+        <p
+          className="agents__latest"
+          aria-busy="true"
+          aria-label="Loading latest agent version"
+        >
+          Latest agent version:{" "}
+          <span className="agents__latest-skel" aria-hidden="true" />
+        </p>
+      ) : (
+        release && (
+          <p className="agents__latest">
+            Latest agent version:{" "}
+            <span className="num">{release.latest_version ?? "Unknown"}</span>
+          </p>
+        )
+      )}
+
       {mutError && (
         <p className="settings__error" role="alert">
           {mutError}
@@ -163,7 +238,11 @@ export default function AgentsSection() {
       )}
 
       {load.status === "loading" && (
-        <div className="agents__skeleton" aria-busy="true" aria-label="Loading agents">
+        <div
+          className="agents__skeleton"
+          aria-busy="true"
+          aria-label="Loading agents"
+        >
           {[0, 1, 2].map((i) => (
             <div key={i} className="agents__skeleton-row" />
           ))}
@@ -186,7 +265,10 @@ export default function AgentsSection() {
       )}
       {load.status === "ready" && load.tokens.length === 0 && (
         <div className="agents__empty">
-          <p className="muted">No agents yet. Add one to report from a VPS or any host outside the lab.</p>
+          <p className="muted">
+            No agents yet. Add one to report from a VPS or any host outside the
+            lab.
+          </p>
           <div>{addButton}</div>
         </div>
       )}
@@ -239,6 +321,18 @@ export default function AgentsSection() {
                   <td data-label="Host">{t.agent?.hostname ?? "-"}</td>
                   <td data-label="Version" className="num">
                     {t.agent?.version ?? "-"}
+                    {t.agent?.outdated && (
+                      <span
+                        className="agents__badge agents__outdated"
+                        title={
+                          latest
+                            ? `Latest is ${latest}`
+                            : "A newer agent version is available"
+                        }
+                      >
+                        Outdated
+                      </span>
+                    )}
                   </td>
                   <td data-label="Last seen" className="num">
                     {seen ? (
@@ -318,14 +412,28 @@ export default function AgentsSection() {
       <div>
         {rotated && (
           <div className="settings__callout">
-            <p role="status">New token for {rotated.label}. This secret is shown once.</p>
+            <p role="status">
+              New token for {rotated.label}. This secret is shown once.
+            </p>
             <CopyField
               label="Install command"
-              value={installCommand(origin, { token: rotated.made.token, name: rotated.label, tags: rotated.made.tags })}
+              value={installCommand(origin, {
+                token: rotated.made.token,
+                name: rotated.label,
+                tags: rotated.made.tags,
+              })}
             />
-            <CopyField multiline label="Env file" value={envFile(origin, rotated.made.token)} />
+            <CopyField
+              multiline
+              label="Env file"
+              value={envFile(origin, rotated.made.token)}
+            />
             <div>
-              <button type="button" className="btn btn--secondary" onClick={() => setRotated(null)}>
+              <button
+                type="button"
+                className="btn btn--secondary"
+                onClick={() => setRotated(null)}
+              >
                 Done
               </button>
             </div>

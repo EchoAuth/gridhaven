@@ -15,6 +15,7 @@ from sqlalchemy import select
 
 from gridhaven import agents
 from gridhaven.agent_ingest import get_limiter, jittered_interval, reset_limiter
+from gridhaven.agent_release import latest_version
 from gridhaven.api.deps import SessionDep
 from gridhaven.auth import hash_secret, new_secret
 from gridhaven.config import get_settings
@@ -112,6 +113,7 @@ class EnrollKeyOut(BaseModel):
     interval_s: int
     server_time: datetime
     cloned: bool
+    latest_version: str | None = None
 
 
 class EnrollOut(BaseModel):
@@ -119,6 +121,7 @@ class EnrollOut(BaseModel):
     node_id: int
     interval_s: int
     server_time: datetime
+    latest_version: str | None = None
 
 
 class DiskIn(BaseModel):
@@ -230,6 +233,7 @@ class ReportIn(BaseModel):
 
 class ReportOut(BaseModel):
     next_in_s: int
+    latest_version: str | None = None
 
 
 def _touch(token: AgentToken, now: datetime) -> None:
@@ -270,7 +274,11 @@ def enroll(body: EnrollIn, token: AgentTokenDep, session: SessionDep) -> EnrollO
         session.rollback()
         raise HTTPException(status_code=409, detail=str(exc)) from exc
     return EnrollOut(
-        agent_id=agent.id, node_id=node.id, interval_s=agent.interval_s, server_time=now
+        agent_id=agent.id,
+        node_id=node.id,
+        interval_s=agent.interval_s,
+        server_time=now,
+        latest_version=latest_version(),
     )
 
 
@@ -356,6 +364,7 @@ def enroll_with_key(body: EnrollKeyIn, key: EnrolmentKeyDep, session: SessionDep
         interval_s=agent.interval_s,
         server_time=now,
         cloned=existing is not None and not reinstall,
+        latest_version=latest_version(),
     )
 
 
@@ -392,4 +401,7 @@ async def report(request: Request, token: AgentTokenDep, session: SessionDep) ->
     _touch(token, now)
     data: dict[str, Any] = body.model_dump(mode="json")
     agents.record_report(session, agent, data, now)
-    return ReportOut(next_in_s=jittered_interval(agent.interval_s, settings.agent_jitter_pct))
+    return ReportOut(
+        next_in_s=jittered_interval(agent.interval_s, settings.agent_jitter_pct),
+        latest_version=latest_version(),
+    )
