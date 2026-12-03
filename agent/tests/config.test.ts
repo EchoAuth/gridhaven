@@ -21,6 +21,12 @@ describe("loadConfig", () => {
     expect(c.intervalS).toBe(30);
     expect(c.stateDir).toBe("/var/lib/gridhaven-agent");
     expect(c.once).toBe(false);
+    expect(c.hostRoot).toBe("");
+  });
+
+  it("reads the host root from env or flag and trims the trailing slash", () => {
+    expect(loadConfig([], { ...base, GRIDHAVEN_HOST_ROOT: "/host/" }, files({})).hostRoot).toBe("/host");
+    expect(loadConfig(["--host-root", "/mnt/h"], base, files({})).hostRoot).toBe("/mnt/h");
   });
 
   it("applies precedence flags > env > env file", () => {

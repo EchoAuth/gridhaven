@@ -26,4 +26,11 @@ describe("machineId", () => {
     expect(a).toBe(machineId((p) => (p === "/etc/machine-id" ? "abc" : null)));
     expect(machineId(() => null)).toBeNull();
   });
+  it("tries the host root first", () => {
+    const files: Record<string, string> = { "/host/etc/machine-id": "host", "/etc/machine-id": "own" };
+    const read = (p: string): string | null => files[p] ?? null;
+    expect(machineId(read, "/host")).toBe(machineId((p) => (p === "/etc/machine-id" ? "host" : null)));
+    expect(machineId(read, "")).toBe(machineId((p) => (p === "/etc/machine-id" ? "own" : null)));
+    expect(machineId((p) => (p === "/etc/machine-id" ? "own" : null), "/host")).not.toBeNull();
+  });
 });

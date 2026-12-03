@@ -1,0 +1,23 @@
+# Gridhaven node agent as a container. Copy agent.env.example to agent.env and fill it in, then:
+#   docker compose -f agent-compose.yml up -d
+# Replace OWNER with the GitHub owner that publishes the image.
+services:
+  gridhaven-agent:
+    image: ghcr.io/OWNER/gridhaven-agent:latest
+    container_name: gridhaven-agent
+    restart: unless-stopped
+    pid: host
+    network_mode: host
+    env_file: agent.env
+    volumes:
+      # Host metrics: the agent reads /host/proc and statfs()es mounts under /host.
+      - /proc:/host/proc:ro
+      - /:/host:ro,rslave
+      - /etc/machine-id:/host/etc/machine-id:ro
+      - gridhaven-agent-state:/var/lib/gridhaven-agent
+      # Docker container list: uncomment this and set GRIDHAVEN_DOCKER=1 in agent.env.
+      # The socket gives full control of Docker, so enable it only if you want container reporting.
+      # - /var/run/docker.sock:/var/run/docker.sock:ro
+
+volumes:
+  gridhaven-agent-state:

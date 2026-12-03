@@ -78,6 +78,11 @@ jobs:
       - run: bash scripts/tests/test_proxmox_lxc.sh
       - run: bash scripts/tests/test_check_links.sh
       - run: bash scripts/tests/test_agent_install.sh
+      - name: Install backend and build the agent for the end-to-end test
+        run: |
+          pip install -e 'backend/'
+          (cd agent && npm ci && npm run build)
+      - run: bash scripts/tests/test_agent_e2e.sh
       - run: python scripts/check-links.py
 
   docker:

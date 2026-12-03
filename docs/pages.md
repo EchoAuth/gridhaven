@@ -264,7 +264,7 @@ Holds the options for the whole instance.
 - Choose the theme.
 - Create and revoke API tokens. The secret is shown once.
 - Turn the read-only share link on or off. The key is shown once.
-- Manage node agents under "Agents": list agents and their per-host `gha_` tokens, add an agent (the token, install one-liner and env file are shown once), rename it, rotate or revoke its token, and create or revoke `ghk_` enrolment keys for fleet installs. The installer script itself arrives in a later milestone.
+- Manage node agents under "Agents": list agents and their per-host `gha_` tokens, add an agent (the token, install one-liner and env file are shown once), rename it, rotate or revoke its token, and create or revoke `ghk_` enrolment keys for fleet installs. Install options and settings are in [agent.md](agent.md).
 - Agent nodes appear on the Map with a cloud glyph; their drawer has an "Agent" section with the latest CPU, memory, disk and network values and 24 h trends. Services lists the heartbeat as an AGENT row (run now is disabled) and Health shows a "Remote hosts" section above the device groups.
 - Read system information, including the Cloudflare tunnel state. The tunnel token is never shown.
 

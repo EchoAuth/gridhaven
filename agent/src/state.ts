@@ -34,8 +34,10 @@ export function saveState(dir: string, state: State): void {
   fs.renameSync(tmp, file);
 }
 
-export function machineId(readFile: ReadFile): string | null {
-  for (const p of ["/etc/machine-id", "/var/lib/dbus/machine-id"]) {
+export function machineId(readFile: ReadFile, hostRoot = ""): string | null {
+  const paths = ["/etc/machine-id", "/var/lib/dbus/machine-id"];
+  const root = hostRoot.replace(/\/+$/, "");
+  for (const p of root ? [...paths.map((x) => root + x), ...paths] : paths) {
     const text = readFile(p)?.trim();
     if (text) return createHash("sha256").update(text).digest("hex");
   }

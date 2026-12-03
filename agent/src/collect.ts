@@ -118,11 +118,16 @@ function read(p: string): string {
   }
 }
 
-async function readDisks(): Promise<Disk[]> {
+/** Join a host root (e.g. "/host") and an absolute path; an empty root leaves the path alone. */
+export function underRoot(root: string, p: string): string {
+  return root ? `${root.replace(/\/+$/, "")}${p}` : p;
+}
+
+async function readDisks(root: string): Promise<Disk[]> {
   const disks: Disk[] = [];
-  for (const m of parseMounts(read("/proc/mounts"))) {
+  for (const m of parseMounts(read(underRoot(root, "/proc/mounts")))) {
     try {
-      const s = await fs.promises.statfs(m.mount);
+      const s = await fs.promises.statfs(underRoot(root, m.mount));
       const total = Number(s.blocks) * Number(s.bsize);
       const used = (Number(s.blocks) - Number(s.bfree)) * Number(s.bsize);
       disks.push({ mount: m.mount, used_bytes: Math.round(nonNeg(used)), total_bytes: Math.round(nonNeg(total)) });
@@ -133,19 +138,23 @@ async function readDisks(): Promise<Disk[]> {
   return disks;
 }
 
-export async function collect(prev: Sample | null): Promise<{ metrics: Metrics; sample: Sample }> {
+export async function collect(
+  prev: Sample | null,
+  hostRoot = "",
+): Promise<{ metrics: Metrics; sample: Sample }> {
   const at = Date.now();
-  const cpu = parseCpu(read("/proc/stat"));
-  const net = parseNetDev(read("/proc/net/dev"));
-  const mem = parseMem(read("/proc/meminfo"));
+  const proc = (n: string): string => read(underRoot(hostRoot, `/proc/${n}`));
+  const cpu = parseCpu(proc("stat"));
+  const net = parseNetDev(proc("net/dev"));
+  const mem = parseMem(proc("meminfo"));
   const dt = prev ? (at - prev.at) / 1000 : 0;
   const metrics: Metrics = {
-    uptime_s: parseUptime(read("/proc/uptime")),
+    uptime_s: parseUptime(proc("uptime")),
     cpu_pct: cpuPct(prev?.cpu ?? null, cpu),
-    load1: parseLoad(read("/proc/loadavg")),
+    load1: parseLoad(proc("loadavg")),
     mem_pct: mem.mem_pct,
     swap_pct: mem.swap_pct,
-    disks: await readDisks(),
+    disks: await readDisks(hostRoot),
     net_rx_bps: prev ? rateBps(prev.net.rx, net.rx, dt) : 0,
     net_tx_bps: prev ? rateBps(prev.net.tx, net.tx, dt) : 0,
   };

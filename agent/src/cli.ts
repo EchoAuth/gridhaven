@@ -18,6 +18,7 @@ Usage: gridhaven-agent [options]
   --tags <a,b>         Comma separated tags (AGENT_TAGS)
   --interval <s>       Report interval, 10-3600, default 30 (GRIDHAVEN_INTERVAL)
   --state-dir <dir>    State directory (GRIDHAVEN_STATE_DIR)
+  --host-root <dir>    Read /proc and disks under this root, e.g. /host in Docker (GRIDHAVEN_HOST_ROOT)
   --units <a,b>        systemd units to report, e.g. nginx.service,sshd (GRIDHAVEN_UNITS)
   --tls-hosts <h,h:p>  TLS hosts whose certificate expiry to report (GRIDHAVEN_TLS_HOSTS)
   --checks <entry;entry>  tcp:// and http(s):// checks to probe and report (GRIDHAVEN_CHECKS)

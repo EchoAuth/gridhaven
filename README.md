@@ -5,7 +5,7 @@ attach live status checks and write documentation for each device next to it. It
 container or a single systemd service with a SQLite file for storage, and it is released under the
 MIT licence.
 
-The node agent that reports metrics to the main station lives in [`agent/`](agent/).
+The node agent that reports metrics to the main station lives in [`agent/`](agent/); see [docs/agent.md](docs/agent.md).
 
 ## Screenshots
 
@@ -181,6 +181,24 @@ To publish Gridhaven without opening a port, set `CF_TUNNEL_TOKEN` in `.env` and
 the installer with `--tunnel-token` to add `cloudflared.service`. Settings shows the tunnel state;
 the token itself is never displayed or returned by the API. Set `GRIDHAVEN_COOKIE_SECURE=true`
 when serving over HTTPS. Details are in [docs/cloudflare-tunnel.md](docs/cloudflare-tunnel.md).
+
+## Node agent
+
+The agent reports a host's CPU, memory, disk and network to Gridhaven. Create it under Settings,
+Agents, then pick one of three ways to run it:
+
+```sh
+# 1. systemd host: the one-liner from the Add agent dialog
+curl -fsSL https://gridhaven.example/agent/install.sh | sh -s -- --url https://gridhaven.example --token gha_... --name vps-1
+
+# 2. Node 22, no install
+npx gridhaven-agent --url https://gridhaven.example --token gha_... --name vps-1
+
+# 3. Docker: copy examples/agent.env.example to agent.env, then
+docker compose -f examples/agent-compose.yml up -d
+```
+
+Options, the Docker mounts, enrolment keys and troubleshooting are in [docs/agent.md](docs/agent.md).
 
 ## API and tokens
 

@@ -1,6 +1,8 @@
 import fs from "node:fs";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import {
+  collect,
   cpuPct,
   parseCpu,
   parseLoad,
@@ -9,6 +11,7 @@ import {
   parseNetDev,
   parseUptime,
   rateBps,
+  underRoot,
 } from "../src/collect.js";
 
 const fx = (n: string) => fs.readFileSync(new URL(`./fixtures/${n}`, import.meta.url), "utf8");
@@ -50,5 +53,30 @@ describe("rates", () => {
     expect(rateBps(1000, 3500, 10)).toBe(2000);
     expect(rateBps(5000, 100, 10)).toBe(0);
     expect(rateBps(0, 100, 0)).toBe(0);
+  });
+});
+
+describe("host root", () => {
+  const root = fileURLToPath(new URL("./fixtures/hostroot", import.meta.url));
+
+  it("underRoot joins and leaves an empty root alone", () => {
+    expect(underRoot("", "/proc/stat")).toBe("/proc/stat");
+    expect(underRoot("/host/", "/proc/stat")).toBe("/host/proc/stat");
+  });
+
+  it("reads /proc and disks under the root and reports host mount paths", async () => {
+    const first = await collect(null, root);
+    expect(first.metrics.uptime_s).toBe(351735);
+    expect(first.metrics.load1).toBe(0.52);
+    expect(first.metrics.mem_pct).toBe(25);
+    expect(first.sample.net).toEqual({ rx: 1500000, tx: 500000 });
+    // "/" and "/data" exist under the root; "/tmp" does not, so it is skipped
+    expect(first.metrics.disks.map((d) => d.mount)).toEqual(["/", "/data"]);
+    for (const d of first.metrics.disks) expect(d.mount.startsWith(root)).toBe(false);
+  });
+
+  it("without a root it reads the real /proc, not the fixture", async () => {
+    const { metrics } = await collect(null);
+    expect(metrics.uptime_s).not.toBe(351735);
   });
 });

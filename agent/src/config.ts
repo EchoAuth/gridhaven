@@ -8,6 +8,7 @@ export interface Config {
   tags: string[];
   intervalS: number;
   stateDir: string;
+  hostRoot: string;
   once: boolean;
   docker: { socket: string } | null;
   units: string[];
@@ -54,6 +55,7 @@ const VALUE_FLAGS: Record<string, string> = {
   "--tags": "AGENT_TAGS",
   "--interval": "GRIDHAVEN_INTERVAL",
   "--state-dir": "GRIDHAVEN_STATE_DIR",
+  "--host-root": "GRIDHAVEN_HOST_ROOT",
   "--units": "GRIDHAVEN_UNITS",
   "--tls-hosts": "GRIDHAVEN_TLS_HOSTS",
   "--checks": "GRIDHAVEN_CHECKS",
@@ -257,6 +259,7 @@ export function loadConfig(
     tags,
     intervalS,
     stateDir: get("GRIDHAVEN_STATE_DIR") ?? "/var/lib/gridhaven-agent",
+    hostRoot: (get("GRIDHAVEN_HOST_ROOT") ?? "").replace(/\/+$/, ""),
     once,
     docker: dockerOn ? { socket: get("GRIDHAVEN_DOCKER_SOCKET") ?? "/var/run/docker.sock" } : null,
     units: parseUnits(get("GRIDHAVEN_UNITS")),

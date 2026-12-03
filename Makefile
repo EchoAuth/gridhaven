@@ -1,4 +1,4 @@
-.PHONY: agent-test agent-build install lint test build dev-backend dev-frontend migrate seed docker-build docker-up release shellcheck test-scripts screenshots screenshots-pages
+.PHONY: agent-test agent-build agent-e2e install lint test build dev-backend dev-frontend migrate seed docker-build docker-up release shellcheck test-scripts screenshots screenshots-pages
 
 install:
 	cd backend && pip install -e '.[dev]'
@@ -56,3 +56,6 @@ agent-test:
 
 agent-build:
 	cd agent && npm run build
+
+agent-e2e: agent-build
+	bash scripts/tests/test_agent_e2e.sh

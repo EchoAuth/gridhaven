@@ -61,14 +61,14 @@ function enrollBody(cfg: Config, state: State, readFile: ReadFile): EnrollBody {
     tags: cfg.tags,
   };
   if (cfg.name) body.name = cfg.name;
-  const mid = machineId(readFile);
+  const mid = machineId(readFile, cfg.hostRoot);
   if (mid) body.machine_id = mid;
   return body;
 }
 
 export async function runAgent(cfg: Config, deps: Deps): Promise<number> {
   const { client, log, sleep, signal } = deps;
-  const doCollect = deps.collect ?? collect;
+  const doCollect = deps.collect ?? ((prev: Sample | null) => collect(prev, cfg.hostRoot));
   const clock = deps.clock ?? new ClockSkew();
   const extras = deps.extras ?? createExtras(cfg);
   const rand = deps.random ?? Math.random;
