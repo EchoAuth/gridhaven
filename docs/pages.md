@@ -264,6 +264,7 @@ Holds the options for the whole instance.
 - Choose the theme.
 - Create and revoke API tokens. The secret is shown once.
 - Turn the read-only share link on or off. The key is shown once.
+- Manage node agents under "Agents": list agents and their per-host `gha_` tokens, add an agent (the token, install one-liner and env file are shown once), rename it, rotate or revoke its token, and create or revoke `ghk_` enrolment keys for fleet installs. The installer script itself arrives in a later milestone.
 - Read system information, including the Cloudflare tunnel state. The tunnel token is never shown.
 
 Data: manual, plus runtime information from the server.

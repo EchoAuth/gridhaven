@@ -197,6 +197,7 @@
     content: attr(data-label);
     color: var(--muted);
     font-size: var(--t-label);
+    flex: none;
   }
 
   .settings__actions {
@@ -532,4 +533,141 @@
   .bg-option {
     transition: none;
   }
+}
+
+/* Agents */
+.settings__wide {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+
+.settings__subtitle {
+  margin: 0;
+  font-size: var(--t-body);
+  font-weight: 600;
+}
+
+.agents__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+}
+
+.agents__empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--s-3);
+}
+
+.agents__keys {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+  margin-top: var(--s-3);
+  padding-top: var(--s-4);
+  border-top: 1px solid var(--line);
+}
+
+.agents__formgrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: var(--s-3);
+}
+
+.agents__status {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+  white-space: nowrap;
+}
+
+.agents__shape {
+  flex: none;
+  box-sizing: border-box;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 2px solid var(--ink);
+}
+
+.agents__shape--online {
+  background: var(--ok);
+  border-color: var(--ok);
+}
+
+.agents__shape--offline {
+  border-color: var(--muted);
+  border-radius: 2px;
+}
+
+.agents__shape--never {
+  border-style: dashed;
+  border-color: var(--muted);
+}
+
+.agents__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-1);
+}
+
+.agents__chip,
+.agents__badge {
+  padding: 0 var(--s-2);
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  font-size: var(--t-label);
+}
+
+.agents__badge {
+  color: var(--warn);
+  border-color: var(--warn);
+}
+
+.agents__actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--s-2);
+}
+
+.agents__rename {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-1);
+}
+
+.agents__skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+}
+
+.agents__skeleton-row {
+  height: 36px;
+  border-radius: var(--r-md);
+  background: var(--g-sunk);
+}
+
+@media (max-width: 600px) {
+  .agents__table .settings__actions {
+    display: block;
+  }
+
+  .agents__actions {
+    justify-content: flex-start;
+  }
+}
+
+.copyfield__multi {
+  padding: var(--s-2) var(--s-3);
+  resize: none;
+  line-height: 1.5;
+  overflow-x: auto;
+}
+
+.agents__formactions {
+  margin-top: var(--s-2);
 }

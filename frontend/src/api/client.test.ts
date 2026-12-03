@@ -296,6 +296,23 @@ describe("system, tokens and share", () => {
     });
   });
 
+  it("calls the agent and enrolment key endpoints", async () => {
+    expect(await call(200, () => api.agentTokens.list())).toMatchObject({ url: "/api/agent-tokens", method: "GET" });
+    const made = await call(201, () => api.agentTokens.create({ name: "vps", canvas_id: 2, tags: ["a"] }));
+    expect(made).toMatchObject({ url: "/api/agent-tokens", method: "POST" });
+    expect(JSON.parse(made.body as string)).toEqual({ name: "vps", canvas_id: 2, tags: ["a"] });
+    expect(await call(204, () => api.agentTokens.revoke(4))).toMatchObject({ url: "/api/agent-tokens/4", method: "DELETE" });
+    expect(await call(200, () => api.agentTokens.rotate(4))).toMatchObject({ url: "/api/agent-tokens/4/rotate", method: "POST" });
+    const ren = await call(200, () => api.agents.rename(7, "web"));
+    expect(ren).toMatchObject({ url: "/api/agents/7", method: "PATCH" });
+    expect(JSON.parse(ren.body as string)).toEqual({ name: "web" });
+    expect(await call(200, () => api.enrolmentKeys.list())).toMatchObject({ url: "/api/enrolment-keys", method: "GET" });
+    const key = await call(201, () => api.enrolmentKeys.create({ name: "fleet", tags: [], max_uses: 5 }));
+    expect(key).toMatchObject({ url: "/api/enrolment-keys", method: "POST" });
+    expect(JSON.parse(key.body as string)).toEqual({ name: "fleet", tags: [], max_uses: 5 });
+    expect(await call(204, () => api.enrolmentKeys.revoke(9))).toMatchObject({ url: "/api/enrolment-keys/9", method: "DELETE" });
+  });
+
   it("gets, enables and disables the share link", async () => {
     expect(await call(200, () => api.share.get())).toMatchObject({
       url: "/api/share",

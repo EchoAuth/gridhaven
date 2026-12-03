@@ -1,4 +1,11 @@
 import type {
+  AgentSummary,
+  AgentToken,
+  AgentTokenCreate,
+  AgentTokenCreated,
+  EnrolmentKey,
+  EnrolmentKeyCreate,
+  EnrolmentKeyCreated,
   Canvas,
   CanvasCreate,
   CanvasDetail,
@@ -344,6 +351,24 @@ export const api = {
     create: (name: string) =>
       request<ApiTokenCreated>("POST", "/tokens", { name }),
     revoke: (id: number) => request<void>("DELETE", `/tokens/${id}`),
+  },
+  agentTokens: {
+    list: () => request<AgentToken[]>("GET", "/agent-tokens"),
+    create: (b: AgentTokenCreate) =>
+      request<AgentTokenCreated>("POST", "/agent-tokens", b),
+    revoke: (id: number) => request<void>("DELETE", `/agent-tokens/${id}`),
+    rotate: (id: number) =>
+      request<AgentTokenCreated>("POST", `/agent-tokens/${id}/rotate`),
+  },
+  agents: {
+    rename: (id: number, name: string) =>
+      request<AgentSummary>("PATCH", `/agents/${id}`, { name }),
+  },
+  enrolmentKeys: {
+    list: () => request<EnrolmentKey[]>("GET", "/enrolment-keys"),
+    create: (b: EnrolmentKeyCreate) =>
+      request<EnrolmentKeyCreated>("POST", "/enrolment-keys", b),
+    revoke: (id: number) => request<void>("DELETE", `/enrolment-keys/${id}`),
   },
   share: {
     get: () => request<ShareState>("GET", "/share"),

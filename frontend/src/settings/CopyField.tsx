@@ -3,13 +3,14 @@ import { useEffect, useId, useRef, useState } from "react";
 interface Props {
   label: string;
   value: string;
+  multiline?: boolean;
 }
 
 type Feedback = "idle" | "copied" | "manual";
 
-export default function CopyField({ label, value }: Props) {
+export default function CopyField({ label, value, multiline = false }: Props) {
   const id = useId();
-  const inputRef = useRef<HTMLInputElement>(null);
+  const inputRef = useRef<HTMLInputElement & HTMLTextAreaElement>(null);
   const [feedback, setFeedback] = useState<Feedback>("idle");
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -39,14 +40,27 @@ export default function CopyField({ label, value }: Props) {
         {label}
       </label>
       <div className="copyfield__row">
-        <input
-          id={id}
-          ref={inputRef}
-          className="field__input mono"
-          readOnly
-          value={value}
-          onFocus={(e) => e.currentTarget.select()}
-        />
+        {multiline ? (
+          <textarea
+            id={id}
+            ref={inputRef}
+            className="field__input mono copyfield__multi"
+            readOnly
+            rows={value.split("\n").filter(Boolean).length || 1}
+            wrap="off"
+            value={value}
+            onFocus={(e) => e.currentTarget.select()}
+          />
+        ) : (
+          <input
+            id={id}
+            ref={inputRef}
+            className="field__input mono"
+            readOnly
+            value={value}
+            onFocus={(e) => e.currentTarget.select()}
+          />
+        )}
         <button type="button" className="btn btn--secondary" onClick={copy}>
           {feedback === "copied" ? "Copied" : "Copy"}
         </button>

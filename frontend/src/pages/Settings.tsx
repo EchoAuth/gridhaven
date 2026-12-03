@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { useLocation } from "react-router";
+import AgentsSection from "../settings/AgentsSection";
 import AppearanceSection from "../settings/AppearanceSection";
 import ShareSection from "../settings/ShareSection";
 import SystemSection from "../settings/SystemSection";
@@ -31,6 +32,9 @@ export default function Settings() {
       <div className="settings__col">
         <ShareSection focusKey={state?.focusShare} />
         <SystemSection />
+      </div>
+      <div className="settings__wide">
+        <AgentsSection />
       </div>
     </div>
   );

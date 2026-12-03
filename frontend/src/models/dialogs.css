@@ -78,3 +78,7 @@
   opacity: 0.5;
   cursor: not-allowed;
 }
+.mdialog__plain {
+  margin: 0;
+  font-size: var(--t-small);
+}

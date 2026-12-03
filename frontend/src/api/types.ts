@@ -501,6 +501,62 @@ export interface ApiTokenCreated extends ApiTokenInfo {
   token: string;
 }
 
+export interface AgentSummary {
+  id: number;
+  name: string;
+  hostname: string | null;
+  version: string | null;
+  last_seen_at: string | null;
+  node_id: number | null;
+  online: boolean;
+  machine_id: string | null;
+}
+
+export interface AgentToken {
+  id: number;
+  name: string;
+  prefix: string;
+  tags: string[];
+  canvas_id: number | null;
+  enrolment_key_id: number | null;
+  created_at: string;
+  last_used_at: string | null;
+  agent: AgentSummary | null;
+}
+
+export interface AgentTokenCreated extends AgentToken {
+  token: string;
+}
+
+export interface EnrolmentKey {
+  id: number;
+  name: string;
+  prefix: string;
+  canvas_id: number | null;
+  tags: string[];
+  expires_at: string | null;
+  max_uses: number | null;
+  uses: number;
+  created_at: string;
+  last_used_at: string | null;
+  usable: boolean;
+}
+
+export interface EnrolmentKeyCreated extends EnrolmentKey {
+  key: string;
+}
+
+export interface AgentTokenCreate {
+  name: string;
+  canvas_id?: number | null;
+  tags: string[];
+}
+
+export interface EnrolmentKeyCreate extends AgentTokenCreate {
+  expires_at?: string;
+  max_uses?: number;
+}
+
 export interface ShareState {
   enabled: boolean;
   created_at: string | null;
