@@ -7,6 +7,7 @@ import { formatAgo, useNow } from "../canvas/relativeTime";
 import { formatPct, maxDiskPct } from "../agents/format";
 import { CloudIcon, nodeIcons } from "../icons/nodes";
 import Dialog from "../models/Dialog";
+import { sourceLabel } from "../ops/opsFormat";
 import HealthItemForm, { KINDS, KIND_LABEL } from "./HealthItemForm";
 import "./pages.css";
 import "./health.css";
@@ -50,7 +51,7 @@ export function keyValue(item: HealthItem, now: number): string {
   switch (item.kind) {
     case "cert": {
       const days = daysFrom(d.expires_at, now);
-      if (days === null) return "expiry unknown";
+      if (days === null) return d.error ? String(d.error) : "expiry unknown";
       return days >= 0 ? `expires in ${days} d` : `expired ${-days} d ago`;
     }
     case "pool": {
@@ -68,6 +69,8 @@ export function keyValue(item: HealthItem, now: number): string {
       if (d.temp_c != null) parts.push(`${String(d.temp_c)} C`);
       return parts.join(", ");
     }
+    case "unit":
+      return `${String(d.active)} (${String(d.sub)})`;
     case "container":
       return `${String(d.health)}${d.status ? `, ${String(d.status)}` : ""}`;
   }
@@ -365,7 +368,7 @@ export default function Health() {
                       <StateBadge state={item.state} />
                     </td>
                     <td className="hl-source" data-label="Source">
-                      <span className="hl-chip">{item.source}</span>
+                      <span className="hl-chip">{sourceLabel(item.source)}</span>
                     </td>
                     <td className="hl-observed num" data-label="Observed">
                       {item.observed_at ? formatAgo(item.observed_at, now) : "never"}

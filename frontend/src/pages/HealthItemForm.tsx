@@ -10,6 +10,7 @@ export const KIND_LABEL: Record<HealthKind, string> = {
   sensor: "Sensor",
   disk: "Disk",
   container: "Container",
+  unit: "Systemd unit",
 };
 export const KINDS = Object.keys(KIND_LABEL) as HealthKind[];
 
@@ -20,6 +21,7 @@ const OPTIONS: Record<string, string[]> = {
   "psu.status": ["ok", "failed", "absent"],
   "sensor.type": ["temp", "fan"],
   "disk.smart": ["passed", "failed", "unknown"],
+  "unit.active": ["active", "inactive", "failed", "activating"],
   "container.health": ["healthy", "unhealthy", "starting", "none"],
 };
 
@@ -55,6 +57,10 @@ const FIELDS: Record<HealthKind, Field[]> = {
     { key: "health", label: "Health", type: "select", required: true },
     { key: "status", label: "Status text", type: "text" },
   ],
+  unit: [
+    { key: "active", label: "Active state", type: "select", required: true },
+    { key: "sub", label: "Sub state", type: "text", required: true },
+  ],
 };
 
 const DEFAULTS: Partial<Record<HealthKind, Values>> = {
@@ -63,6 +69,7 @@ const DEFAULTS: Partial<Record<HealthKind, Values>> = {
   sensor: { type: "temp", unit: "C" },
   disk: { smart: "passed" },
   container: { health: "healthy" },
+  unit: { active: "active", sub: "running" },
 };
 
 const DATE_KEYS = new Set(["expires_at", "last_scrub_at"]);

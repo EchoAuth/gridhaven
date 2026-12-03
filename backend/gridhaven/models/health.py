@@ -15,6 +15,7 @@ class HealthKind(enum.StrEnum):
     sensor = "sensor"
     disk = "disk"
     container = "container"
+    unit = "unit"
 
 
 class HealthState(enum.StrEnum):

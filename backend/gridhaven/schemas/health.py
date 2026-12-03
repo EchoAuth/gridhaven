@@ -1,15 +1,22 @@
 from datetime import UTC, datetime
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from gridhaven.models.health import HealthKind, HealthState
 
 
 class CertData(BaseModel):
-    expires_at: datetime
+    expires_at: datetime | None = None
     issuer: str | None = None
     subject: str | None = None
+    error: str | None = Field(default=None, max_length=200)
+
+    @model_validator(mode="after")
+    def _need_expiry_or_error(self) -> "CertData":
+        if self.expires_at is None and not self.error:
+            raise ValueError("expires_at or error is required")
+        return self
 
 
 class PoolData(BaseModel):
@@ -39,6 +46,13 @@ class DiskData(BaseModel):
 class ContainerData(BaseModel):
     health: Literal["healthy", "unhealthy", "starting", "none"]
     status: str | None = None
+    state: str | None = None
+    image: str | None = None
+
+
+class UnitData(BaseModel):
+    active: str = Field(max_length=32)
+    sub: str = Field(max_length=32)
 
 
 DATA_SCHEMAS: dict[HealthKind, type[BaseModel]] = {
@@ -48,6 +62,7 @@ DATA_SCHEMAS: dict[HealthKind, type[BaseModel]] = {
     HealthKind.sensor: SensorData,
     HealthKind.disk: DiskData,
     HealthKind.container: ContainerData,
+    HealthKind.unit: UnitData,
 }
 
 

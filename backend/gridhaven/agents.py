@@ -27,6 +27,7 @@ from gridhaven.models import (
 
 EXTERNAL_ZONE = "External"
 MISSED_INTERVALS = 3
+EXTRA_KEYS = ("containers", "units", "updates", "certs")
 
 
 def _aware(value: datetime) -> datetime:
@@ -149,6 +150,8 @@ def record_report(session: Session, agent: Agent, data: dict[str, Any], now: dat
 
     data = dict(data)
     backlog = data.pop("backlog", None) or []
+    popped = {k: data.pop(k, None) for k in EXTRA_KEYS}
+    extras = {k: v for k, v in popped.items() if v is not None}
     if agent.node_id is None or agent.check_id is None:
         ensure_node(session, agent)
     if backlog:
@@ -177,6 +180,10 @@ def record_report(session: Session, agent: Agent, data: dict[str, Any], now: dat
         session.commit()
         return
     _record(session, check, ProbeResult(CheckState.up), now)
+    if extras:
+        from gridhaven.agents_extras import ingest_extras
+
+        ingest_extras(session, agent, agent.node_id, extras, now)
 
 
 def sweep_offline(session: Session, now: datetime) -> int:

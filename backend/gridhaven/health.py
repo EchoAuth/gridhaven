@@ -38,6 +38,8 @@ def _plural(n: int, word: str) -> str:
 
 
 def _cert(d: Any, warn: float | None, crit: float | None, now: datetime) -> Result:
+    if d.expires_at is None:
+        return DEGRADED, f"check failed: {d.error}"
     warn_days = 30 if warn is None else warn
     crit_days = 7 if crit is None else crit
     delta = aware(d.expires_at) - now
@@ -105,7 +107,19 @@ def _disk(d: Any, warn: float | None, crit: float | None, now: datetime) -> Resu
     return OK, "SMART unknown" if d.smart == "unknown" else "SMART passed"
 
 
+def _unit(d: Any, warn: float | None, crit: float | None, now: datetime) -> Result:
+    if d.active == "failed":
+        return DEGRADED, "failed"
+    if d.active == "active":
+        return OK, f"active ({d.sub})"
+    return WARN, f"{d.active} ({d.sub})"
+
+
 def _container(d: Any, warn: float | None, crit: float | None, now: datetime) -> Result:
+    if d.state == "dead":
+        return DEGRADED, "dead"
+    if d.state and d.state != "running":
+        return WARN, d.state
     if d.health == "unhealthy":
         return DEGRADED, "unhealthy"
     if d.health == "starting":
@@ -122,6 +136,7 @@ _RULES = {
     HealthKind.sensor: _sensor,
     HealthKind.disk: _disk,
     HealthKind.container: _container,
+    HealthKind.unit: _unit,
 }
 
 

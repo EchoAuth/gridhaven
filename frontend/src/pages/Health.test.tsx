@@ -196,6 +196,42 @@ describe("Health", () => {
     ).toBe("71% used, scrub 9 d ago");
   });
 
+  it("renders a systemd unit and a failed cert check", async () => {
+    const unit = item({
+      id: 20,
+      kind: "unit",
+      name: "nginx.service",
+      source: "agent",
+      data: { active: "active", sub: "running" },
+    });
+    const bad = item({
+      id: 21,
+      kind: "cert",
+      name: "example.test:443",
+      source: "agent",
+      state: "degraded",
+      data: { error: "connection refused" },
+    });
+    stubApi([{ ...groups[0], items: [unit, bad] }]);
+    setup();
+    await screen.findByText("nginx.service");
+    const dev = within(screen.getByRole("region", { name: "nas-01" }));
+    expect(dev.getByText("Systemd unit")).toBeTruthy();
+    expect(dev.getByText("active (running)")).toBeTruthy();
+    expect(dev.getByText("connection refused")).toBeTruthy();
+    expect(dev.getAllByText("Agent").length).toBe(2);
+    expect(keyValue(bad, Date.now())).toBe("connection refused");
+  });
+
+  it("offers the Systemd unit kind in the manual form", async () => {
+    stubApi(groups);
+    setup();
+    await screen.findByText("CPU temp");
+    fireEvent.click(screen.getAllByRole("button", { name: "Add item" })[0]);
+    const dialog = await screen.findByRole("dialog", { name: "Add health item" });
+    expect(within(dialog).getByRole("option", { name: "Systemd unit" })).toBeTruthy();
+  });
+
   it("toggles Problems only through the URL and the request", async () => {
     const f = stubApi(groups);
     setup();

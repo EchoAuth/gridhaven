@@ -183,7 +183,7 @@ def test_report_validation_and_mismatch(client: TestClient) -> None:
     assert mismatch.status_code == 409
     broken = {**report_body(), "cpu_pct": "high"}
     assert client.post("/api/agent/report", json=broken, headers=auth(token)).status_code == 422
-    huge = {**report_body(), "pad": "x" * 70000}
+    huge = {**report_body(), "pad": "x" * 300000}
     assert client.post("/api/agent/report", json=huge, headers=auth(token)).status_code == 413
 
 

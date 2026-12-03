@@ -4,7 +4,7 @@ import secrets
 import threading
 import time
 from datetime import UTC, datetime
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
@@ -21,7 +21,7 @@ router = APIRouter(prefix="/agent", tags=["agents"])
 
 TOKEN_PREFIX = "gha_"
 KEY_PREFIX = "ghk_"
-MAX_BODY = 64 * 1024
+MAX_BODY = 256 * 1024
 TOUCH_S = 60
 
 _UID = r"^[A-Za-z0-9-]{8,64}$"
@@ -139,6 +139,53 @@ class BacklogIn(BaseModel):
     net_tx_bps: float = Field(ge=0)
 
 
+class ContainerIn(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    name: str = Field(min_length=1, max_length=128)
+    image: str = Field(default="", max_length=255)
+    state: str = Field(default="", max_length=32)
+    health: Literal["healthy", "unhealthy", "starting", "none"] = "none"
+    status: str = Field(default="", max_length=255)
+
+
+class UnitIn(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    name: str = Field(min_length=1, max_length=128)
+    active: str = Field(max_length=32)
+    sub: str = Field(default="", max_length=32)
+
+
+class UpdateItemIn(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    package: str = Field(min_length=1, max_length=255)
+    current_version: str = Field(default="", max_length=128)
+    new_version: str = Field(default="", max_length=128)
+    security: bool = False
+
+
+class UpdatesIn(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    manager: Literal["apt", "dnf", "none"]
+    checked_at: datetime
+    items: list[UpdateItemIn] = Field(default=[], max_length=500)
+
+
+class CertIn(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    host: str = Field(min_length=1, max_length=253)
+    port: int = Field(ge=1, le=65535)
+    expires_at: datetime | None = None
+    days_left: int | None = None
+    issuer: str | None = Field(default=None, max_length=255)
+    subject: str | None = Field(default=None, max_length=255)
+    error: str | None = Field(default=None, max_length=200)
+
+
 class ReportIn(BaseModel):
     model_config = ConfigDict(extra="ignore")
 
@@ -156,6 +203,10 @@ class ReportIn(BaseModel):
     public_ip: str | None = Field(default=None, max_length=64)
     backlog: list[BacklogIn] = Field(default=[], max_length=50)
     errors: list[Annotated[str, Field(max_length=200)]] = Field(default=[], max_length=10)
+    containers: list[ContainerIn] | None = Field(default=None, max_length=200)
+    units: list[UnitIn] | None = Field(default=None, max_length=100)
+    updates: UpdatesIn | None = None
+    certs: list[CertIn] | None = Field(default=None, max_length=50)
 
 
 class ReportOut(BaseModel):

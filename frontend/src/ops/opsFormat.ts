@@ -141,7 +141,8 @@ export function backupStatusLabel(s: BackupStatus): string {
   return s.charAt(0).toUpperCase() + s.slice(1);
 }
 
-export const sourceLabel = (source: string) => (source === "manual" ? "Manual" : source);
+export const sourceLabel = (source: string) =>
+  source === "manual" ? "Manual" : source === "agent" ? "Agent" : source;
 
 const pad = (n: number) => String(n).padStart(2, "0");
 

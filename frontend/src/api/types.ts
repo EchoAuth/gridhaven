@@ -966,7 +966,7 @@ export interface ServiceParams {
 }
 
 export type HealthKind =
-  "cert" | "pool" | "psu" | "sensor" | "disk" | "container";
+  "cert" | "pool" | "psu" | "sensor" | "disk" | "container" | "unit";
 export type HealthState = "ok" | "warn" | "degraded" | "unknown";
 
 export interface HealthItem {
