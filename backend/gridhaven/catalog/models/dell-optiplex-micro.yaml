@@ -1,0 +1,776 @@
+# Specs are from vendor documentation and unverified until each source page is checked.
+vendor: Dell
+family: OptiPlex Micro
+models:
+- slug: dell-optiplex-3050-micro
+  name: OptiPlex 3050 Micro
+  kind: mini_pc
+  height_u: 0
+  groups:
+  - id: lan
+    type: rj45
+    count: 1
+    speed_mbps: 1000
+  - id: usb
+    type: usb
+    count: 6
+  specs:
+    form_factor: micro
+    release_year: 2017
+    cpu_options:
+    - name: Intel Core i3-7100T
+      cores: 2
+      threads: 4
+      base_ghz: 3.4
+      boost_ghz: 3.4
+      tdp_w: 35
+    - name: Intel Core i5-7500T
+      cores: 4
+      threads: 4
+      base_ghz: 2.7
+      boost_ghz: 3.3
+      tdp_w: 35
+    ram:
+      type: DDR4
+      slots: 2
+      max_gb: 32
+      speed_mts: 2400
+    nics:
+    - count: 1
+      speed_mbps: 1000
+    video: HDMI, DisplayPort
+    usb: 6x USB-A
+    power_type: adapter
+    dimensions_mm: &id001
+      w: 182.0
+      d: 178.0
+      h: 36.0
+    source: https://www.dell.com/support/home/en-us/product-support/product/optiplex-3050-micro/docs
+    verified: false
+    storage:
+      m2_nvme: 1
+      bays_25: 1
+    power_w: 65
+    vpro_amt: false
+- slug: dell-optiplex-5050-micro
+  name: OptiPlex 5050 Micro
+  kind: mini_pc
+  height_u: 0
+  groups:
+  - id: lan
+    type: rj45
+    count: 1
+    speed_mbps: 1000
+  - id: usb
+    type: usb
+    count: 6
+  specs:
+    form_factor: micro
+    release_year: 2017
+    cpu_options:
+    - name: Intel Core i3-7100T
+      cores: 2
+      threads: 4
+      base_ghz: 3.4
+      boost_ghz: 3.4
+      tdp_w: 35
+    - name: Intel Core i5-7500T
+      cores: 4
+      threads: 4
+      base_ghz: 2.7
+      boost_ghz: 3.3
+      tdp_w: 35
+    ram:
+      type: DDR4
+      slots: 2
+      max_gb: 32
+      speed_mts: 2400
+    nics:
+    - count: 1
+      speed_mbps: 1000
+    video: HDMI, DisplayPort
+    usb: 6x USB-A
+    power_type: adapter
+    dimensions_mm: *id001
+    source: https://www.dell.com/support/home/en-us/product-support/product/optiplex-5050-micro/docs
+    verified: false
+    storage:
+      m2_nvme: 1
+      bays_25: 1
+    power_w: 65
+- slug: dell-optiplex-7050-micro
+  name: OptiPlex 7050 Micro
+  kind: mini_pc
+  height_u: 0
+  groups:
+  - id: lan
+    type: rj45
+    count: 1
+    speed_mbps: 1000
+  - id: usb
+    type: usb
+    count: 6
+  specs:
+    form_factor: micro
+    release_year: 2017
+    cpu_options:
+    - name: Intel Core i5-7500T
+      cores: 4
+      threads: 4
+      base_ghz: 2.7
+      boost_ghz: 3.3
+      tdp_w: 35
+    - name: Intel Core i7-7700T
+      cores: 4
+      threads: 8
+      base_ghz: 2.9
+      boost_ghz: 3.8
+      tdp_w: 35
+    ram:
+      type: DDR4
+      slots: 2
+      max_gb: 32
+      speed_mts: 2400
+    nics:
+    - count: 1
+      speed_mbps: 1000
+    video: HDMI, DisplayPort
+    usb: 6x USB-A
+    power_type: adapter
+    dimensions_mm: *id001
+    source: https://www.dell.com/support/home/en-us/product-support/product/optiplex-7050-micro/docs
+    verified: false
+    storage:
+      m2_nvme: 1
+      bays_25: 1
+    power_w: 65
+    vpro_amt: true
+- slug: dell-optiplex-3060-micro
+  name: OptiPlex 3060 Micro
+  kind: mini_pc
+  height_u: 0
+  groups:
+  - id: lan
+    type: rj45
+    count: 1
+    speed_mbps: 1000
+  - id: usb
+    type: usb
+    count: 6
+  specs:
+    form_factor: micro
+    release_year: 2018
+    cpu_options:
+    - name: Intel Core i3-8100T
+      cores: 4
+      threads: 4
+      base_ghz: 3.1
+      boost_ghz: 3.1
+      tdp_w: 35
+    - name: Intel Core i5-8500T
+      cores: 6
+      threads: 6
+      base_ghz: 2.1
+      boost_ghz: 3.5
+      tdp_w: 35
+    ram:
+      type: DDR4
+      slots: 2
+      max_gb: 32
+      speed_mts: 2666
+    nics:
+    - count: 1
+      speed_mbps: 1000
+    video: HDMI, DisplayPort
+    usb: 6x USB-A
+    power_type: adapter
+    dimensions_mm: *id001
+    source: https://www.dell.com/support/home/en-us/product-support/product/optiplex-3060-micro/docs
+    verified: false
+    storage:
+      m2_nvme: 1
+      bays_25: 1
+    power_w: 65
+    vpro_amt: false
+- slug: dell-optiplex-5060-micro
+  name: OptiPlex 5060 Micro
+  kind: mini_pc
+  height_u: 0
+  groups:
+  - id: lan
+    type: rj45
+    count: 1
+    speed_mbps: 1000
+  - id: usb
+    type: usb
+    count: 6
+  specs:
+    form_factor: micro
+    release_year: 2018
+    cpu_options:
+    - name: Intel Core i3-8100T
+      cores: 4
+      threads: 4
+      base_ghz: 3.1
+      boost_ghz: 3.1
+      tdp_w: 35
+    - name: Intel Core i5-8500T
+      cores: 6
+      threads: 6
+      base_ghz: 2.1
+      boost_ghz: 3.5
+      tdp_w: 35
+    ram:
+      type: DDR4
+      slots: 2
+      max_gb: 32
+      speed_mts: 2666
+    nics:
+    - count: 1
+      speed_mbps: 1000
+    video: HDMI, DisplayPort
+    usb: 6x USB-A
+    power_type: adapter
+    dimensions_mm: *id001
+    source: https://www.dell.com/support/home/en-us/product-support/product/optiplex-5060-micro/docs
+    verified: false
+    storage:
+      m2_nvme: 1
+      bays_25: 1
+    power_w: 65
+- slug: dell-optiplex-7060-micro
+  name: OptiPlex 7060 Micro
+  kind: mini_pc
+  height_u: 0
+  groups:
+  - id: lan
+    type: rj45
+    count: 1
+    speed_mbps: 1000
+  - id: usb
+    type: usb
+    count: 6
+  specs:
+    form_factor: micro
+    release_year: 2018
+    cpu_options:
+    - name: Intel Core i5-8500T
+      cores: 6
+      threads: 6
+      base_ghz: 2.1
+      boost_ghz: 3.5
+      tdp_w: 35
+    - name: Intel Core i7-8700T
+      cores: 6
+      threads: 12
+      base_ghz: 2.4
+      boost_ghz: 4.0
+      tdp_w: 35
+    ram:
+      type: DDR4
+      slots: 2
+      max_gb: 32
+      speed_mts: 2666
+    nics:
+    - count: 1
+      speed_mbps: 1000
+    video: HDMI, DisplayPort
+    usb: 6x USB-A
+    power_type: adapter
+    dimensions_mm: *id001
+    source: https://www.dell.com/support/home/en-us/product-support/product/optiplex-7060-micro/docs
+    verified: false
+    storage:
+      m2_nvme: 1
+      bays_25: 1
+    power_w: 65
+    vpro_amt: true
+- slug: dell-optiplex-3070-micro
+  name: OptiPlex 3070 Micro
+  kind: mini_pc
+  height_u: 0
+  groups:
+  - id: lan
+    type: rj45
+    count: 1
+    speed_mbps: 1000
+  - id: usb
+    type: usb
+    count: 6
+  specs:
+    form_factor: micro
+    release_year: 2019
+    cpu_options:
+    - name: Intel Core i3-9100T
+      cores: 4
+      threads: 4
+      base_ghz: 3.1
+      boost_ghz: 3.7
+      tdp_w: 35
+    - name: Intel Core i5-9500T
+      cores: 6
+      threads: 6
+      base_ghz: 2.2
+      boost_ghz: 3.7
+      tdp_w: 35
+    ram:
+      type: DDR4
+      slots: 2
+      max_gb: 32
+      speed_mts: 2666
+    nics:
+    - count: 1
+      speed_mbps: 1000
+    video: HDMI, DisplayPort
+    usb: 6x USB-A
+    power_type: adapter
+    dimensions_mm: *id001
+    source: https://www.dell.com/support/home/en-us/product-support/product/optiplex-3070-micro/docs
+    verified: false
+    storage:
+      m2_nvme: 1
+      bays_25: 1
+    power_w: 65
+    vpro_amt: false
+- slug: dell-optiplex-5070-micro
+  name: OptiPlex 5070 Micro
+  kind: mini_pc
+  height_u: 0
+  groups:
+  - id: lan
+    type: rj45
+    count: 1
+    speed_mbps: 1000
+  - id: usb
+    type: usb
+    count: 6
+  specs:
+    form_factor: micro
+    release_year: 2019
+    cpu_options:
+    - name: Intel Core i3-9100T
+      cores: 4
+      threads: 4
+      base_ghz: 3.1
+      boost_ghz: 3.7
+      tdp_w: 35
+    - name: Intel Core i5-9500T
+      cores: 6
+      threads: 6
+      base_ghz: 2.2
+      boost_ghz: 3.7
+      tdp_w: 35
+    ram:
+      type: DDR4
+      slots: 2
+      max_gb: 32
+      speed_mts: 2666
+    nics:
+    - count: 1
+      speed_mbps: 1000
+    video: HDMI, DisplayPort
+    usb: 6x USB-A
+    power_type: adapter
+    dimensions_mm: *id001
+    source: https://www.dell.com/support/home/en-us/product-support/product/optiplex-5070-micro/docs
+    verified: false
+    storage:
+      m2_nvme: 1
+      bays_25: 1
+    power_w: 65
+- slug: dell-optiplex-7070-micro
+  name: OptiPlex 7070 Micro
+  kind: mini_pc
+  height_u: 0
+  groups:
+  - id: lan
+    type: rj45
+    count: 1
+    speed_mbps: 1000
+  - id: usb
+    type: usb
+    count: 6
+  specs:
+    form_factor: micro
+    release_year: 2019
+    cpu_options:
+    - name: Intel Core i5-9500T
+      cores: 6
+      threads: 6
+      base_ghz: 2.2
+      boost_ghz: 3.7
+      tdp_w: 35
+    - name: Intel Core i7-9700T
+      cores: 8
+      threads: 8
+      base_ghz: 2.0
+      boost_ghz: 4.3
+      tdp_w: 35
+    ram:
+      type: DDR4
+      slots: 2
+      max_gb: 32
+      speed_mts: 2666
+    nics:
+    - count: 1
+      speed_mbps: 1000
+    video: HDMI, DisplayPort
+    usb: 6x USB-A
+    power_type: adapter
+    dimensions_mm: *id001
+    source: https://www.dell.com/support/home/en-us/product-support/product/optiplex-7070-micro/docs
+    verified: false
+    storage:
+      m2_nvme: 1
+      bays_25: 1
+    power_w: 65
+    vpro_amt: true
+- slug: dell-optiplex-3080-micro
+  name: OptiPlex 3080 Micro
+  kind: mini_pc
+  height_u: 0
+  groups:
+  - id: lan
+    type: rj45
+    count: 1
+    speed_mbps: 1000
+  - id: usb
+    type: usb
+    count: 6
+  specs:
+    form_factor: micro
+    release_year: 2020
+    cpu_options:
+    - name: Intel Core i3-10100T
+      cores: 4
+      threads: 8
+      base_ghz: 3.0
+      boost_ghz: 3.8
+      tdp_w: 35
+    - name: Intel Core i5-10500T
+      cores: 6
+      threads: 12
+      base_ghz: 2.3
+      boost_ghz: 3.8
+      tdp_w: 35
+    ram:
+      type: DDR4
+      slots: 2
+      max_gb: 32
+      speed_mts: 2666
+    nics:
+    - count: 1
+      speed_mbps: 1000
+    video: HDMI, DisplayPort
+    usb: 6x USB-A
+    power_type: adapter
+    dimensions_mm: *id001
+    source: https://www.dell.com/support/home/en-us/product-support/product/optiplex-3080-micro/docs
+    verified: false
+    storage:
+      m2_nvme: 1
+      bays_25: 1
+    power_w: 65
+    vpro_amt: false
+- slug: dell-optiplex-5080-micro
+  name: OptiPlex 5080 Micro
+  kind: mini_pc
+  height_u: 0
+  groups:
+  - id: lan
+    type: rj45
+    count: 1
+    speed_mbps: 1000
+  - id: usb
+    type: usb
+    count: 6
+  specs:
+    form_factor: micro
+    release_year: 2020
+    cpu_options:
+    - name: Intel Core i3-10100T
+      cores: 4
+      threads: 8
+      base_ghz: 3.0
+      boost_ghz: 3.8
+      tdp_w: 35
+    - name: Intel Core i7-10700T
+      cores: 8
+      threads: 16
+      base_ghz: 2.0
+      boost_ghz: 4.5
+      tdp_w: 35
+    ram:
+      type: DDR4
+      slots: 2
+      max_gb: 64
+      speed_mts: 2666
+    nics:
+    - count: 1
+      speed_mbps: 1000
+    video: HDMI, DisplayPort
+    usb: 6x USB-A
+    power_type: adapter
+    dimensions_mm: *id001
+    source: https://www.dell.com/support/home/en-us/product-support/product/optiplex-5080-micro/docs
+    verified: false
+    storage:
+      m2_nvme: 1
+      bays_25: 1
+    power_w: 65
+- slug: dell-optiplex-7080-micro
+  name: OptiPlex 7080 Micro
+  kind: mini_pc
+  height_u: 0
+  groups:
+  - id: lan
+    type: rj45
+    count: 1
+    speed_mbps: 1000
+  - id: usb
+    type: usb
+    count: 6
+  specs:
+    form_factor: micro
+    release_year: 2020
+    cpu_options:
+    - name: Intel Core i5-10500T
+      cores: 6
+      threads: 12
+      base_ghz: 2.3
+      boost_ghz: 3.8
+      tdp_w: 35
+    - name: Intel Core i9-10900T
+      cores: 10
+      threads: 20
+      base_ghz: 1.9
+      boost_ghz: 4.6
+      tdp_w: 35
+    ram:
+      type: DDR4
+      slots: 2
+      max_gb: 64
+      speed_mts: 2666
+    nics:
+    - count: 1
+      speed_mbps: 1000
+    video: HDMI, DisplayPort
+    usb: 6x USB-A
+    power_type: adapter
+    dimensions_mm: *id001
+    source: https://www.dell.com/support/home/en-us/product-support/product/optiplex-7080-micro/docs
+    verified: false
+    storage:
+      m2_nvme: 1
+      bays_25: 1
+    vpro_amt: true
+- slug: dell-optiplex-3090-micro
+  name: OptiPlex 3090 Micro
+  kind: mini_pc
+  height_u: 0
+  groups:
+  - id: lan
+    type: rj45
+    count: 1
+    speed_mbps: 1000
+  - id: usb
+    type: usb
+    count: 6
+  specs:
+    form_factor: micro
+    release_year: 2021
+    cpu_options:
+    - name: Intel Core i3-10105T
+      cores: 4
+      threads: 8
+      base_ghz: 3.0
+      boost_ghz: 3.9
+      tdp_w: 35
+    - name: Intel Core i5-11500T
+      cores: 6
+      threads: 12
+      base_ghz: 1.5
+      boost_ghz: 3.9
+      tdp_w: 35
+    ram:
+      type: DDR4
+      slots: 2
+      max_gb: 64
+    nics:
+    - count: 1
+      speed_mbps: 1000
+    video: HDMI, DisplayPort
+    usb: 6x USB-A
+    power_type: adapter
+    dimensions_mm: *id001
+    source: https://www.dell.com/support/home/en-us/product-support/product/optiplex-3090-micro/docs
+    verified: false
+    storage:
+      m2_nvme: 1
+      bays_25: 1
+    vpro_amt: false
+- slug: dell-optiplex-5090-micro
+  name: OptiPlex 5090 Micro
+  kind: mini_pc
+  height_u: 0
+  groups:
+  - id: lan
+    type: rj45
+    count: 1
+    speed_mbps: 1000
+  - id: usb
+    type: usb
+    count: 6
+  specs:
+    form_factor: micro
+    release_year: 2021
+    cpu_options:
+    - name: Intel Core i3-10105T
+      cores: 4
+      threads: 8
+      base_ghz: 3.0
+      boost_ghz: 3.9
+      tdp_w: 35
+    - name: Intel Core i7-11700T
+      cores: 8
+      threads: 16
+      base_ghz: 1.4
+      boost_ghz: 4.6
+      tdp_w: 35
+    ram:
+      type: DDR4
+      slots: 2
+      max_gb: 64
+      speed_mts: 3200
+    nics:
+    - count: 1
+      speed_mbps: 1000
+    video: HDMI, DisplayPort
+    usb: 6x USB-A
+    power_type: adapter
+    dimensions_mm: *id001
+    source: https://www.dell.com/support/home/en-us/product-support/product/optiplex-5090-micro/docs
+    verified: false
+    storage:
+      m2_nvme: 1
+      bays_25: 1
+- slug: dell-optiplex-7090-micro
+  name: OptiPlex 7090 Micro
+  kind: mini_pc
+  height_u: 0
+  groups:
+  - id: lan
+    type: rj45
+    count: 1
+    speed_mbps: 1000
+  - id: usb
+    type: usb
+    count: 6
+  specs:
+    form_factor: micro
+    release_year: 2021
+    cpu_options:
+    - name: Intel Core i5-11500T
+      cores: 6
+      threads: 12
+      base_ghz: 1.5
+      boost_ghz: 3.9
+      tdp_w: 35
+    - name: Intel Core i7-11700T
+      cores: 8
+      threads: 16
+      base_ghz: 1.4
+      boost_ghz: 4.6
+      tdp_w: 35
+    ram:
+      type: DDR4
+      slots: 2
+      max_gb: 64
+      speed_mts: 3200
+    nics:
+    - count: 1
+      speed_mbps: 1000
+    video: HDMI, DisplayPort
+    usb: 6x USB-A
+    power_type: adapter
+    dimensions_mm: *id001
+    source: https://www.dell.com/support/home/en-us/product-support/product/optiplex-7090-micro/docs
+    verified: false
+    storage:
+      m2_nvme: 1
+      bays_25: 1
+    vpro_amt: true
+- slug: dell-optiplex-7010-micro
+  name: OptiPlex 7010 Micro
+  kind: mini_pc
+  height_u: 0
+  groups:
+  - id: lan
+    type: rj45
+    count: 1
+    speed_mbps: 1000
+  specs:
+    form_factor: micro
+    release_year: 2023
+    cpu_options:
+    - name: Intel Core i3-13100T
+      cores: 4
+      threads: 8
+      base_ghz: 2.5
+      boost_ghz: 4.2
+      tdp_w: 35
+    - name: Intel Core i7-13700T
+      cores: 16
+      threads: 24
+      base_ghz: 1.4
+      boost_ghz: 4.9
+      tdp_w: 35
+    ram:
+      slots: 2
+      max_gb: 64
+    nics:
+    - count: 1
+      speed_mbps: 1000
+    video: HDMI, DisplayPort
+    power_type: adapter
+    dimensions_mm: *id001
+    source: https://www.dell.com/support/home/en-us/product-support/product/optiplex-7010-micro/docs
+    verified: false
+    vpro_amt: true
+- slug: dell-optiplex-7020-micro
+  name: OptiPlex 7020 Micro
+  kind: mini_pc
+  height_u: 0
+  groups:
+  - id: lan
+    type: rj45
+    count: 1
+    speed_mbps: 1000
+  specs:
+    form_factor: micro
+    release_year: 2024
+    cpu_options:
+    - name: Intel Core i3-14100T
+      cores: 4
+      threads: 8
+      base_ghz: 2.7
+      boost_ghz: 4.4
+      tdp_w: 35
+    - name: Intel Core i7-14700T
+      cores: 20
+      threads: 28
+      base_ghz: 1.3
+      boost_ghz: 5.2
+      tdp_w: 35
+    ram:
+      slots: 2
+      max_gb: 64
+    nics:
+    - count: 1
+      speed_mbps: 1000
+    video: HDMI, DisplayPort
+    power_type: adapter
+    dimensions_mm: *id001
+    source: https://www.dell.com/support/home/en-us/product-support/product/optiplex-7020-micro/docs
+    verified: false
+    vpro_amt: true

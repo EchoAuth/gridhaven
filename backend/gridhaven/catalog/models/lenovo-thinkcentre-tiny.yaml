@@ -1,0 +1,434 @@
+# Specs are from vendor documentation and unverified until each source page is checked.
+vendor: Lenovo
+family: ThinkCentre Tiny
+models:
+- slug: lenovo-m700-tiny
+  name: ThinkCentre M700 Tiny
+  kind: mini_pc
+  height_u: 0
+  groups:
+  - id: lan
+    type: rj45
+    count: 1
+    speed_mbps: 1000
+  - id: usb
+    type: usb
+    count: 6
+  specs:
+    form_factor: tiny
+    release_year: 2015
+    cpu_options:
+    - name: Intel Core i3-6100T
+      cores: 2
+      threads: 4
+      base_ghz: 3.2
+      boost_ghz: 3.2
+      tdp_w: 35
+    - name: Intel Core i7-6700T
+      cores: 4
+      threads: 8
+      base_ghz: 2.8
+      boost_ghz: 3.6
+      tdp_w: 35
+    ram:
+      type: DDR4
+      slots: 2
+      max_gb: 32
+      speed_mts: 2133
+    storage:
+      m2_nvme: 1
+      bays_25: 1
+    nics:
+    - count: 1
+      speed_mbps: 1000
+      chipset: Intel I219-V
+    usb: 6x USB-A
+    power_type: adapter
+    vpro_amt: false
+    source: https://psref.lenovo.com/Product/ThinkCentre/ThinkCentre_M700_Tiny
+    verified: false
+    video: DisplayPort, VGA
+    power_w: 65
+    dimensions_mm: &id001
+      w: 179.0
+      d: 182.9
+      h: 34.5
+- slug: lenovo-m900-tiny
+  name: ThinkCentre M900 Tiny
+  kind: mini_pc
+  height_u: 0
+  groups:
+  - id: lan
+    type: rj45
+    count: 1
+    speed_mbps: 1000
+  - id: usb
+    type: usb
+    count: 6
+  specs:
+    form_factor: tiny
+    release_year: 2015
+    cpu_options:
+    - name: Intel Core i5-6500T
+      cores: 4
+      threads: 4
+      base_ghz: 2.5
+      boost_ghz: 3.1
+      tdp_w: 35
+    - name: Intel Core i7-6700T
+      cores: 4
+      threads: 8
+      base_ghz: 2.8
+      boost_ghz: 3.6
+      tdp_w: 35
+    ram:
+      type: DDR4
+      slots: 2
+      max_gb: 32
+      speed_mts: 2133
+    storage:
+      m2_nvme: 1
+      bays_25: 1
+    nics:
+    - count: 1
+      speed_mbps: 1000
+      chipset: Intel I219-LM
+    usb: 6x USB-A
+    power_type: adapter
+    vpro_amt: true
+    source: https://psref.lenovo.com/Product/ThinkCentre/ThinkCentre_M900_Tiny
+    verified: false
+    video: 2x DisplayPort
+    power_w: 65
+    dimensions_mm: *id001
+- slug: lenovo-m710q
+  name: ThinkCentre M710q
+  kind: mini_pc
+  height_u: 0
+  groups:
+  - id: lan
+    type: rj45
+    count: 1
+    speed_mbps: 1000
+  - id: usb
+    type: usb
+    count: 6
+  specs:
+    form_factor: tiny
+    release_year: 2017
+    cpu_options:
+    - name: Intel Core i3-7100T
+      cores: 2
+      threads: 4
+      base_ghz: 3.4
+      boost_ghz: 3.4
+      tdp_w: 35
+    - name: Intel Core i7-7700T
+      cores: 4
+      threads: 8
+      base_ghz: 2.9
+      boost_ghz: 3.8
+      tdp_w: 35
+    ram:
+      type: DDR4
+      slots: 2
+      max_gb: 32
+      speed_mts: 2400
+    storage:
+      m2_nvme: 1
+      bays_25: 1
+    nics:
+    - count: 1
+      speed_mbps: 1000
+      chipset: Intel I219-V
+    usb: 6x USB-A
+    power_type: adapter
+    vpro_amt: false
+    source: https://psref.lenovo.com/Product/ThinkCentre/ThinkCentre_M710q
+    verified: false
+    video: DisplayPort, HDMI
+    power_w: 65
+    dimensions_mm: *id001
+- slug: lenovo-m910q
+  name: ThinkCentre M910q
+  kind: mini_pc
+  height_u: 0
+  groups:
+  - id: lan
+    type: rj45
+    count: 1
+    speed_mbps: 1000
+  - id: usb
+    type: usb
+    count: 6
+  specs:
+    form_factor: tiny
+    release_year: 2017
+    cpu_options:
+    - name: Intel Core i5-7500T
+      cores: 4
+      threads: 4
+      base_ghz: 2.7
+      boost_ghz: 3.3
+      tdp_w: 35
+    - name: Intel Core i7-7700T
+      cores: 4
+      threads: 8
+      base_ghz: 2.9
+      boost_ghz: 3.8
+      tdp_w: 35
+    ram:
+      type: DDR4
+      slots: 2
+      max_gb: 32
+      speed_mts: 2400
+    storage:
+      m2_nvme: 1
+      bays_25: 1
+    nics:
+    - count: 1
+      speed_mbps: 1000
+      chipset: Intel I219-LM
+    usb: 6x USB-A
+    power_type: adapter
+    vpro_amt: true
+    source: https://psref.lenovo.com/Product/ThinkCentre/ThinkCentre_M910q
+    verified: false
+    video: DisplayPort, HDMI
+    power_w: 65
+    dimensions_mm: *id001
+- slug: lenovo-m910x
+  name: ThinkCentre M910x
+  kind: mini_pc
+  height_u: 0
+  groups:
+  - id: lan
+    type: rj45
+    count: 1
+    speed_mbps: 1000
+  - id: usb
+    type: usb
+    count: 6
+  specs:
+    form_factor: tiny
+    release_year: 2017
+    cpu_options:
+    - name: Intel Core i5-7500T
+      cores: 4
+      threads: 4
+      base_ghz: 2.7
+      boost_ghz: 3.3
+      tdp_w: 35
+    - name: Intel Core i7-7700T
+      cores: 4
+      threads: 8
+      base_ghz: 2.9
+      boost_ghz: 3.8
+      tdp_w: 35
+    ram:
+      type: DDR4
+      slots: 2
+      max_gb: 32
+      speed_mts: 2400
+    storage:
+      m2_nvme: 1
+      bays_25: 1
+    nics:
+    - count: 1
+      speed_mbps: 1000
+      chipset: Intel I219-LM
+    usb: 6x USB-A
+    power_type: adapter
+    vpro_amt: true
+    source: https://psref.lenovo.com/Product/ThinkCentre/ThinkCentre_M910x
+    verified: false
+- slug: lenovo-m715q
+  name: ThinkCentre M715q
+  kind: mini_pc
+  height_u: 0
+  groups:
+  - id: lan
+    type: rj45
+    count: 1
+    speed_mbps: 1000
+  - id: usb
+    type: usb
+    count: 6
+  specs:
+    form_factor: tiny
+    release_year: 2018
+    cpu_options:
+    - name: AMD Athlon PRO 200GE
+      cores: 2
+      threads: 4
+      base_ghz: 3.2
+      boost_ghz: 3.2
+      tdp_w: 35
+    - name: AMD Ryzen 5 PRO 2400GE
+      cores: 4
+      threads: 8
+      base_ghz: 3.2
+      boost_ghz: 3.8
+      tdp_w: 35
+    ram:
+      type: DDR4
+      slots: 2
+      max_gb: 32
+    storage:
+      m2_nvme: 1
+      bays_25: 1
+    nics:
+    - count: 1
+      speed_mbps: 1000
+      chipset: Realtek RTL8111
+    usb: 6x USB-A
+    power_type: adapter
+    vpro_amt: false
+    source: https://psref.lenovo.com/Product/ThinkCentre/ThinkCentre_M715q
+    verified: false
+    video: DisplayPort, HDMI
+    power_w: 65
+    dimensions_mm: *id001
+- slug: lenovo-m720q
+  name: ThinkCentre M720q
+  kind: mini_pc
+  height_u: 0
+  groups:
+  - id: lan
+    type: rj45
+    count: 1
+    speed_mbps: 1000
+  - id: usb
+    type: usb
+    count: 6
+  specs:
+    form_factor: tiny
+    release_year: 2018
+    cpu_options:
+    - name: Intel Core i3-8100T
+      cores: 4
+      threads: 4
+      base_ghz: 3.1
+      boost_ghz: 3.1
+      tdp_w: 35
+    - name: Intel Core i7-8700T
+      cores: 6
+      threads: 12
+      base_ghz: 2.4
+      boost_ghz: 4.0
+      tdp_w: 35
+    ram:
+      type: DDR4
+      slots: 2
+      max_gb: 64
+      speed_mts: 2666
+    storage:
+      m2_nvme: 1
+      bays_25: 1
+      pcie: 1x PCIe x8 slot via riser card
+    nics:
+    - count: 1
+      speed_mbps: 1000
+      chipset: Intel I219-V
+    usb: 6x USB-A
+    power_type: adapter
+    vpro_amt: false
+    source: https://psref.lenovo.com/Product/ThinkCentre/ThinkCentre_M720q
+    verified: false
+    video: DisplayPort, HDMI
+    power_w: 65
+    dimensions_mm: *id001
+- slug: lenovo-m920q
+  name: ThinkCentre M920q
+  kind: mini_pc
+  height_u: 0
+  groups:
+  - id: lan
+    type: rj45
+    count: 1
+    speed_mbps: 1000
+  - id: usb
+    type: usb
+    count: 6
+  specs:
+    form_factor: tiny
+    release_year: 2018
+    cpu_options:
+    - name: Intel Core i3-8100T
+      cores: 4
+      threads: 4
+      base_ghz: 3.1
+      boost_ghz: 3.1
+      tdp_w: 35
+    - name: Intel Core i7-8700T
+      cores: 6
+      threads: 12
+      base_ghz: 2.4
+      boost_ghz: 4.0
+      tdp_w: 35
+    ram:
+      type: DDR4
+      slots: 2
+      max_gb: 64
+      speed_mts: 2666
+    storage:
+      m2_nvme: 2
+      bays_25: 1
+    nics:
+    - count: 1
+      speed_mbps: 1000
+      chipset: Intel I219-LM
+    usb: 6x USB-A
+    power_type: adapter
+    vpro_amt: true
+    source: https://psref.lenovo.com/Product/ThinkCentre/ThinkCentre_M920q
+    verified: false
+    video: DisplayPort, HDMI
+    power_w: 65
+    dimensions_mm: *id001
+- slug: lenovo-m920x
+  name: ThinkCentre M920x
+  kind: mini_pc
+  height_u: 0
+  groups:
+  - id: lan
+    type: rj45
+    count: 1
+    speed_mbps: 1000
+  - id: usb
+    type: usb
+    count: 6
+  specs:
+    form_factor: tiny
+    release_year: 2018
+    cpu_options:
+    - name: Intel Core i5-8500
+      cores: 6
+      threads: 6
+      base_ghz: 3.0
+      boost_ghz: 4.1
+      tdp_w: 65
+    - name: Intel Core i7-8700
+      cores: 6
+      threads: 12
+      base_ghz: 3.2
+      boost_ghz: 4.6
+      tdp_w: 65
+    ram:
+      type: DDR4
+      slots: 2
+      max_gb: 64
+      speed_mts: 2666
+    storage:
+      m2_nvme: 2
+      bays_25: 1
+      pcie: PCIe x8 slot via riser card
+    nics:
+    - count: 1
+      speed_mbps: 1000
+      chipset: Intel I219-LM
+    usb: 6x USB-A
+    power_type: adapter
+    vpro_amt: true
+    source: https://psref.lenovo.com/Product/ThinkCentre/ThinkCentre_M920x
+    verified: false

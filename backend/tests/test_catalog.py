@@ -21,7 +21,7 @@ def model(**over) -> dict:
 def test_builtins_load_and_cover_every_kind() -> None:
     models = load_builtin()
     assert len(models) >= 15
-    assert len(list(BUILTIN_DIR.glob("*.yaml"))) == len(models)
+    assert len(models) >= len(list(BUILTIN_DIR.glob("*.yaml")))
     assert {m.kind for m in models.values()} == set(KINDS)
     for m in models.values():
         assert expand_ports(m)
