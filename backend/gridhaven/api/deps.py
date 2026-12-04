@@ -23,6 +23,8 @@ SHARE_PATHS = (
     "/api/nodes",
     "/api/agents",
     "/api/fleet",
+    "/api/hardware",
+    "/api/hardware.csv",
     "/api/links",
     "/api/checks",
     "/api/pages",

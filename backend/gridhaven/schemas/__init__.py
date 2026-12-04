@@ -86,8 +86,28 @@ from gridhaven.schemas.services import (
     ServiceUptime,
     UptimeWindow,
 )
+from gridhaven.schemas.specs import (
+    HardwareOut,
+    HardwareRow,
+    HardwareTotals,
+    NicIn,
+    NicOut,
+    NodeSpecOut,
+    NodeSpecUpdate,
+    StorageIn,
+    StorageOut,
+)
 
 __all__ = [
+    "HardwareOut",
+    "HardwareRow",
+    "HardwareTotals",
+    "NicIn",
+    "NicOut",
+    "NodeSpecOut",
+    "NodeSpecUpdate",
+    "StorageIn",
+    "StorageOut",
     "AgentDetail",
     "AgentMetricOut",
     "AgentOverview",

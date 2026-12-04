@@ -1929,3 +1929,89 @@ export interface LogFilter extends OpsFilter {
   before_id?: number;
   limit?: number;
 }
+
+export type SpecSource = "manual" | "agent" | "proxmox" | "snmp";
+export type StorageKind = "nvme" | "sata_ssd" | "hdd" | "emmc" | "other";
+export type StorageHealth = "ok" | "warn" | "failed" | "unknown";
+
+export interface NodeStorageSpec {
+  id: number;
+  device: string;
+  kind: StorageKind;
+  size_gb: number;
+  health: StorageHealth;
+  source: SpecSource;
+}
+
+export interface NodeNicSpec {
+  id: number;
+  name: string;
+  mac: string | null;
+  speed_mbps: number | null;
+  source: SpecSource;
+}
+
+export interface NodeSpecs {
+  node_id: number;
+  model_slug: string | null;
+  cpu_model: string | null;
+  cpu_cores: number | null;
+  cpu_threads: number | null;
+  ram_installed_gb: number | null;
+  ram_slots_total: number | null;
+  ram_slots_free: number | null;
+  sources: Record<string, SpecSource>;
+  storage: NodeStorageSpec[];
+  nics: NodeNicSpec[];
+  updated_at: string | null;
+}
+
+/** PUT body: fields present are set (null clears); absent fields are untouched. */
+export interface NodeSpecsUpdate {
+  cpu_model?: string | null;
+  cpu_cores?: number | null;
+  cpu_threads?: number | null;
+  ram_installed_gb?: number | null;
+  ram_slots_total?: number | null;
+  ram_slots_free?: number | null;
+  storage?: Pick<NodeStorageSpec, "device" | "size_gb">[] &
+    Partial<Pick<NodeStorageSpec, "kind" | "health">>[];
+  nics?: { name: string; mac?: string | null; speed_mbps?: number | null }[];
+}
+
+export interface HardwareListParams {
+  zone_id?: number;
+  tag?: string;
+  sort?: "name" | "cores" | "ram" | "storage";
+  dir?: "asc" | "desc";
+}
+
+export interface HardwareTotals {
+  devices: number;
+  with_specs: number;
+  cores: number;
+  threads: number;
+  ram_gb: number;
+  storage_gb: number;
+}
+
+export interface HardwareRow {
+  node_id: number;
+  name: string;
+  canvas_id: number;
+  zone_id: number | null;
+  model_slug: string | null;
+  cpu_model: string | null;
+  cpu_cores: number | null;
+  cpu_threads: number | null;
+  ram_installed_gb: number | null;
+  ram_slots_free: number | null;
+  storage_gb: number;
+  storage_count: number;
+  nic_count: number;
+}
+
+export interface HardwareOut {
+  totals: HardwareTotals;
+  rows: HardwareRow[];
+}

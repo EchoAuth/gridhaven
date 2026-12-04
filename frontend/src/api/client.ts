@@ -4,6 +4,10 @@ import type {
   AgentListParams,
   AgentRelease,
   FleetListParams,
+  HardwareListParams,
+  HardwareOut,
+  NodeSpecs,
+  NodeSpecsUpdate,
   FleetOut,
   AgentOverview,
   AgentSummary,
@@ -342,6 +346,30 @@ function opsQuery(f: OpsFilter, extra: Record<string, string> = {}): string {
   const qs = p.toString();
   return qs ? `?${qs}` : "";
 }
+
+function hardwareQuery(params: HardwareListParams): string {
+  const qs = new URLSearchParams();
+  if (params.zone_id !== undefined) qs.set("zone_id", String(params.zone_id));
+  if (params.tag) qs.set("tag", params.tag);
+  if (params.sort) qs.set("sort", params.sort);
+  if (params.dir) qs.set("dir", params.dir);
+  const s = qs.toString();
+  return s ? `?${s}` : "";
+}
+
+/** Download link for the hardware CSV; carries the share key when one is set. */
+export function hardwareCsvUrl(params: HardwareListParams = {}): string {
+  const q = hardwareQuery(params);
+  if (!shareKey) return `/api/hardware.csv${q}`;
+  return `/api/hardware.csv${q}${q ? "&" : "?"}share=${encodeURIComponent(shareKey)}`;
+}
+
+export const getNodeSpecs = (nodeId: number) =>
+  request<NodeSpecs>("GET", `/nodes/${nodeId}/specs`);
+export const putNodeSpecs = (nodeId: number, body: NodeSpecsUpdate) =>
+  request<NodeSpecs>("PUT", `/nodes/${nodeId}/specs`, body);
+export const listHardware = (params: HardwareListParams = {}) =>
+  request<HardwareOut>("GET", `/hardware${hardwareQuery(params)}`);
 
 export const api = {
   auth: {

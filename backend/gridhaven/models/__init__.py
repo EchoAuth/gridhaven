@@ -36,8 +36,13 @@ from gridhaven.models.port import NodePort, PortSource, PortState
 from gridhaven.models.rack import Rack, RackUnit
 from gridhaven.models.setting import Setting
 from gridhaven.models.snmp import SnmpConfig
+from gridhaven.models.specs import NodeNic, NodeSpec, NodeStorage, SpecSource
 
 __all__ = [
+    "NodeNic",
+    "NodeSpec",
+    "NodeStorage",
+    "SpecSource",
     "Agent",
     "AgentMetric",
     "AgentMetricRollup",

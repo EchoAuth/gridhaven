@@ -55,6 +55,9 @@ EXPECTED = {
     "config_snapshots",
     "log_entries",
     "media_files",
+    "node_specs",
+    "node_storage",
+    "node_nics",
 }
 
 

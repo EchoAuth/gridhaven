@@ -3,6 +3,10 @@ import {
   ApiError,
   api,
   eventsUrl,
+  getNodeSpecs,
+  hardwareCsvUrl,
+  listHardware,
+  putNodeSpecs,
   onUnauthorized,
   request,
   setShareKey,
@@ -315,6 +319,22 @@ describe("system, tokens and share", () => {
     expect(key).toMatchObject({ url: "/api/enrolment-keys", method: "POST" });
     expect(JSON.parse(key.body as string)).toEqual({ name: "fleet", tags: [], max_uses: 5 });
     expect(await call(204, () => api.enrolmentKeys.revoke(9))).toMatchObject({ url: "/api/enrolment-keys/9", method: "DELETE" });
+  });
+
+  it("calls the node specs and hardware endpoints", async () => {
+    expect(await call(200, () => getNodeSpecs(5))).toMatchObject({ url: "/api/nodes/5/specs", method: "GET" });
+    const put = await call(200, () => putNodeSpecs(5, { cpu_cores: 6, cpu_model: null }));
+    expect(put).toMatchObject({ url: "/api/nodes/5/specs", method: "PUT" });
+    expect(JSON.parse(put.body as string)).toEqual({ cpu_cores: 6, cpu_model: null });
+    expect(await call(200, () => listHardware())).toMatchObject({ url: "/api/hardware", method: "GET" });
+    expect(
+      await call(200, () => listHardware({ zone_id: 2, tag: "prod", sort: "ram", dir: "desc" })),
+    ).toMatchObject({ url: "/api/hardware?zone_id=2&tag=prod&sort=ram&dir=desc" });
+    expect(hardwareCsvUrl()).toBe("/api/hardware.csv");
+    expect(hardwareCsvUrl({ sort: "cores" })).toBe("/api/hardware.csv?sort=cores");
+    setShareKey("ghs_x");
+    expect(hardwareCsvUrl({ tag: "a" })).toBe("/api/hardware.csv?tag=a&share=ghs_x");
+    expect(hardwareCsvUrl()).toBe("/api/hardware.csv?share=ghs_x");
   });
 
   it("gets, enables and disables the share link", async () => {

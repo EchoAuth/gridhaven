@@ -46,6 +46,7 @@ from gridhaven.api import (
     settings_ui,
     share,
     snmp,
+    specs,
     system,
     tokens,
     zones,
@@ -75,6 +76,10 @@ OPENAPI_TAGS = [
     {
         "name": "floor-plans",
         "description": "Floor plan images and pins placing devices and racks on them.",
+    },
+    {
+        "name": "hardware",
+        "description": "Installed CPU, RAM, storage and NICs per device, with fleet totals.",
     },
     {"name": "media", "description": "Photos and PDF manuals stored per device."},
     {"name": "racks", "description": "Racks, mounted devices, free units and power budget."},
@@ -182,6 +187,9 @@ def create_app() -> FastAPI:
     protected.include_router(agents.router)
     protected.include_router(agents.nodes_router)
     protected.include_router(fleet.router)
+    protected.include_router(specs.node_router)
+    protected.include_router(specs.router)
+    protected.include_router(specs.csv_router)
     protected.include_router(enrolment_keys.router)
     protected.include_router(share.router)
     protected.include_router(settings_ui.router)
