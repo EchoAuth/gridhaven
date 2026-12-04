@@ -44,11 +44,11 @@ afterEach(() => {
 });
 
 describe("AppShell", () => {
-  it("has twenty-one nav links in six headed groups with the active one marked", async () => {
+  it("has twenty-two nav links in six headed groups with the active one marked", async () => {
     await mount("/docs");
     const nav = screen.getByRole("navigation", { name: "Primary" });
     const links = nav.querySelectorAll("a");
-    expect(links.length).toBe(21);
+    expect(links.length).toBe(22);
     const headings = [...nav.querySelectorAll("h2.sidebar__group")].map((h) => h.textContent);
     expect(headings).toEqual(["Map", "Monitor", "Inventory", "Network", "Knowledge", "System"]);
     for (const g of nav.querySelectorAll('[role="group"]')) {
@@ -313,7 +313,7 @@ describe("AppShell", () => {
     fireEvent.keyDown(document.body, { key: "k", ctrlKey: true });
     const input = await screen.findByRole("combobox");
     const labels = screen.getAllByRole("option").map((o) => o.textContent ?? "");
-    expect(labels.filter((l) => l.startsWith("Navigate to ")).length).toBe(21);
+    expect(labels.filter((l) => l.startsWith("Navigate to ")).length).toBe(22);
     expect(labels.some((l) => l.startsWith("Go to "))).toBe(false);
     fireEvent.change(input, { target: { value: "monitor" } });
     const hits = screen.getAllByRole("option").map((o) => o.textContent ?? "");

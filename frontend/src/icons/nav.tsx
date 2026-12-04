@@ -308,3 +308,11 @@ export const MediaIcon = (p: SVGProps<SVGSVGElement>) => (
     <path d="M12.5 3.5v4h4M6 14l3-3.5 2 2 1.5-1.5 2 3" />
   </Icon>
 );
+
+export const HardwareIcon = (p: SVGProps<SVGSVGElement>) => (
+  <Icon {...p}>
+    <rect x="5" y="5" width="10" height="10" rx="1.5" />
+    <rect x="8" y="8" width="4" height="4" />
+    <path d="M8 2.5v2.5M12 2.5v2.5M8 15v2.5M12 15v2.5M2.5 8H5M2.5 12H5M15 8h2.5M15 12h2.5" />
+  </Icon>
+);

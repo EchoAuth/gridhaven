@@ -76,7 +76,7 @@ def test_every_nav_page_has_a_section_in_pages_doc() -> None:
     # Group labels sit beside an `id:` and an `items:` list; page labels sit inside it.
     groups = re.findall(r'id:\s*"[^"]+",\s*label:\s*"([^"]+)"', nav)
     pages = [label for label in labels if label not in groups]
-    assert len(pages) == 21, pages
+    assert len(pages) == 22, pages
     text = (ROOT / "docs" / "pages.md").read_text()
     headings = {m.group(1).strip() for m in re.finditer(r"^### (.+)$", text, re.M)}
     missing = [label for label in pages if label not in headings]

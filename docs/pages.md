@@ -151,6 +151,19 @@ for that model. `verified` is true only once someone has checked the values agai
 the built-in specs start unverified.
 Route: `/models`
 
+### Hardware
+
+Shows installed specs per device: a totals strip for devices, cores, threads, RAM and storage, and a
+sortable table with CPU, RAM, storage and NIC counts.
+
+- Sort by name, cores, RAM or storage. Search by name, CPU or model, and filter by tag.
+- Export the current view as CSV.
+- Select a row to open the device on the Canvas.
+
+Data: the hardware fields on each device, entered by hand or filled in by the node agent. Missing
+values show as a dash.
+Route: `/hardware`
+
 ### Backups
 
 Lists backup jobs per device with the last run, last status and an age check. A job is `ok`,

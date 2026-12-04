@@ -10,6 +10,7 @@ import {
   ExposureIcon,
   FleetIcon,
   FloorPlanIcon,
+  HardwareIcon,
   HealthIcon,
   ImportIcon,
   IpIcon,
@@ -52,6 +53,7 @@ export const NAV_GROUPS: NavGroup[] = [
     label: "Inventory",
     items: [
       { to: "/models", label: "Models", Icon: ModelsIcon, keywords: ["device types", "catalog"] },
+      { to: "/hardware", label: "Hardware", Icon: HardwareIcon, keywords: ["specs", "cpu", "ram", "storage"] },
       { to: "/backups", label: "Backups", Icon: BackupsIcon, keywords: ["jobs"] },
       { to: "/power", label: "Power", Icon: PowerIcon, keywords: ["ups", "battery"] },
       { to: "/updates", label: "Updates", Icon: UpdatesIcon, keywords: ["firmware", "security"] },

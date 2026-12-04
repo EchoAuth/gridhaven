@@ -24,6 +24,7 @@ const Updates = lazy(() => import("./pages/Updates"));
 const Configs = lazy(() => import("./pages/Configs"));
 const Logs = lazy(() => import("./pages/Logs"));
 const Media = lazy(() => import("./pages/Media"));
+const Hardware = lazy(() => import("./pages/Hardware"));
 const Racks = lazy(() => import("./pages/Racks"));
 const FloorPlans = lazy(() => import("./pages/FloorPlans"));
 const Ip = lazy(() => import("./pages/Ip"));
@@ -72,6 +73,7 @@ export const appChildren: RouteObject[] = [
   { path: "configs", element: <Configs /> },
   { path: "logs", element: <Logs /> },
   { path: "media", element: <Media /> },
+  { path: "hardware", element: <Hardware /> },
   { path: "racks", element: <Racks /> },
   { path: "racks/:id", element: <Racks /> },
   { path: "floor-plans", element: <FloorPlans /> },
