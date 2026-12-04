@@ -1,0 +1,445 @@
+# Specs are from vendor documentation and unverified until each source page is checked.
+# Kit CPUs are soldered, so each model lists exactly one cpu option.
+vendor: Intel
+family: NUC
+models:
+- slug: intel-nuc7i5bnh
+  name: NUC 7 Home NUC7i5BNH
+  kind: mini_pc
+  height_u: 0
+  groups:
+  - id: lan
+    type: rj45
+    count: 1
+    speed_mbps: 1000
+  - id: usb
+    type: usb
+    count: 4
+  specs:
+    form_factor: mini
+    release_year: 2017
+    cpu_options:
+    - name: Intel Core i5-7260U
+      cores: 2
+      threads: 4
+      base_ghz: 2.2
+      boost_ghz: 3.4
+      tdp_w: 15
+    ram:
+      type: DDR4
+      slots: 2
+      max_gb: 32
+      speed_mts: 2133
+    nics:
+    - count: 1
+      speed_mbps: 1000
+    video: HDMI 2.0a, Mini DisplayPort 1.2
+    usb: 4x USB 3.0
+    power_type: adapter
+    dimensions_mm:
+      w: 117.0
+      d: 112.0
+      h: 51.0
+    source: https://www.intel.com/content/www/us/en/search.html?keyword=NUC7i5BNH
+    verified: false
+    storage:
+      m2_nvme: 1
+      m2_sata: 1
+      bays_25: 1
+    power_w: 65
+- slug: intel-nuc7i7bnh
+  name: NUC 7 Home NUC7i7BNH
+  kind: mini_pc
+  height_u: 0
+  groups:
+  - id: lan
+    type: rj45
+    count: 1
+    speed_mbps: 1000
+  - id: usb
+    type: usb
+    count: 4
+  specs:
+    form_factor: mini
+    release_year: 2017
+    cpu_options:
+    - name: Intel Core i7-7567U
+      cores: 2
+      threads: 4
+      base_ghz: 3.5
+      boost_ghz: 4.0
+      tdp_w: 28
+    ram:
+      type: DDR4
+      slots: 2
+      max_gb: 32
+      speed_mts: 2133
+    nics:
+    - count: 1
+      speed_mbps: 1000
+    video: HDMI 2.0a, Mini DisplayPort 1.2
+    usb: 4x USB 3.0
+    power_type: adapter
+    dimensions_mm:
+      w: 117.0
+      d: 112.0
+      h: 51.0
+    source: https://www.intel.com/content/www/us/en/search.html?keyword=NUC7i7BNH
+    verified: false
+    storage:
+      m2_nvme: 1
+      m2_sata: 1
+      bays_25: 1
+    power_w: 65
+- slug: intel-nuc8i5beh
+  name: NUC 8 Home NUC8i5BEH
+  kind: mini_pc
+  height_u: 0
+  groups:
+  - id: lan
+    type: rj45
+    count: 1
+    speed_mbps: 1000
+  - id: usb
+    type: usb
+    count: 4
+  specs:
+    form_factor: mini
+    release_year: 2018
+    cpu_options:
+    - name: Intel Core i5-8259U
+      cores: 4
+      threads: 8
+      base_ghz: 2.3
+      boost_ghz: 3.8
+      tdp_w: 28
+    ram:
+      type: DDR4
+      slots: 2
+      max_gb: 32
+      speed_mts: 2400
+    nics:
+    - count: 1
+      speed_mbps: 1000
+    video: HDMI 2.0a, 2x Thunderbolt 3 (USB-C)
+    usb: 4x USB 3.1
+    power_type: adapter
+    dimensions_mm:
+      w: 117.0
+      d: 112.0
+      h: 51.0
+    source: https://www.intel.com/content/www/us/en/search.html?keyword=NUC8i5BEH
+    verified: false
+    storage:
+      m2_nvme: 1
+      m2_sata: 1
+      bays_25: 1
+    power_w: 65
+- slug: intel-nuc8i7beh
+  name: NUC 8 Home NUC8i7BEH
+  kind: mini_pc
+  height_u: 0
+  groups:
+  - id: lan
+    type: rj45
+    count: 1
+    speed_mbps: 1000
+  - id: usb
+    type: usb
+    count: 4
+  specs:
+    form_factor: mini
+    release_year: 2018
+    cpu_options:
+    - name: Intel Core i7-8559U
+      cores: 4
+      threads: 8
+      base_ghz: 2.7
+      boost_ghz: 4.5
+      tdp_w: 28
+    ram:
+      type: DDR4
+      slots: 2
+      max_gb: 32
+      speed_mts: 2400
+    nics:
+    - count: 1
+      speed_mbps: 1000
+    video: HDMI 2.0a, 2x Thunderbolt 3 (USB-C)
+    usb: 4x USB 3.1
+    power_type: adapter
+    dimensions_mm:
+      w: 117.0
+      d: 112.0
+      h: 51.0
+    source: https://www.intel.com/content/www/us/en/search.html?keyword=NUC8i7BEH
+    verified: false
+    storage:
+      m2_nvme: 1
+      m2_sata: 1
+      bays_25: 1
+    power_w: 65
+- slug: intel-nuc10i5fnh
+  name: NUC 10 Performance NUC10i5FNH
+  kind: mini_pc
+  height_u: 0
+  groups:
+  - id: lan
+    type: rj45
+    count: 1
+    speed_mbps: 1000
+  - id: usb
+    type: usb
+    count: 4
+  specs:
+    form_factor: mini
+    release_year: 2019
+    cpu_options:
+    - name: Intel Core i5-10210U
+      cores: 4
+      threads: 8
+      base_ghz: 1.6
+      boost_ghz: 4.2
+      tdp_w: 15
+    ram:
+      type: DDR4
+      slots: 2
+      max_gb: 64
+      speed_mts: 2666
+    nics:
+    - count: 1
+      speed_mbps: 1000
+    video: HDMI 2.0a, Thunderbolt 3 (USB-C)
+    usb: 4x USB 3.1
+    power_type: adapter
+    dimensions_mm:
+      w: 117.0
+      d: 112.0
+      h: 51.0
+    source: https://www.intel.com/content/www/us/en/search.html?keyword=NUC10i5FNH
+    verified: false
+    storage:
+      m2_nvme: 1
+      m2_sata: 1
+      bays_25: 1
+    power_w: 65
+- slug: intel-nuc10i7fnh
+  name: NUC 10 Performance NUC10i7FNH
+  kind: mini_pc
+  height_u: 0
+  groups:
+  - id: lan
+    type: rj45
+    count: 1
+    speed_mbps: 1000
+  - id: usb
+    type: usb
+    count: 4
+  specs:
+    form_factor: mini
+    release_year: 2019
+    cpu_options:
+    - name: Intel Core i7-10710U
+      cores: 6
+      threads: 12
+      base_ghz: 1.1
+      boost_ghz: 4.7
+      tdp_w: 15
+    ram:
+      type: DDR4
+      slots: 2
+      max_gb: 64
+      speed_mts: 2666
+    nics:
+    - count: 1
+      speed_mbps: 1000
+    video: HDMI 2.0a, Thunderbolt 3 (USB-C)
+    usb: 4x USB 3.1
+    power_type: adapter
+    dimensions_mm:
+      w: 117.0
+      d: 112.0
+      h: 51.0
+    source: https://www.intel.com/content/www/us/en/search.html?keyword=NUC10i7FNH
+    verified: false
+    storage:
+      m2_nvme: 1
+      m2_sata: 1
+      bays_25: 1
+    power_w: 65
+- slug: intel-nuc11pahi5
+  # 2.5G NIC not yet confirmed against the Intel source page; recheck before verifying. Set to 1000 until confirmed.
+  name: NUC 11 Pro NUC11PAHi5
+  kind: mini_pc
+  height_u: 0
+  groups:
+  - id: lan
+    type: rj45
+    count: 1
+    speed_mbps: 1000
+  - id: usb
+    type: usb
+    count: 4
+  specs:
+    form_factor: mini
+    release_year: 2021
+    cpu_options:
+    - name: Intel Core i5-1135G7
+      cores: 4
+      threads: 8
+      base_ghz: 2.4
+      boost_ghz: 4.2
+      tdp_w: 28
+    ram:
+      type: DDR4
+      slots: 2
+      max_gb: 64
+      speed_mts: 3200
+    nics:
+    - count: 1
+      speed_mbps: 1000
+    video: HDMI 2.0b, 2x Thunderbolt 4 (USB-C)
+    usb: 4x USB 3.1
+    power_type: adapter
+    dimensions_mm:
+      w: 117.0
+      d: 112.0
+      h: 54.0
+    source: https://www.intel.com/content/www/us/en/search.html?keyword=NUC11PAHi5
+    verified: false
+    storage:
+      m2_nvme: 1
+      bays_25: 1
+    power_w: 120
+- slug: intel-nuc11tnhi5
+  # 2.5G NIC not yet confirmed against the Intel source page; recheck before verifying. Set to 1000 until confirmed.
+  name: NUC 11 Pro NUC11TNHi5
+  kind: mini_pc
+  height_u: 0
+  groups:
+  - id: lan
+    type: rj45
+    count: 1
+    speed_mbps: 1000
+  - id: usb
+    type: usb
+    count: 4
+  specs:
+    form_factor: mini
+    release_year: 2021
+    cpu_options:
+    - name: Intel Core i5-1135G7
+      cores: 4
+      threads: 8
+      base_ghz: 2.4
+      boost_ghz: 4.2
+      tdp_w: 28
+    ram:
+      type: DDR4
+      slots: 2
+      max_gb: 64
+      speed_mts: 3200
+    nics:
+    - count: 1
+      speed_mbps: 1000
+    video: HDMI 2.0b, 2x Thunderbolt 4 (USB-C)
+    usb: 4x USB 3.1
+    power_type: adapter
+    dimensions_mm:
+      w: 117.0
+      d: 112.0
+      h: 54.0
+    source: https://www.intel.com/content/www/us/en/search.html?keyword=NUC11TNHi5
+    verified: false
+    storage:
+      m2_nvme: 1
+      bays_25: 1
+    power_w: 120
+- slug: intel-nuc12wshi5
+  # 2.5G NIC not yet confirmed against the Intel source page; recheck before verifying. Set to 1000 until confirmed.
+  name: NUC 12 Pro NUC12WSHi5
+  kind: mini_pc
+  height_u: 0
+  groups:
+  - id: lan
+    type: rj45
+    count: 1
+    speed_mbps: 1000
+  - id: usb
+    type: usb
+    count: 4
+  specs:
+    form_factor: mini
+    release_year: 2022
+    cpu_options:
+    - name: Intel Core i5-1240P
+      cores: 12
+      threads: 16
+      base_ghz: 1.7
+      boost_ghz: 4.4
+      tdp_w: 28
+    ram:
+      type: DDR4
+      slots: 2
+      max_gb: 64
+      speed_mts: 3200
+    nics:
+    - count: 1
+      speed_mbps: 1000
+    video: HDMI 2.1, 2x Thunderbolt 4 (USB-C)
+    usb: 4x USB 3.2
+    power_type: adapter
+    dimensions_mm:
+      w: 117.0
+      d: 112.0
+      h: 54.0
+    source: https://www.intel.com/content/www/us/en/search.html?keyword=NUC12WSHi5
+    verified: false
+    storage:
+      m2_nvme: 1
+      bays_25: 1
+    power_w: 120
+- slug: intel-nuc13anhi5
+  # 2.5G NIC not yet confirmed against the Intel source page; recheck before verifying. Set to 1000 until confirmed.
+  name: NUC 13 Pro NUC13ANHi5
+  kind: mini_pc
+  height_u: 0
+  groups:
+  - id: lan
+    type: rj45
+    count: 1
+    speed_mbps: 1000
+  - id: usb
+    type: usb
+    count: 4
+  specs:
+    form_factor: mini
+    release_year: 2023
+    cpu_options:
+    - name: Intel Core i5-1340P
+      cores: 12
+      threads: 16
+      base_ghz: 1.9
+      boost_ghz: 4.6
+      tdp_w: 28
+    ram:
+      type: DDR4
+      slots: 2
+      max_gb: 64
+      speed_mts: 3200
+    nics:
+    - count: 1
+      speed_mbps: 1000
+    video: HDMI 2.1, 2x Thunderbolt 4 (USB-C)
+    usb: 4x USB 3.2
+    power_type: adapter
+    dimensions_mm:
+      w: 117.0
+      d: 112.0
+      h: 54.0
+    source: https://www.intel.com/content/www/us/en/search.html?keyword=NUC13ANHi5
+    verified: false
+    storage:
+      m2_nvme: 1
+      bays_25: 1
+    power_w: 120
