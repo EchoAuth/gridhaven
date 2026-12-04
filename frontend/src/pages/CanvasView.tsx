@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Link, useBlocker, useParams, useSearchParams } from "react-router";
+import { Link, useBlocker, useLocation, useParams, useSearchParams } from "react-router";
 import {
   Background,
   NodeChangeset,
@@ -240,6 +240,8 @@ function Editor({
   // ?node=<id> opens that device's drawer once, right after load; unknown ids are ignored.
   const [searchParams] = useSearchParams();
   const nodeParam = useRef(searchParams.get("node"));
+  const arrivalNotice = (useLocation().state as { notice?: string } | null)?.notice;
+  const [noticeGone, setNoticeGone] = useState(false);
   useEffect(() => {
     const raw = nodeParam.current;
     nodeParam.current = null;
@@ -1345,6 +1347,17 @@ function Editor({
         )}
         <RecentChanges state={activity.changes} onRetry={activity.retryChanges} onPick={goToDevice} />
       </div>
+
+      {arrivalNotice && !noticeGone && (
+        <div className="canvas-notice">
+          <span role="alert" className="canvas-notice__error">
+            {arrivalNotice}{" "}
+            <button type="button" className="canvas-notice__btn" onClick={() => setNoticeGone(true)}>
+              Dismiss
+            </button>
+          </span>
+        </div>
+      )}
 
       {alignError && (
         <div className="canvas-notice">

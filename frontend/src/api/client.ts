@@ -75,10 +75,11 @@ import type {
   LinkCreate,
   LinkUpdate,
   Meta,
-  DeviceKind,
   DeviceModel,
   DeviceModelBody,
   DeviceModelSummary,
+  ModelFacets,
+  ModelListParams,
   Bond,
   BondCreate,
   BondUpdate,
@@ -397,11 +398,14 @@ export const api = {
   },
   agentRelease: () => request<AgentRelease>("GET", "/agent-release"),
   setAgentRollout: (pct: number) =>
-    request<AgentRelease>("PUT", "/agent-release/rollout", { rollout_pct: pct }),
+    request<AgentRelease>("PUT", "/agent-release/rollout", {
+      rollout_pct: pct,
+    }),
   fleet: {
     list: (params: FleetListParams = {}) => {
       const qs = new URLSearchParams();
-      if (params.zone_id !== undefined) qs.set("zone_id", String(params.zone_id));
+      if (params.zone_id !== undefined)
+        qs.set("zone_id", String(params.zone_id));
       if (params.tag) qs.set("tag", params.tag);
       if (params.status) qs.set("status", params.status);
       if (params.problems) qs.set("problems", "true");
@@ -508,16 +512,24 @@ export const api = {
       }),
   },
   models: {
-    list: (params?: { kind?: DeviceKind; q?: string }) => {
+    list: (params?: ModelListParams) => {
       const q = new URLSearchParams();
       if (params?.kind) q.set("kind", params.kind);
       if (params?.q) q.set("q", params.q);
+      if (params?.vendor) q.set("vendor", params.vendor);
+      if (params?.family) q.set("family", params.family);
+      if (params?.form_factor) q.set("form_factor", params.form_factor);
+      if (params?.ram_min_gb) q.set("ram_min_gb", String(params.ram_min_gb));
+      if (params?.bay_25) q.set("bay_25", "true");
+      if (params?.nic_min_mbps)
+        q.set("nic_min_mbps", String(params.nic_min_mbps));
       const qs = q.toString();
       return request<DeviceModelSummary[]>(
         "GET",
         `/models${qs ? `?${qs}` : ""}`,
       );
     },
+    facets: () => request<ModelFacets>("GET", "/models/facets"),
     get: (slug: string) =>
       request<DeviceModel>("GET", `/models/${encodeURIComponent(slug)}`),
     create: (b: DeviceModelBody) => request<DeviceModel>("POST", "/models", b),

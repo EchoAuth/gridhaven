@@ -574,7 +574,8 @@ export interface AgentListParams {
   problems?: boolean;
 }
 
-export type FleetStatus = "online" | "offline" | "ok" | "warn" | "degraded" | "unknown";
+export type FleetStatus =
+  "online" | "offline" | "ok" | "warn" | "degraded" | "unknown";
 
 export interface FleetListParams {
   zone_id?: number;
@@ -732,8 +733,34 @@ export interface DeviceModelSummary {
 }
 
 export type FormFactor =
-  | "tiny" | "micro" | "mini" | "sff" | "desktop" | "tower"
-  | "1u" | "2u" | "4u" | "desktop_switch" | "rack_switch";
+  | "tiny"
+  | "micro"
+  | "mini"
+  | "sff"
+  | "desktop"
+  | "tower"
+  | "1u"
+  | "2u"
+  | "4u"
+  | "desktop_switch"
+  | "rack_switch";
+
+export interface ModelFacets {
+  vendors: string[];
+  families: string[];
+  form_factors: FormFactor[];
+}
+
+export interface ModelListParams {
+  kind?: DeviceKind;
+  q?: string;
+  vendor?: string;
+  family?: string;
+  form_factor?: FormFactor;
+  ram_min_gb?: number;
+  bay_25?: boolean;
+  nic_min_mbps?: number;
+}
 
 export interface CpuOption {
   name: string;
@@ -769,7 +796,11 @@ export interface ModelSpecs {
   power_type?: "adapter" | "internal" | "poe" | null;
   poe_budget_w?: number | null;
   vpro_amt?: boolean | null;
-  dimensions_mm?: { w?: number | null; d?: number | null; h?: number | null } | null;
+  dimensions_mm?: {
+    w?: number | null;
+    d?: number | null;
+    h?: number | null;
+  } | null;
   weight_kg?: number | null;
   source?: string | null;
   verified?: boolean;

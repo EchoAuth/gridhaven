@@ -431,6 +431,13 @@ describe("device models", () => {
       api.models.list({ kind: "nas", q: "syn ology" }),
     );
     expect(r.url).toBe("/api/models?kind=nas&q=syn+ology");
+    const f = await call(200, () =>
+      api.models.list({ vendor: "Dell", family: "OptiPlex Micro", form_factor: "micro", ram_min_gb: 32, bay_25: true, nic_min_mbps: 2500 }),
+    );
+    expect(f.url).toBe(
+      "/api/models?vendor=Dell&family=OptiPlex+Micro&form_factor=micro&ram_min_gb=32&bay_25=true&nic_min_mbps=2500",
+    );
+    expect((await call(200, () => api.models.facets())).url).toBe("/api/models/facets");
   });
 
   it("reads, creates, updates, deletes and clones", async () => {

@@ -68,6 +68,45 @@ describe("Models page", () => {
     expect(screen.getByRole("button", { name: "Firewalls" }).getAttribute("aria-pressed")).toBe("true");
   });
 
+  it("keeps spec filters in the URL, survives a reload, and Clear resets them", async () => {
+    vi.spyOn(api.models, "facets").mockResolvedValue({
+      vendors: ["Lenovo", "Ubiquiti"],
+      families: ["ThinkCentre Tiny"],
+      form_factors: ["tiny", "micro"],
+    });
+    const list = vi.spyOn(api.models, "list").mockResolvedValue([{ ...sw, ram_max_gb: 64 }]);
+    const router = renderAt("/models");
+    expect(await screen.findByLabelText("max RAM 64 GB")).toBeTruthy();
+    fireEvent.change(await screen.findByLabelText("Form factor"), { target: { value: "tiny" } });
+    fireEvent.change(screen.getByLabelText("RAM max at least"), { target: { value: "64" } });
+    fireEvent.click(screen.getByRole("button", { name: '2.5" bay' }));
+    await waitFor(() =>
+      expect(list).toHaveBeenLastCalledWith({ form_factor: "tiny", ram_min_gb: 64, bay_25: true }),
+    );
+    expect(router.state.location.search).toBe("?form=tiny&ram=64&bay25=1");
+
+    cleanup();
+    renderAt("/models?form=tiny&ram=64&bay25=1");
+    expect((await screen.findByLabelText("Form factor")) as HTMLSelectElement).toHaveProperty("value", "tiny");
+    expect(screen.getByRole("button", { name: '2.5" bay' }).getAttribute("aria-pressed")).toBe("true");
+
+    fireEvent.click(screen.getByRole("button", { name: "Clear" }));
+    await waitFor(() => expect(list).toHaveBeenLastCalledWith({}));
+    expect(screen.queryByRole("button", { name: "Clear" })).toBeNull();
+  });
+
+  it("says no models match these filters and offers Clear filters", async () => {
+    vi.spyOn(api.models, "facets").mockRejectedValue(new Error("down"));
+    const list = vi.spyOn(api.models, "list").mockResolvedValue([]);
+    const router = renderAt("/models?nic=1");
+    expect(await screen.findByText("No models match these filters")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "2.5G+ NIC" }).getAttribute("aria-pressed")).toBe("true");
+    list.mockResolvedValue([sw]);
+    fireEvent.click(screen.getByRole("button", { name: "Clear filters" }));
+    expect(await screen.findByText("CRS326")).toBeTruthy();
+    expect(router.state.location.search).toBe("");
+  });
+
   it("shows the empty search state and Clear filters resets it", async () => {
     const list = vi.spyOn(api.models, "list").mockResolvedValue([]);
     renderAt("/models?q=zzz");

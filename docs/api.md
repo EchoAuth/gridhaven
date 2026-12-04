@@ -224,7 +224,8 @@ Alert target kinds. Config is stored as plain JSON; the secret is encrypted at r
 
 Built-in models ship as YAML front-panel hints; custom models live in the database. A node references one through its `model_slug` field (null for none); an unknown slug returns 422. Share links cannot read these routes.
 
-- `GET /api/models` - list models as `{slug, vendor, name, kind, height_u, port_count, builtin}`, sorted by vendor then name. Filters: `kind` (`switch`, `router`, `firewall`, `ap`, `patch_panel`, `nas`, `server`, `mini_pc`) and `q` (case-insensitive match on vendor, name or slug).
+- `GET /api/models` - list models as `{slug, vendor, name, kind, height_u, port_count, builtin}`, sorted by vendor then name. Filters: `kind` (`switch`, `router`, `firewall`, `ap`, `patch_panel`, `nas`, `server`, `mini_pc`) and `q` (case-insensitive match on vendor, name or slug). Spec filters (models without specs fail them): `vendor` and `family` (case-insensitive exact), `form_factor` (422 when unknown), `ram_min_gb` (max RAM at least n), `bay_25` (true keeps models with a 2.5" bay) and `nic_min_mbps` (fastest NIC at least n). All filters combine with AND.
+- `GET /api/models/facets` - `{vendors, families, form_factors}`, sorted and distinct over built-in and custom models.
 - `POST /api/models` - create a custom model from `{slug, vendor, name, kind, height_u, groups}`; 409 when the slug is taken by a built-in or custom model, 422 when invalid.
 - `GET /api/models/{slug}` - read one model with its `groups` and the expanded `ports` (`number`, `label`, `group`, `type`, `speed_mbps`, `poe`, `row`, `col`); 404 when unknown.
 - `PUT /api/models/{slug}` - replace a custom model; the body slug must equal the path. Built-ins return 403.

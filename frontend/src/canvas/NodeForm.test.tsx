@@ -8,7 +8,7 @@ vi.mock("../api/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../api/client")>();
   return {
     ...actual,
-    api: { nodes: { create: vi.fn(), update: vi.fn(), remove: vi.fn() }, models: { list: vi.fn() } },
+    api: { nodes: { create: vi.fn(), update: vi.fn(), remove: vi.fn() }, models: { list: vi.fn(), facets: vi.fn() } },
   };
 });
 
@@ -37,6 +37,7 @@ const existing: Node = {
 
 beforeEach(() => {
   vi.mocked(api.models.list).mockResolvedValue(summaries);
+  vi.mocked(api.models.facets).mockResolvedValue({ vendors: ["Mikrotik", "Ubiquiti"], families: [], form_factors: ["tiny"] });
 });
 
 afterEach(() => {
@@ -236,5 +237,39 @@ describe("NodeForm device model", () => {
     expect(await screen.findByText(/Could not load models/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Retry" }));
     await screen.findByRole("option", { name: "Mikrotik CRS326" });
+  });
+});
+
+describe("NodeForm model filters", () => {
+  it("passes filters to the list and keeps the current model as an option", async () => {
+    render(<NodeForm canvasId={1} node={{ ...existing, model_slug: "mt-24" }} onCancel={() => {}} />);
+    await screen.findByRole("option", { name: "Mikrotik CRS326" });
+    vi.mocked(api.models.list).mockResolvedValue([summaries[1]]);
+    fireEvent.click(screen.getByRole("button", { name: "2.5G+ NIC" }));
+    await waitFor(() => expect(api.models.list).toHaveBeenLastCalledWith({ nic_min_mbps: 2500 }));
+    await waitFor(() => expect(screen.getAllByRole("option", { name: /CRS326|UDM-Pro/ })).toHaveLength(2));
+    expect(screen.getByRole("option", { name: "Mikrotik CRS326" })).toBeTruthy();
+  });
+
+  it("sets the type from a picked model while the type is untouched", async () => {
+    const mini: DeviceModelSummary = {
+      slug: "m920q",
+      vendor: "Lenovo",
+      name: "M920q",
+      kind: "mini_pc",
+      height_u: 1,
+      port_count: 2,
+      builtin: true,
+    };
+    vi.mocked(api.models.list).mockResolvedValue([...summaries, mini]);
+    render(<NodeForm canvasId={1} onCancel={() => {}} />);
+    await screen.findByRole("option", { name: "Lenovo M920q" });
+    type("Device model", "mt-24");
+    expect((screen.getByLabelText("Type") as HTMLSelectElement).value).toBe("switch");
+    type("Device model", "m920q");
+    expect((screen.getByLabelText("Type") as HTMLSelectElement).value).toBe("server");
+    type("Type", "nas");
+    type("Device model", "mt-24");
+    expect((screen.getByLabelText("Type") as HTMLSelectElement).value).toBe("nas");
   });
 });

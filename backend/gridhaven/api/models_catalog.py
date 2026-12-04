@@ -12,6 +12,7 @@ from gridhaven.catalog.schema import (
     CloneBody,
     DeviceModelRead,
     DeviceModelSummary,
+    FormFactor,
     ModelDefinition,
 )
 from gridhaven.models import DeviceModel, Node
@@ -113,14 +114,47 @@ def _create(session: Session, model: ModelDefinition) -> DeviceModelRead:
     return _read(model, False)
 
 
+def _all_summaries(session: Session) -> list[DeviceModelSummary]:
+    items = [_summary(m, True) for m in load_builtin().values()]
+    items += [_summary(_from_row(r), False) for r in session.scalars(select(DeviceModel))]
+    return items
+
+
+@router.get("/facets")
+def model_facets(session: SessionDep) -> dict[str, list[str]]:
+    items = _all_summaries(session)
+    return {
+        "vendors": sorted({i.vendor for i in items}, key=str.lower),
+        "families": sorted({i.family for i in items if i.family}, key=str.lower),
+        "form_factors": sorted({i.form_factor for i in items if i.form_factor}),
+    }
+
+
 @router.get("", response_model=list[DeviceModelSummary])
 def list_models(
     session: SessionDep,
     kind: str | None = None,
     q: Annotated[str | None, Query(max_length=120)] = None,
+    vendor: str | None = None,
+    family: str | None = None,
+    form_factor: FormFactor | None = None,
+    ram_min_gb: int | None = None,
+    bay_25: bool | None = None,
+    nic_min_mbps: int | None = None,
 ) -> list[DeviceModelSummary]:
-    items = [_summary(m, True) for m in load_builtin().values()]
-    items += [_summary(_from_row(r), False) for r in session.scalars(select(DeviceModel))]
+    items = _all_summaries(session)
+    if vendor:
+        items = [i for i in items if i.vendor.lower() == vendor.strip().lower()]
+    if family:
+        items = [i for i in items if (i.family or "").lower() == family.strip().lower()]
+    if form_factor is not None:
+        items = [i for i in items if i.form_factor == form_factor]
+    if ram_min_gb is not None:
+        items = [i for i in items if i.ram_max_gb is not None and i.ram_max_gb >= ram_min_gb]
+    if bay_25:
+        items = [i for i in items if i.has_25_bay]
+    if nic_min_mbps is not None:
+        items = [i for i in items if i.max_nic_mbps is not None and i.max_nic_mbps >= nic_min_mbps]
     if kind:
         items = [i for i in items if i.kind == kind]
     if q:

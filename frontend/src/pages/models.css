@@ -261,3 +261,8 @@
   outline: 2px solid var(--selection);
   outline-offset: 2px;
 }
+
+.models__ram {
+  color: var(--muted);
+  font-size: var(--t-label);
+}

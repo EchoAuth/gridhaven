@@ -1,7 +1,21 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { ApiError, api } from "../api/client";
 import { KIND_NAMES } from "../models/kinds";
-import type { DeviceKind, DeviceModelSummary, Node, NodeCreate, NodeType, NodeUpdate } from "../api/types";
+import ModelFilterBar from "../models/ModelFilterBar";
+import {
+  EMPTY_FILTERS,
+  KIND_TO_NODE_TYPE,
+  toParams,
+  type ModelFilters,
+} from "../models/filters";
+import type {
+  DeviceKind,
+  DeviceModelSummary,
+  Node,
+  NodeCreate,
+  NodeType,
+  NodeUpdate,
+} from "../api/types";
 import { nodeIcons } from "../icons/nodes";
 import Field from "./Field";
 import {
@@ -165,11 +179,16 @@ export default function NodeForm({
   const [formError, setFormError] = useState<string | null>(null);
   const [busy, setBusy] = useState<"save" | "delete" | null>(null);
   const firstRef = useRef<HTMLSelectElement>(null);
+  const [typeTouched, setTypeTouched] = useState(!!prefill?.type);
 
   const dirty = useMemo(() => {
     const a = trimmed(draft);
     const b = trimmed(baseline);
-    return a.model_slug !== b.model_slug || KEYS.some((k) => a[k] !== b[k]) || META_KEYS.some((k) => a[k] !== b[k]);
+    return (
+      a.model_slug !== b.model_slug ||
+      KEYS.some((k) => a[k] !== b[k]) ||
+      META_KEYS.some((k) => a[k] !== b[k])
+    );
   }, [draft, baseline]);
 
   useEffect(() => {
@@ -184,7 +203,8 @@ export default function NodeForm({
 
   const set = (k: NodeField | "model_slug") => (v: string) => {
     setDraft((d) => ({ ...d, [k]: v }));
-    if (k !== "model_slug") setErrors((e) => (e[k] ? { ...e, [k]: undefined } : e));
+    if (k !== "model_slug")
+      setErrors((e) => (e[k] ? { ...e, [k]: undefined } : e));
   };
 
   const fail = (err: unknown) => {
@@ -211,8 +231,10 @@ export default function NodeForm({
         const base = trimmed(baseline);
         const body: Record<string, unknown> = {};
         for (const k of KEYS) if (values[k] !== base[k]) body[k] = values[k];
-        if (values.model_slug !== base.model_slug) body.model_slug = values.model_slug || null;
-        if (META_KEYS.some((k) => values[k] !== base[k])) body.meta = mergeMeta(node.meta, values);
+        if (values.model_slug !== base.model_slug)
+          body.model_slug = values.model_slug || null;
+        if (META_KEYS.some((k) => values[k] !== base[k]))
+          body.meta = mergeMeta(node.meta, values);
         const saved = await api.nodes.update(node.id, body as NodeUpdate);
         setBaseline(fromNode(saved));
         setDraft(fromNode(saved));
@@ -277,7 +299,10 @@ export default function NodeForm({
                 ref={firstRef}
                 className="select"
                 value={draft.type}
-                onChange={(e) => set("type")(e.target.value)}
+                onChange={(e) => {
+                  setTypeTouched(true);
+                  set("type")(e.target.value);
+                }}
               >
                 {NODE_TYPES.map((t) => (
                   <option key={t} value={t}>
@@ -332,7 +357,14 @@ export default function NodeForm({
             />
           )}
         </Field>
-        <ModelPicker value={draft.model_slug} onChange={set("model_slug")} />
+        <ModelPicker
+          value={draft.model_slug}
+          onChange={(slug, picked) => {
+            set("model_slug")(slug);
+            if (!editing && picked && !typeTouched)
+              setDraft((d) => ({ ...d, type: KIND_TO_NODE_TYPE[picked.kind] }));
+          }}
+        />
         <Field id="node-model" label="Model (free text)" error={errors.model}>
           {(p) => (
             <input
@@ -363,7 +395,11 @@ export default function NodeForm({
             />
           )}
         </Field>
-        <Field id="node-mgmt-url" label="Management URL" error={errors.mgmt_url}>
+        <Field
+          id="node-mgmt-url"
+          label="Management URL"
+          error={errors.mgmt_url}
+        >
           {(p) => (
             <input
               {...p}
@@ -435,7 +471,11 @@ export default function NodeForm({
           </>
         ) : (
           <>
-            <button type="submit" className="btn btn--primary" disabled={busy !== null}>
+            <button
+              type="submit"
+              className="btn btn--primary"
+              disabled={busy !== null}
+            >
               {saving ? "Saving..." : "Add device"}
             </button>
             <button
@@ -453,11 +493,21 @@ export default function NodeForm({
   );
 }
 
-function ModelPicker({ value, onChange }: { value: string; onChange: (slug: string) => void }) {
+function ModelPicker({
+  value,
+  onChange,
+}: {
+  value: string;
+  onChange: (slug: string, model?: DeviceModelSummary) => void;
+}) {
   const [q, setQ] = useState("");
+  const [filters, setFilters] = useState<ModelFilters>(EMPTY_FILTERS);
+  const filterKey = JSON.stringify(filters);
   const [tries, setTries] = useState(0);
   const [state, setState] = useState<
-    { status: "loading" } | { status: "error"; message: string } | { status: "ready"; models: DeviceModelSummary[] }
+    | { status: "loading" }
+    | { status: "error"; message: string }
+    | { status: "ready"; models: DeviceModelSummary[] }
   >({ status: "loading" });
   const [known, setKnown] = useState<Record<string, DeviceModelSummary>>({});
 
@@ -466,15 +516,26 @@ function ModelPicker({ value, onChange }: { value: string; onChange: (slug: stri
     const t = window.setTimeout(
       () => {
         setState({ status: "loading" });
+        const params = {
+          ...(q.trim() ? { q: q.trim() } : {}),
+          ...toParams(JSON.parse(filterKey) as ModelFilters),
+        };
         api.models
-          .list(q.trim() ? { q: q.trim() } : undefined)
+          .list(Object.keys(params).length > 0 ? params : undefined)
           .then((models) => {
             if (!live) return;
-            setKnown((k) => ({ ...k, ...Object.fromEntries(models.map((m) => [m.slug, m])) }));
+            setKnown((k) => ({
+              ...k,
+              ...Object.fromEntries(models.map((m) => [m.slug, m])),
+            }));
             setState({ status: "ready", models });
           })
           .catch((e: unknown) => {
-            if (live) setState({ status: "error", message: e instanceof Error ? e.message : "Request failed" });
+            if (live)
+              setState({
+                status: "error",
+                message: e instanceof Error ? e.message : "Request failed",
+              });
           });
       },
       q ? 200 : 0,
@@ -483,15 +544,21 @@ function ModelPicker({ value, onChange }: { value: string; onChange: (slug: stri
       live = false;
       window.clearTimeout(t);
     };
-  }, [q, tries]);
+  }, [q, filterKey, tries]);
 
-  const models = useMemo(() => (state.status === "ready" ? state.models : []), [state]);
+  const models = useMemo(
+    () => (state.status === "ready" ? state.models : []),
+    [state],
+  );
   const groups = useMemo(() => {
     const by = new Map<DeviceKind, DeviceModelSummary[]>();
     for (const m of models) by.set(m.kind, [...(by.get(m.kind) ?? []), m]);
-    return [...by.entries()].sort((a, b) => KIND_NAMES[a[0]].localeCompare(KIND_NAMES[b[0]]));
+    return [...by.entries()].sort((a, b) =>
+      KIND_NAMES[a[0]].localeCompare(KIND_NAMES[b[0]]),
+    );
   }, [models]);
-  const selected = value && !models.some((m) => m.slug === value) ? known[value] : undefined;
+  const selected =
+    value && !models.some((m) => m.slug === value) ? known[value] : undefined;
 
   return (
     <Field
@@ -503,7 +570,11 @@ function ModelPicker({ value, onChange }: { value: string; onChange: (slug: stri
         ) : state.status === "error" ? (
           <>
             Could not load models.{" "}
-            <button type="button" className="btn btn--secondary" onClick={() => setTries((n) => n + 1)}>
+            <button
+              type="button"
+              className="btn btn--secondary"
+              onClick={() => setTries((n) => n + 1)}
+            >
               Retry
             </button>
           </>
@@ -520,10 +591,23 @@ function ModelPicker({ value, onChange }: { value: string; onChange: (slug: stri
             value={q}
             onChange={(e) => setQ(e.target.value)}
           />
-          <select {...p} className="select" value={value} onChange={(e) => onChange(e.target.value)}>
+          <ModelFilterBar filters={filters} onChange={setFilters} />
+          <select
+            {...p}
+            className="select"
+            value={value}
+            onChange={(e) =>
+              onChange(
+                e.target.value,
+                models.find((m) => m.slug === e.target.value),
+              )
+            }
+          >
             <option value="">None</option>
             {value && !models.some((m) => m.slug === value) && (
-              <option value={value}>{selected ? `${selected.vendor} ${selected.name}` : value}</option>
+              <option value={value}>
+                {selected ? `${selected.vendor} ${selected.name}` : value}
+              </option>
             )}
             {groups.map(([kind, list]) => (
               <optgroup key={kind} label={KIND_NAMES[kind]}>

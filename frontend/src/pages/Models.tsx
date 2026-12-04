@@ -1,11 +1,31 @@
-import { useCallback, useEffect, useState } from "react";
-import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import {
+  Link,
+  useLocation,
+  useNavigate,
+  useParams,
+  useSearchParams,
+} from "react-router";
 import { api } from "../api/client";
-import type { DeviceKind, DeviceModel, DeviceModelSummary, PortGroup } from "../api/types";
+import type {
+  DeviceKind,
+  DeviceModel,
+  DeviceModelSummary,
+  PortGroup,
+} from "../api/types";
 import ModelSpecCard from "../hardware/ModelSpecCard";
 import FrontPanel, { TYPE_NAMES, speedText } from "../models/FrontPanel";
 import { KINDS, KIND_LABELS, KIND_NAMES } from "../models/kinds";
 import { clearModelCache, useModel } from "../models/useModel";
+import AddDeviceDialog from "../models/AddDeviceDialog";
+import ModelFilterBar from "../models/ModelFilterBar";
+import {
+  activeCount,
+  fromSearchParams,
+  toParams,
+  toSearchParams,
+  type ModelFilters,
+} from "../models/filters";
 import CloneDialog from "../models/CloneDialog";
 import ImportDialog from "../models/ImportDialog";
 import { downloadText } from "../models/download";
@@ -21,29 +41,41 @@ const NUMBERING: Record<PortGroup["numbering"], string> = {
   odd_top: "Odd on top",
 };
 
-const messageOf = (e: unknown) => (e instanceof Error ? e.message : "Request failed");
+const messageOf = (e: unknown) =>
+  e instanceof Error ? e.message : "Request failed";
 
 export default function Models() {
   const { slug } = useParams();
   const [params, setParams] = useSearchParams();
   const q = params.get("q") ?? "";
   const kindParam = params.get("kind");
-  const kind = KINDS.includes(kindParam as DeviceKind) ? (kindParam as DeviceKind) : null;
+  const kind = KINDS.includes(kindParam as DeviceKind)
+    ? (kindParam as DeviceKind)
+    : null;
+  const filters = useMemo(() => fromSearchParams(params), [params]);
+  const filterKey = JSON.stringify(filters);
+  const filtered = activeCount(filters) > 0;
   const [list, setList] = useState<ListState>({ status: "loading" });
   const [tries, setTries] = useState(0);
   const [manualImport, setManualImport] = useState(false);
   const [closedToken, setClosedToken] = useState<number | undefined>();
   const navigate = useNavigate();
   const location = useLocation();
-  const importToken = (location.state as { importYaml?: number } | null)?.importYaml;
-  const importing = manualImport || (!!importToken && importToken !== closedToken);
+  const importToken = (location.state as { importYaml?: number } | null)
+    ?.importYaml;
+  const importing =
+    manualImport || (!!importToken && importToken !== closedToken);
   const closeImport = () => {
     setManualImport(false);
     setClosedToken(importToken);
   };
 
   const update = useCallback(
-    (patch: { q?: string; kind?: DeviceKind | null }) =>
+    (
+      patch:
+        | { q?: string; kind?: DeviceKind | null }
+        | Record<string, string | null>,
+    ) =>
       setParams(
         (prev) => {
           const next = new URLSearchParams(prev);
@@ -58,15 +90,28 @@ export default function Models() {
     [setParams],
   );
 
+  const setFilters = useCallback(
+    (next: ModelFilters) => update(toSearchParams(next)),
+    [update],
+  );
+
   useEffect(() => {
     let live = true;
+    const active = JSON.parse(filterKey) as ModelFilters;
     const t = window.setTimeout(
       () => {
         setList({ status: "loading" });
         api.models
-          .list({ ...(kind ? { kind } : {}), ...(q.trim() ? { q: q.trim() } : {}) })
+          .list({
+            ...(kind ? { kind } : {}),
+            ...(q.trim() ? { q: q.trim() } : {}),
+            ...toParams(active),
+          })
           .then((models) => live && setList({ status: "ready", models }))
-          .catch((e: unknown) => live && setList({ status: "error", message: messageOf(e) }));
+          .catch(
+            (e: unknown) =>
+              live && setList({ status: "error", message: messageOf(e) }),
+          );
       },
       q ? 200 : 0,
     );
@@ -74,7 +119,7 @@ export default function Models() {
       live = false;
       window.clearTimeout(t);
     };
-  }, [q, kind, tries]);
+  }, [q, kind, filterKey, tries]);
 
   const search = params.toString() ? `?${params.toString()}` : "";
 
@@ -83,9 +128,15 @@ export default function Models() {
       <header className="models__head">
         <div className="models__head-text">
           <h1 className="models__title">Models</h1>
-          <p className="models__lede">Device catalog. Each model draws its real front panel.</p>
+          <p className="models__lede">
+            Device catalog. Each model draws its real front panel.
+          </p>
         </div>
-        <button type="button" className="btn btn--secondary" onClick={() => setManualImport(true)}>
+        <button
+          type="button"
+          className="btn btn--secondary"
+          onClick={() => setManualImport(true)}
+        >
           Import YAML
         </button>
       </header>
@@ -110,7 +161,11 @@ export default function Models() {
             value={q}
             onChange={(e) => update({ q: e.target.value })}
           />
-          <div className="models__chips" role="group" aria-label="Filter by kind">
+          <div
+            className="models__chips"
+            role="group"
+            aria-label="Filter by kind"
+          >
             <button
               type="button"
               className="models__chip"
@@ -131,8 +186,13 @@ export default function Models() {
               </button>
             ))}
           </div>
+          <ModelFilterBar filters={filters} onChange={setFilters} />
           {list.status === "loading" && (
-            <div className="models__skeletons" role="status" aria-label="Loading models">
+            <div
+              className="models__skeletons"
+              role="status"
+              aria-label="Loading models"
+            >
               {Array.from({ length: 6 }, (_, i) => (
                 <div key={i} className="models__skeleton" />
               ))}
@@ -141,15 +201,25 @@ export default function Models() {
           {list.status === "error" && (
             <div className="models__note" role="alert">
               <p>{list.message}</p>
-              <button type="button" className="btn btn--secondary" onClick={() => setTries((n) => n + 1)}>
+              <button
+                type="button"
+                className="btn btn--secondary"
+                onClick={() => setTries((n) => n + 1)}
+              >
                 Retry
               </button>
             </div>
           )}
           {list.status === "ready" && list.models.length === 0 && (
             <div className="models__note">
-              <p>{q || kind ? `No models match "${q.trim() || KIND_NAMES[kind as DeviceKind]}"` : "The catalog is empty"}</p>
-              {(q || kind) && (
+              <p>
+                {filtered
+                  ? "No models match these filters"
+                  : q || kind
+                    ? `No models match "${q.trim() || KIND_NAMES[kind as DeviceKind]}"`
+                    : "The catalog is empty"}
+              </p>
+              {(q || kind || filtered) && (
                 <button
                   type="button"
                   className="btn btn--secondary"
@@ -171,15 +241,31 @@ export default function Models() {
                   >
                     <span className="models__row-main">
                       <span className="models__row-name">
-                        <span className="models__row-vendor">{m.vendor}</span> {m.name}
+                        <span className="models__row-vendor">{m.vendor}</span>{" "}
+                        {m.name}
                       </span>
-                      <span className="models__row-kind">{KIND_LABELS[m.kind]}</span>
+                      <span className="models__row-kind">
+                        {KIND_LABELS[m.kind]}
+                      </span>
                     </span>
                     <span className="models__row-side">
-                      <span className="models__mono" aria-label={`${m.port_count} ports`}>
+                      {m.ram_max_gb != null && (
+                        <span
+                          className="models__mono models__ram"
+                          aria-label={`max RAM ${m.ram_max_gb} GB`}
+                        >
+                          {m.ram_max_gb} GB
+                        </span>
+                      )}
+                      <span
+                        className="models__mono"
+                        aria-label={`${m.port_count} ports`}
+                      >
                         {m.port_count}
                       </span>
-                      {m.builtin && <span className="models__tag">Built-in</span>}
+                      {m.builtin && (
+                        <span className="models__tag">Built-in</span>
+                      )}
                     </span>
                   </Link>
                 </li>
@@ -188,7 +274,17 @@ export default function Models() {
           )}
         </section>
         <section className="models__detail" aria-label="Model detail">
-          {slug ? <Detail key={slug} slug={slug} onChanged={() => setTries((n) => n + 1)} /> : <p className="models__empty">Select a model to see its front panel</p>}
+          {slug ? (
+            <Detail
+              key={slug}
+              slug={slug}
+              onChanged={() => setTries((n) => n + 1)}
+            />
+          ) : (
+            <p className="models__empty">
+              Select a model to see its front panel
+            </p>
+          )}
         </section>
       </div>
     </div>
@@ -198,7 +294,13 @@ export default function Models() {
 function Detail({ slug, onChanged }: { slug: string; onChanged: () => void }) {
   const { state, retry } = useModel(slug);
   if (!state || state.status === "loading")
-    return <div className="models__skeleton models__skeleton--detail" role="status" aria-label="Loading model" />;
+    return (
+      <div
+        className="models__skeleton models__skeleton--detail"
+        role="status"
+        aria-label="Loading model"
+      />
+    );
   if (state.status === "error")
     return (
       <div className="models__note" role="alert">
@@ -211,15 +313,25 @@ function Detail({ slug, onChanged }: { slug: string; onChanged: () => void }) {
   return <ModelDetail model={state.model} onChanged={onChanged} />;
 }
 
-function ModelDetail({ model, onChanged }: { model: DeviceModel; onChanged: () => void }) {
+function ModelDetail({
+  model,
+  onChanged,
+}: {
+  model: DeviceModel;
+  onChanged: () => void;
+}) {
   const navigate = useNavigate();
   const [cloning, setCloning] = useState(false);
+  const [adding, setAdding] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
 
   async function exportYaml() {
     setActionError(null);
     try {
-      downloadText(`${model.slug}.yaml`, await api.models.exportYaml(model.slug));
+      downloadText(
+        `${model.slug}.yaml`,
+        await api.models.exportYaml(model.slug),
+      );
     } catch (e) {
       setActionError(messageOf(e));
     }
@@ -250,19 +362,41 @@ function ModelDetail({ model, onChanged }: { model: DeviceModel; onChanged: () =
         </p>
         <div className="models__actions">
           {model.builtin ? (
-            <button type="button" className="btn btn--primary" onClick={() => setCloning(true)}>
+            <button
+              type="button"
+              className="btn btn--primary"
+              onClick={() => setCloning(true)}
+            >
               Clone to edit
             </button>
           ) : (
-            <Link className="btn btn--primary" to={`/models/${encodeURIComponent(model.slug)}/edit`}>
+            <Link
+              className="btn btn--primary"
+              to={`/models/${encodeURIComponent(model.slug)}/edit`}
+            >
               Edit
             </Link>
           )}
-          <button type="button" className="btn btn--secondary" onClick={() => void exportYaml()}>
+          <button
+            type="button"
+            className="btn btn--secondary"
+            onClick={() => setAdding(true)}
+          >
+            Add device
+          </button>
+          <button
+            type="button"
+            className="btn btn--secondary"
+            onClick={() => void exportYaml()}
+          >
             Export YAML
           </button>
           {!model.builtin && (
-            <button type="button" className="btn btn--secondary" onClick={() => void remove()}>
+            <button
+              type="button"
+              className="btn btn--secondary"
+              onClick={() => void remove()}
+            >
               Delete
             </button>
           )}
@@ -273,21 +407,36 @@ function ModelDetail({ model, onChanged }: { model: DeviceModel; onChanged: () =
           </p>
         )}
       </div>
-      {cloning && <CloneDialog source={model} onClose={() => setCloning(false)} />}
+      {adding && (
+        <AddDeviceDialog model={model} onClose={() => setAdding(false)} />
+      )}
+      {cloning && (
+        <CloneDialog source={model} onClose={() => setCloning(false)} />
+      )}
       <FrontPanel model={model} />
       <ModelSpecCard specs={model.specs} />
       <p className="models__count">
         <span className="models__mono">{model.port_count}</span> ports in{" "}
-        <span className="models__mono">{model.groups.length}</span> {model.groups.length === 1 ? "group" : "groups"}
+        <span className="models__mono">{model.groups.length}</span>{" "}
+        {model.groups.length === 1 ? "group" : "groups"}
       </p>
-      <div className="models__table-wrap" tabIndex={0} role="group" aria-label="Port groups, scrolls sideways">
+      <div
+        className="models__table-wrap"
+        tabIndex={0}
+        role="group"
+        aria-label="Port groups, scrolls sideways"
+      >
         <table className="models__table">
           <thead>
             <tr>
               <th scope="col">Group</th>
               <th scope="col">Type</th>
-              <th scope="col" className="models__num">Count</th>
-              <th scope="col" className="models__num">Start</th>
+              <th scope="col" className="models__num">
+                Count
+              </th>
+              <th scope="col" className="models__num">
+                Start
+              </th>
               <th scope="col">Numbering</th>
               <th scope="col">Speed</th>
               <th scope="col">PoE</th>
@@ -296,12 +445,16 @@ function ModelDetail({ model, onChanged }: { model: DeviceModel; onChanged: () =
           <tbody>
             {model.groups.map((g) => (
               <tr key={g.id}>
-                <th scope="row" className="models__mono">{g.id}</th>
+                <th scope="row" className="models__mono">
+                  {g.id}
+                </th>
                 <td>{TYPE_NAMES[g.type]}</td>
                 <td className="models__num models__mono">{g.count}</td>
                 <td className="models__num models__mono">{g.start}</td>
                 <td>{NUMBERING[g.numbering]}</td>
-                <td className="models__mono">{speedText(g.speed_mbps) || "-"}</td>
+                <td className="models__mono">
+                  {speedText(g.speed_mbps) || "-"}
+                </td>
                 <td className="models__mono">{g.poe || "-"}</td>
               </tr>
             ))}
