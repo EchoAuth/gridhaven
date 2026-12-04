@@ -1,0 +1,81 @@
+# Hardware versions: TL-SG105E v5, TL-SG108E v6, TL-SG116E v2, TL-SG108PE v5, TL-SG1016PE v3 (versions unconfirmed).
+# All verified: false. Port layout and PoE budget are not confirmed against the linked page;
+# power_w, dimensions_mm and weight_kg are left out, never guessed.
+vendor: TP-Link
+family: Easy Smart
+models:
+- slug: tplink-tl-sg105e
+  name: TL-SG105E
+  kind: switch
+  height_u: 0
+  groups:
+  - id: lan
+    type: rj45
+    count: 5
+    speed_mbps: 1000
+  specs:
+    form_factor: desktop_switch
+    power_type: adapter
+    source: https://www.tp-link.com/us/business-networking/easy-smart-switch/tl-sg105e/
+    verified: false
+- slug: tplink-tl-sg108e
+  name: TL-SG108E
+  kind: switch
+  height_u: 0
+  groups:
+  - id: lan
+    type: rj45
+    count: 8
+    speed_mbps: 1000
+  specs:
+    form_factor: desktop_switch
+    power_type: adapter
+    source: https://www.tp-link.com/us/business-networking/easy-smart-switch/tl-sg108e/
+    verified: false
+- slug: tplink-tl-sg116e
+  name: TL-SG116E
+  kind: switch
+  height_u: 1
+  groups:
+  - id: lan
+    type: rj45
+    count: 16
+    rows: 2
+    numbering: odd_top
+    speed_mbps: 1000
+  specs:
+    form_factor: rack_switch
+    source: https://www.tp-link.com/us/business-networking/easy-smart-switch/tl-sg116e/
+    verified: false
+- slug: tplink-tl-sg108pe
+  name: TL-SG108PE
+  kind: switch
+  height_u: 0
+  groups:
+  - id: lan
+    type: rj45
+    count: 8
+    speed_mbps: 1000
+    poe: "1-4"
+  specs:
+    form_factor: desktop_switch
+    poe_budget_w: 64
+    source: https://www.tp-link.com/us/business-networking/easy-smart-switch/tl-sg108pe/
+    verified: false
+- slug: tplink-tl-sg1016pe
+  name: TL-SG1016PE
+  kind: switch
+  height_u: 1
+  groups:
+  - id: lan
+    type: rj45
+    count: 16
+    rows: 2
+    numbering: odd_top
+    speed_mbps: 1000
+    poe: "1-8"
+  specs:
+    form_factor: rack_switch
+    poe_budget_w: 110
+    source: https://www.tp-link.com/us/business-networking/easy-smart-switch/tl-sg1016pe/
+    verified: false

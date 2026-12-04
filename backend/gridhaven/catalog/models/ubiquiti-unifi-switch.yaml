@@ -1,0 +1,122 @@
+# Current store.ui.com listings; Lite and Gen2 hardware revisions are not distinguished.
+# All verified: false. Port layout and PoE budget are not confirmed against the linked page;
+# power_w, dimensions_mm and weight_kg are left out, never guessed.
+vendor: Ubiquiti
+family: UniFi Switch
+models:
+- slug: ubiquiti-usw-lite-8-poe
+  name: USW-Lite-8-PoE
+  kind: switch
+  height_u: 0
+  groups:
+  - id: lan
+    type: rj45
+    count: 8
+    speed_mbps: 1000
+    poe: "5-8"
+  specs:
+    form_factor: desktop_switch
+    poe_budget_w: 52
+    source: https://store.ui.com/us/en/products/usw-lite-8-poe
+    verified: false
+- slug: ubiquiti-usw-lite-16-poe
+  name: USW-Lite-16-PoE
+  kind: switch
+  height_u: 1
+  groups:
+  - id: lan
+    type: rj45
+    count: 16
+    rows: 2
+    numbering: odd_top
+    speed_mbps: 1000
+    poe: "1-8"
+  specs:
+    form_factor: rack_switch
+    poe_budget_w: 45
+    source: https://store.ui.com/us/en/products/usw-lite-16-poe
+    verified: false
+- slug: ubiquiti-usw-24-poe
+  name: USW-24-PoE
+  kind: switch
+  height_u: 1
+  groups:
+  - id: lan
+    type: rj45
+    count: 24
+    rows: 2
+    numbering: odd_top
+    speed_mbps: 1000
+    poe: "1-16"
+  - id: sfp
+    type: sfp
+    start: 25
+    count: 2
+    speed_mbps: 1000
+  specs:
+    form_factor: rack_switch
+    power_type: internal
+    poe_budget_w: 95
+    source: https://store.ui.com/us/en/products/usw-24-poe
+    verified: false
+- slug: ubiquiti-usw-pro-24
+  name: USW-Pro-24
+  kind: switch
+  height_u: 1
+  groups:
+  - id: lan
+    type: rj45
+    count: 24
+    rows: 2
+    numbering: odd_top
+    speed_mbps: 1000
+  - id: sfp_plus
+    type: sfp_plus
+    start: 25
+    count: 2
+    speed_mbps: 10000
+  specs:
+    form_factor: rack_switch
+    power_type: internal
+    source: https://store.ui.com/us/en/products/usw-pro-24
+    verified: false
+- slug: ubiquiti-usw-pro-24-poe
+  name: USW-Pro-24-PoE
+  kind: switch
+  height_u: 1
+  groups:
+  - id: lan
+    type: rj45
+    count: 24
+    rows: 2
+    numbering: odd_top
+    speed_mbps: 1000
+    poe: "1-24"
+  - id: sfp_plus
+    type: sfp_plus
+    start: 25
+    count: 2
+    speed_mbps: 10000
+  specs:
+    form_factor: rack_switch
+    power_type: internal
+    poe_budget_w: 400
+    source: https://store.ui.com/us/en/products/usw-pro-24-poe
+    verified: false
+- slug: ubiquiti-usw-aggregation
+  name: USW-Aggregation
+  kind: switch
+  height_u: 1
+  groups:
+  - id: sfp_plus
+    type: sfp_plus
+    start: 1
+    count: 8
+    rows: 2
+    numbering: odd_top
+    speed_mbps: 10000
+  specs:
+    form_factor: rack_switch
+    power_type: internal
+    source: https://store.ui.com/us/en/products/usw-aggregation
+    verified: false

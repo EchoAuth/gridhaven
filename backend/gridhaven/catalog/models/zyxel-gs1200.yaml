@@ -1,0 +1,34 @@
+# GS1200-5 v2 and GS1200-8 v2 (versions unconfirmed).
+# All verified: false. Port layout is not confirmed against the linked page;
+# power_w, dimensions_mm and weight_kg are left out, never guessed.
+vendor: Zyxel
+family: GS1200
+models:
+- slug: zyxel-gs1200-5
+  name: GS1200-5
+  kind: switch
+  height_u: 0
+  groups:
+  - id: lan
+    type: rj45
+    count: 5
+    speed_mbps: 1000
+  specs:
+    form_factor: desktop_switch
+    power_type: adapter
+    source: https://www.zyxel.com/global/en/products/switch/5-port-gigabit-ethernet-switch-gs1200-5
+    verified: false
+- slug: zyxel-gs1200-8
+  name: GS1200-8
+  kind: switch
+  height_u: 0
+  groups:
+  - id: lan
+    type: rj45
+    count: 8
+    speed_mbps: 1000
+  specs:
+    form_factor: desktop_switch
+    power_type: adapter
+    source: https://www.zyxel.com/global/en/products/switch/8-port-gigabit-ethernet-switch-gs1200-8
+    verified: false

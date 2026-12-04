@@ -1,0 +1,83 @@
+# Hardware versions: TL-SG2008 v3, TL-SG2210P v5, TL-SG2428P v4, TL-SG3428 v1 (versions unconfirmed).
+# All verified: false. Port layout and PoE budget are not confirmed against the linked page;
+# power_w, dimensions_mm and weight_kg are left out, never guessed.
+vendor: TP-Link
+family: JetStream
+models:
+- slug: tplink-tl-sg2008
+  name: TL-SG2008
+  kind: switch
+  height_u: 0
+  groups:
+  - id: lan
+    type: rj45
+    count: 8
+    speed_mbps: 1000
+  specs:
+    form_factor: desktop_switch
+    source: https://www.tp-link.com/us/business-networking/smart-switch/tl-sg2008/
+    verified: false
+- slug: tplink-tl-sg2210p
+  name: TL-SG2210P
+  kind: switch
+  height_u: 0
+  groups:
+  - id: lan
+    type: rj45
+    count: 8
+    speed_mbps: 1000
+    poe: "1-8"
+  - id: sfp
+    type: sfp
+    start: 9
+    count: 2
+    speed_mbps: 1000
+  specs:
+    form_factor: desktop_switch
+    poe_budget_w: 150
+    source: https://www.tp-link.com/us/business-networking/omada-switch-poe/tl-sg2210p/
+    verified: false
+- slug: tplink-tl-sg2428p
+  name: TL-SG2428P
+  kind: switch
+  height_u: 1
+  groups:
+  - id: lan
+    type: rj45
+    count: 24
+    rows: 2
+    numbering: odd_top
+    speed_mbps: 1000
+    poe: "1-24"
+  - id: sfp
+    type: sfp
+    start: 25
+    count: 4
+    speed_mbps: 1000
+  specs:
+    form_factor: rack_switch
+    power_type: internal
+    poe_budget_w: 250
+    source: https://www.tp-link.com/us/business-networking/omada-switch-poe/tl-sg2428p/
+    verified: false
+- slug: tplink-tl-sg3428
+  name: TL-SG3428
+  kind: switch
+  height_u: 1
+  groups:
+  - id: lan
+    type: rj45
+    count: 24
+    rows: 2
+    numbering: odd_top
+    speed_mbps: 1000
+  - id: sfp
+    type: sfp
+    start: 25
+    count: 4
+    speed_mbps: 1000
+  specs:
+    form_factor: rack_switch
+    power_type: internal
+    source: https://www.tp-link.com/us/business-networking/omada-switch-access/sg3428/
+    verified: false

@@ -96,3 +96,17 @@ models:
     weight_kg: 1.49
     source: https://www.netgear.com/business/wired/switches/unmanaged/xs508m/
     verified: true
+# GS308, 8 ports. Moved from builtin/; the netgear.com page was not re-read, so verified: false.
+- slug: netgear-gs308
+  name: GS308
+  kind: switch
+  height_u: 0
+  groups:
+  - id: lan
+    type: rj45
+    count: 8
+    speed_mbps: 1000
+  specs:
+    form_factor: desktop_switch
+    source: https://www.netgear.com/business/wired/switches/unmanaged/gs308/
+    verified: false

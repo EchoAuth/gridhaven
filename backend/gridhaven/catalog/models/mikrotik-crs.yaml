@@ -1,0 +1,68 @@
+# CRS305-1G-4S+IN, CRS309-1G-8S+IN and CRS326-24G-2S+RM. RouterOS hardware revisions are not distinguished.
+# All verified: false. Port layout is not confirmed against the linked page;
+# power_w, dimensions_mm and weight_kg are left out, never guessed.
+vendor: MikroTik
+family: CRS
+models:
+- slug: mikrotik-crs305-1g-4s-in
+  name: CRS305-1G-4S+IN
+  kind: switch
+  height_u: 0
+  groups:
+  - id: lan
+    type: rj45
+    count: 1
+    speed_mbps: 1000
+  - id: sfp-plus
+    type: sfp_plus
+    start: 2
+    count: 4
+    speed_mbps: 10000
+  specs:
+    form_factor: desktop_switch
+    source: https://mikrotik.com/product/crs305_1g_4s_in
+    verified: false
+- slug: mikrotik-crs309-1g-8s-in
+  name: CRS309-1G-8S+IN
+  kind: switch
+  height_u: 0
+  groups:
+  - id: lan
+    type: rj45
+    count: 1
+    speed_mbps: 1000
+  - id: sfp-plus
+    type: sfp_plus
+    start: 2
+    count: 8
+    rows: 2
+    numbering: odd_top
+    speed_mbps: 10000
+  specs:
+    form_factor: desktop_switch
+    source: https://mikrotik.com/product/crs309_1g_8s_in
+    verified: false
+- slug: mikrotik-crs326-24g-2s
+  name: CRS326-24G-2S+RM
+  kind: switch
+  height_u: 1
+  groups:
+  - id: lan
+    type: rj45
+    count: 24
+    rows: 2
+    numbering: odd_top
+    speed_mbps: 1000
+  - id: sfp-plus
+    type: sfp_plus
+    start: 25
+    count: 2
+    speed_mbps: 10000
+  - id: console
+    type: console
+    count: 1
+  specs:
+    form_factor: rack_switch
+    power_type: internal
+    source: https://mikrotik.com/product/CRS326-24G-2SplusRM
+    verified: false
