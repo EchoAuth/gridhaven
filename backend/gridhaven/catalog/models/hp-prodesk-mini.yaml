@@ -1,0 +1,442 @@
+# Specs are from vendor documentation and unverified until each source page is checked.
+vendor: HP
+family: ProDesk Mini
+models:
+# Flex IO options (not modelled): second NIC, serial, DisplayPort, HDMI, VGA, USB-C.
+- slug: hp-prodesk-400-g3-mini
+  name: ProDesk 400 G3 Mini
+  kind: mini_pc
+  height_u: 0
+  groups:
+  - id: lan
+    type: rj45
+    count: 1
+    speed_mbps: 1000
+  - id: usb
+    type: usb
+    count: 6
+  specs:
+    form_factor: mini
+    release_year: 2017
+    cpu_options:
+    - name: Intel Core i3-7100T
+      cores: 2
+      threads: 4
+      base_ghz: 3.4
+      boost_ghz: 3.4
+      tdp_w: 35
+    - name: Intel Core i5-7500T
+      cores: 4
+      threads: 4
+      base_ghz: 2.7
+      boost_ghz: 3.3
+      tdp_w: 35
+    ram:
+      type: DDR4
+      slots: 2
+      max_gb: 32
+      speed_mts: 2400
+    nics:
+    - count: 1
+      speed_mbps: 1000
+    video: DisplayPort, HDMI or VGA
+    usb: 6x USB-A
+    power_type: adapter
+    dimensions_mm:
+      w: 177.0
+      d: 175.0
+      h: 34.0
+    source: https://support.hp.com/us-en/product/hp-prodesk-400-g3-desktop-mini-pc/
+    verified: false
+    storage:
+      m2_nvme: 1
+      bays_25: 1
+    power_w: 65
+    vpro_amt: false
+# Flex IO options (not modelled): second NIC, serial, DisplayPort, HDMI, VGA, USB-C.
+- slug: hp-prodesk-400-g4-mini
+  name: ProDesk 400 G4 Mini
+  kind: mini_pc
+  height_u: 0
+  groups:
+  - id: lan
+    type: rj45
+    count: 1
+    speed_mbps: 1000
+  - id: usb
+    type: usb
+    count: 6
+  specs:
+    form_factor: mini
+    release_year: 2018
+    cpu_options:
+    - name: Intel Core i3-8100T
+      cores: 4
+      threads: 4
+      base_ghz: 3.1
+      boost_ghz: 3.1
+      tdp_w: 35
+    - name: Intel Core i5-8500T
+      cores: 6
+      threads: 6
+      base_ghz: 2.1
+      boost_ghz: 3.5
+      tdp_w: 35
+    ram:
+      type: DDR4
+      slots: 2
+      max_gb: 32
+      speed_mts: 2666
+    nics:
+    - count: 1
+      speed_mbps: 1000
+    video: DisplayPort, HDMI or VGA
+    usb: 6x USB-A
+    power_type: adapter
+    dimensions_mm:
+      w: 177.0
+      d: 175.0
+      h: 34.0
+    source: https://support.hp.com/us-en/product/hp-prodesk-400-g4-desktop-mini-pc/
+    verified: false
+    storage:
+      m2_nvme: 1
+      bays_25: 1
+    power_w: 65
+    vpro_amt: false
+# Flex IO options (not modelled): second NIC, serial, DisplayPort, HDMI, VGA, USB-C.
+- slug: hp-prodesk-400-g5-mini
+  name: ProDesk 400 G5 Mini
+  kind: mini_pc
+  height_u: 0
+  groups:
+  - id: lan
+    type: rj45
+    count: 1
+    speed_mbps: 1000
+  - id: usb
+    type: usb
+    count: 6
+  specs:
+    form_factor: mini
+    release_year: 2019
+    cpu_options:
+    - name: Intel Core i3-9100T
+      cores: 4
+      threads: 4
+      base_ghz: 3.1
+      boost_ghz: 3.7
+      tdp_w: 35
+    - name: Intel Core i5-9500T
+      cores: 6
+      threads: 6
+      base_ghz: 2.2
+      boost_ghz: 3.7
+      tdp_w: 35
+    ram:
+      type: DDR4
+      slots: 2
+      max_gb: 64
+      speed_mts: 2666
+    nics:
+    - count: 1
+      speed_mbps: 1000
+    video: DisplayPort, HDMI or VGA
+    usb: 6x USB-A
+    power_type: adapter
+    dimensions_mm:
+      w: 177.0
+      d: 175.0
+      h: 34.0
+    source: https://support.hp.com/us-en/product/hp-prodesk-400-g5-desktop-mini-pc/
+    verified: false
+    storage:
+      m2_nvme: 1
+      bays_25: 1
+    power_w: 65
+    vpro_amt: false
+# Flex IO options (not modelled): second NIC, serial, DisplayPort, HDMI, VGA, USB-C.
+- slug: hp-prodesk-400-g6-mini
+  name: ProDesk 400 G6 Mini
+  kind: mini_pc
+  height_u: 0
+  groups:
+  - id: lan
+    type: rj45
+    count: 1
+    speed_mbps: 1000
+  - id: usb
+    type: usb
+    count: 6
+  specs:
+    form_factor: mini
+    release_year: 2020
+    cpu_options:
+    - name: Intel Core i3-10100T
+      cores: 4
+      threads: 8
+      base_ghz: 3.0
+      boost_ghz: 3.8
+      tdp_w: 35
+    - name: Intel Core i5-10500T
+      cores: 6
+      threads: 12
+      base_ghz: 2.3
+      boost_ghz: 3.8
+      tdp_w: 35
+    ram:
+      type: DDR4
+      slots: 2
+      max_gb: 64
+      speed_mts: 2933
+    nics:
+    - count: 1
+      speed_mbps: 1000
+    video: DisplayPort, HDMI or VGA
+    usb: 6x USB-A
+    power_type: adapter
+    dimensions_mm:
+      w: 177.0
+      d: 175.0
+      h: 34.0
+    source: https://support.hp.com/us-en/product/hp-prodesk-400-g6-desktop-mini-pc/
+    verified: false
+    storage:
+      m2_nvme: 1
+      bays_25: 1
+    power_w: 65
+    vpro_amt: false
+# Flex IO options (not modelled): second NIC, serial, DisplayPort, HDMI, VGA, USB-C.
+- slug: hp-prodesk-600-g3-mini
+  name: ProDesk 600 G3 Mini
+  kind: mini_pc
+  height_u: 0
+  groups:
+  - id: lan
+    type: rj45
+    count: 1
+    speed_mbps: 1000
+  - id: usb
+    type: usb
+    count: 6
+  specs:
+    form_factor: mini
+    release_year: 2017
+    cpu_options:
+    - name: Intel Core i3-7100T
+      cores: 2
+      threads: 4
+      base_ghz: 3.4
+      boost_ghz: 3.4
+      tdp_w: 35
+    - name: Intel Core i5-7500T
+      cores: 4
+      threads: 4
+      base_ghz: 2.7
+      boost_ghz: 3.3
+      tdp_w: 35
+    - name: Intel Core i5-7600T
+      cores: 4
+      threads: 4
+      base_ghz: 2.8
+      boost_ghz: 3.7
+      tdp_w: 35
+    - name: Intel Core i7-7700T
+      cores: 4
+      threads: 8
+      base_ghz: 2.9
+      boost_ghz: 3.8
+      tdp_w: 35
+    ram:
+      type: DDR4
+      slots: 2
+      max_gb: 32
+      speed_mts: 2400
+    nics:
+    - count: 1
+      speed_mbps: 1000
+    video: DisplayPort, HDMI or VGA
+    usb: 6x USB-A
+    power_type: adapter
+    dimensions_mm:
+      w: 177.0
+      d: 175.0
+      h: 34.0
+    source: https://support.hp.com/us-en/product/hp-prodesk-600-g3-desktop-mini-pc/
+    verified: false
+    storage:
+      m2_nvme: 1
+      bays_25: 1
+    power_w: 65
+    vpro_amt: true
+# Flex IO options (not modelled): second NIC, serial, DisplayPort, HDMI, VGA, USB-C.
+- slug: hp-prodesk-600-g4-mini
+  name: ProDesk 600 G4 Mini
+  kind: mini_pc
+  height_u: 0
+  groups:
+  - id: lan
+    type: rj45
+    count: 1
+    speed_mbps: 1000
+  - id: usb
+    type: usb
+    count: 6
+  specs:
+    form_factor: mini
+    release_year: 2018
+    cpu_options:
+    - name: Intel Core i3-8100T
+      cores: 4
+      threads: 4
+      base_ghz: 3.1
+      boost_ghz: 3.1
+      tdp_w: 35
+    - name: Intel Core i5-8500T
+      cores: 6
+      threads: 6
+      base_ghz: 2.1
+      boost_ghz: 3.5
+      tdp_w: 35
+    - name: Intel Core i7-8700T
+      cores: 6
+      threads: 12
+      base_ghz: 2.4
+      boost_ghz: 4.0
+      tdp_w: 35
+    ram:
+      type: DDR4
+      slots: 2
+      max_gb: 32
+      speed_mts: 2666
+    nics:
+    - count: 1
+      speed_mbps: 1000
+    video: DisplayPort, HDMI or VGA
+    usb: 6x USB-A
+    power_type: adapter
+    dimensions_mm:
+      w: 177.0
+      d: 175.0
+      h: 34.0
+    source: https://support.hp.com/us-en/product/hp-prodesk-600-g4-desktop-mini-pc/
+    verified: false
+    storage:
+      m2_nvme: 1
+      bays_25: 1
+    power_w: 65
+    vpro_amt: true
+# Flex IO options (not modelled): second NIC, serial, DisplayPort, HDMI, VGA, USB-C.
+- slug: hp-prodesk-600-g5-mini
+  name: ProDesk 600 G5 Mini
+  kind: mini_pc
+  height_u: 0
+  groups:
+  - id: lan
+    type: rj45
+    count: 1
+    speed_mbps: 1000
+  - id: usb
+    type: usb
+    count: 6
+  specs:
+    form_factor: mini
+    release_year: 2019
+    cpu_options:
+    - name: Intel Core i3-9100T
+      cores: 4
+      threads: 4
+      base_ghz: 3.1
+      boost_ghz: 3.7
+      tdp_w: 35
+    - name: Intel Core i5-9500T
+      cores: 6
+      threads: 6
+      base_ghz: 2.2
+      boost_ghz: 3.7
+      tdp_w: 35
+    - name: Intel Core i7-9700T
+      cores: 8
+      threads: 8
+      base_ghz: 2.0
+      boost_ghz: 4.3
+      tdp_w: 35
+    ram:
+      type: DDR4
+      slots: 2
+      max_gb: 64
+      speed_mts: 2666
+    nics:
+    - count: 1
+      speed_mbps: 1000
+    video: DisplayPort, HDMI or VGA
+    usb: 6x USB-A
+    power_type: adapter
+    dimensions_mm:
+      w: 177.0
+      d: 175.0
+      h: 34.0
+    source: https://support.hp.com/us-en/product/hp-prodesk-600-g5-desktop-mini-pc/
+    verified: false
+    storage:
+      m2_nvme: 1
+      bays_25: 1
+    power_w: 65
+    vpro_amt: true
+# Flex IO options (not modelled): second NIC, serial, DisplayPort, HDMI, VGA, USB-C.
+- slug: hp-prodesk-600-g6-mini
+  name: ProDesk 600 G6 Mini
+  kind: mini_pc
+  height_u: 0
+  groups:
+  - id: lan
+    type: rj45
+    count: 1
+    speed_mbps: 1000
+  - id: usb
+    type: usb
+    count: 6
+  specs:
+    form_factor: mini
+    release_year: 2020
+    cpu_options:
+    - name: Intel Core i3-10100T
+      cores: 4
+      threads: 8
+      base_ghz: 3.0
+      boost_ghz: 3.8
+      tdp_w: 35
+    - name: Intel Core i5-10500T
+      cores: 6
+      threads: 12
+      base_ghz: 2.3
+      boost_ghz: 3.8
+      tdp_w: 35
+    - name: Intel Core i7-10700T
+      cores: 8
+      threads: 16
+      base_ghz: 2.0
+      boost_ghz: 4.5
+      tdp_w: 35
+    ram:
+      type: DDR4
+      slots: 2
+      max_gb: 64
+      speed_mts: 2933
+    nics:
+    - count: 1
+      speed_mbps: 1000
+    video: DisplayPort, HDMI or VGA
+    usb: 6x USB-A
+    power_type: adapter
+    dimensions_mm:
+      w: 177.0
+      d: 175.0
+      h: 34.0
+    source: https://support.hp.com/us-en/product/hp-prodesk-600-g6-desktop-mini-pc/
+    verified: false
+    storage:
+      m2_nvme: 1
+      bays_25: 1
+    power_w: 65
+    vpro_amt: true
