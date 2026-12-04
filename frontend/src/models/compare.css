@@ -1,0 +1,216 @@
+.mcmp {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-4);
+  padding: var(--s-5);
+  min-width: 0;
+}
+.mcmp__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--s-2) var(--s-4);
+}
+.mcmp__head-text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-1);
+}
+.mcmp__title {
+  margin: 0;
+  font-size: var(--t-h1);
+  font-weight: 600;
+}
+.mcmp__back {
+  font-size: var(--t-small);
+  color: var(--muted);
+}
+.mcmp__note {
+  margin: 0;
+  font-size: var(--t-small);
+  color: var(--muted);
+}
+.mcmp__alerts {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+}
+.mcmp__wrap {
+  max-width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+}
+.mcmp__wrap:focus-visible {
+  outline: 2px solid var(--selection);
+  outline-offset: 2px;
+}
+.mcmp__table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: var(--t-small);
+}
+.mcmp__table th,
+.mcmp__table td {
+  padding: var(--s-2) var(--s-3);
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+  font-weight: 400;
+  background: var(--g-main);
+}
+.mcmp__table td {
+  min-width: 160px;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.mcmp__table thead th {
+  vertical-align: bottom;
+  font-weight: 600;
+  background: var(--g-alt);
+}
+.mcmp__table tbody tr:last-child > * {
+  border-bottom: 0;
+}
+.mcmp__corner,
+.mcmp__label {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  min-width: 132px;
+  border-right: 1px solid var(--line);
+}
+.mcmp__label {
+  color: var(--muted);
+}
+.mcmp__section {
+  position: sticky;
+  left: 0;
+  font-size: var(--t-label);
+  font-weight: 600;
+  color: var(--muted);
+  background: var(--g-alt) !important;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.mcmp__row--differs > * {
+  background: color-mix(in srgb, var(--action) 12%, var(--g-main)) !important;
+}
+.mcmp__row--differs .mcmp__label {
+  color: var(--ink);
+}
+.mcmp__mark {
+  display: inline-block;
+  margin-left: var(--s-2);
+  padding: 0 var(--s-1);
+  border: 1px solid var(--action);
+  border-radius: var(--r-md);
+  font-size: var(--t-label);
+  color: var(--ink);
+}
+.mcmp__col {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--s-2);
+}
+.mcmp__col a {
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.mcmp__vendor {
+  display: block;
+  font-weight: 400;
+  color: var(--muted);
+}
+.mcmp__mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+.mcmp__skeleton {
+  height: 240px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--g-alt);
+}
+.mcmp__empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--s-2);
+  margin: 0;
+  padding: var(--s-4);
+  border: 1px dashed var(--line);
+  border-radius: var(--r-md);
+  color: var(--muted);
+  font-size: var(--t-small);
+}
+.mcmp__empty p,
+.mcmp__alert p {
+  margin: 0;
+}
+.mcmp__alert {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-2) var(--s-3);
+  padding: var(--s-3);
+  border: 1px solid var(--danger);
+  border-radius: var(--r-md);
+  font-size: var(--t-small);
+}
+.mcmp__x {
+  min-height: 28px;
+  padding: 0 var(--s-2);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: var(--t-label);
+  cursor: pointer;
+  transition: color 120ms, background-color 120ms;
+}
+.mcmp__x:hover {
+  color: var(--ink);
+  background: var(--g-alt);
+}
+.mcmp__x:focus-visible,
+.mcmp__toggle:focus-visible {
+  outline: 2px solid var(--selection);
+  outline-offset: 2px;
+}
+.mcmp__toggle {
+  min-height: 32px;
+  padding: 0 var(--s-3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: var(--t-small);
+  cursor: pointer;
+  transition: color 120ms, background-color 120ms;
+}
+.mcmp__toggle[aria-pressed="true"] {
+  border-color: var(--action);
+  color: var(--ink);
+  background: var(--g-alt);
+  font-weight: 600;
+}
+@media (max-width: 719px) {
+  .mcmp {
+    padding: var(--s-3);
+  }
+  .mcmp__table td {
+    min-width: 140px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mcmp__x,
+  .mcmp__toggle {
+    transition: none;
+  }
+}

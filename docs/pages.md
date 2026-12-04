@@ -140,6 +140,7 @@ Shows the device catalog. Each model draws its real front panel from its port gr
 - Search by vendor or name and filter by kind.
 - Select a model to see its panel and port groups.
 - Below the panel, a Hardware specs card lists the model's catalog specs (form factor, CPU options, RAM, storage, NICs, power, size) with a Verified or Unverified badge and a link to the source. Models without specs show no card.
+- Compare models: toggle Compare on up to four rows, then open the tray link to see `/models/compare?slugs=a,b`. Specs sit side by side; rows that differ are tinted and marked, and Only differences hides the rest. The selection lasts for the browser session.
 - Clone any model, or create and edit a custom one. Built-in models are read-only.
 - Import and download a model as YAML.
 

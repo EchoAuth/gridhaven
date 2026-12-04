@@ -29,6 +29,7 @@ import {
 import CloneDialog from "../models/CloneDialog";
 import ImportDialog from "../models/ImportDialog";
 import { downloadText } from "../models/download";
+import { MAX_COMPARE, compareHref, useCompareSelection } from "../models/compare";
 import "./models.css";
 
 type ListState =
@@ -55,6 +56,7 @@ export default function Models() {
   const filters = useMemo(() => fromSearchParams(params), [params]);
   const filterKey = JSON.stringify(filters);
   const filtered = activeCount(filters) > 0;
+  const cmp = useCompareSelection();
   const [list, setList] = useState<ListState>({ status: "loading" });
   const [tries, setTries] = useState(0);
   const [manualImport, setManualImport] = useState(false);
@@ -233,7 +235,7 @@ export default function Models() {
           {list.status === "ready" && list.models.length > 0 && (
             <ul className="models__rows">
               {list.models.map((m) => (
-                <li key={m.slug}>
+                <li key={m.slug} className="models__item">
                   <Link
                     to={`/models/${encodeURIComponent(m.slug)}${search}`}
                     className="models__row"
@@ -268,9 +270,45 @@ export default function Models() {
                       )}
                     </span>
                   </Link>
+                  <button
+                    type="button"
+                    className="models__cmp"
+                    aria-pressed={cmp.selected.includes(m.slug)}
+                    aria-label={`Compare ${m.vendor} ${m.name}`}
+                    disabled={
+                      cmp.selected.length >= MAX_COMPARE &&
+                      !cmp.selected.includes(m.slug)
+                    }
+                    title={
+                      cmp.selected.length >= MAX_COMPARE &&
+                      !cmp.selected.includes(m.slug)
+                        ? `Up to ${MAX_COMPARE} models`
+                        : undefined
+                    }
+                    onClick={() => cmp.toggle(m.slug)}
+                  >
+                    Compare
+                  </button>
                 </li>
               ))}
             </ul>
+          )}
+          {cmp.selected.length > 0 && (
+            <div className="models__tray" role="region" aria-label="Compare selection">
+              <span className="models__mono">{cmp.selected.length} selected</span>
+              {cmp.selected.length >= 2 ? (
+                <Link className="btn btn--primary" to={compareHref(cmp.selected)}>
+                  Compare
+                </Link>
+              ) : (
+                <span className="btn btn--primary" aria-disabled="true">
+                  Compare
+                </span>
+              )}
+              <button type="button" className="btn btn--secondary" onClick={cmp.clear}>
+                Clear
+              </button>
+            </div>
           )}
         </section>
         <section className="models__detail" aria-label="Model detail">

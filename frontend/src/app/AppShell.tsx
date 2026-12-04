@@ -18,6 +18,7 @@ import {
   setTheme,
   syncThemeFromServer,
 } from "../theme";
+import { compareHref, getCompareSelection } from "../models/compare";
 import { CommandsProvider, useCommands, useRegisterCommands } from "./commands";
 import { useHotkeys } from "./hotkeys";
 import { NAV, NAV_GROUPS, SHARE_NAV } from "./nav";
@@ -164,6 +165,12 @@ function Shell() {
       ...(readOnly
         ? []
         : [
+            {
+              id: "models:compare",
+              label: "Models: compare selected",
+              group: "Navigate" as const,
+              run: () => navigate(compareHref(getCompareSelection())),
+            },
             {
               id: "services:down",
               label: "Services: only down",
