@@ -311,6 +311,7 @@ export interface ProxmoxImportResult {
   nodes: number;
   vms: number;
   containers: number;
+  specs_updated: number;
 }
 
 export interface ProxmoxMeta {

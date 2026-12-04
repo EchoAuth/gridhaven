@@ -9,6 +9,7 @@ from gridhaven.db import utcnow
 from gridhaven.discovery import jobs, proxmox, scanner
 from gridhaven.models import Canvas, DiscoveredHost, Link, Node, ScanJob, Zone
 from gridhaven.models.canvas import LinkKind
+from gridhaven.models.specs import SpecSource
 from gridhaven.schemas import NodeRead
 from gridhaven.schemas.discovery import (
     AcceptBody,
@@ -20,6 +21,7 @@ from gridhaven.schemas.discovery import (
     ScanCreate,
     ScanJobOut,
 )
+from gridhaven.specs import apply_specs
 
 router = APIRouter(prefix="/discovery", tags=["discovery"])
 
@@ -127,6 +129,11 @@ def _accept(
     host.node_id = node.id
     if host.source == "proxmox":
         _link_proxmox(session, host, node)
+        specs = (host.meta_json.get("proxmox") or {}).get("specs")
+        if specs:
+            apply_specs(
+                session, node.id, specs["fields"], specs["storage"], None, SpecSource.proxmox
+            )
     return node
 
 
@@ -255,12 +262,13 @@ async def import_proxmox(body: ProxmoxImportBody, session: SessionDep) -> Proxmo
         )
     except proxmox.ProxmoxError as exc:
         raise HTTPException(status_code=502, detail=str(exc)) from None
-    created, updated = proxmox.store_items(session, items)
+    created, updated, specs_updated = proxmox.store_items(session, items)
     session.commit()
     kinds = [i.kind for i in items]
     return ProxmoxImportResult(
         created=created,
         updated=updated,
+        specs_updated=specs_updated,
         nodes=kinds.count("node"),
         vms=kinds.count("qemu"),
         containers=kinds.count("lxc"),

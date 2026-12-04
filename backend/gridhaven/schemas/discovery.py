@@ -90,3 +90,4 @@ class ProxmoxImportResult(BaseModel):
     nodes: int
     vms: int
     containers: int
+    specs_updated: int = 0

@@ -6,7 +6,7 @@ import Discovery from "../pages/Discovery";
 import ProxmoxForm from "./ProxmoxForm";
 
 const SECRET = "s3cr3t-value-xyz";
-const result = { created: 15, updated: 4, nodes: 3, vms: 12, containers: 4 };
+const result = { created: 15, updated: 4, specs_updated: 0, nodes: 3, vms: 12, containers: 4 };
 
 beforeEach(() => window.localStorage.clear());
 afterEach(() => {

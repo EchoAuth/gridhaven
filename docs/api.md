@@ -179,7 +179,7 @@ Alert target kinds. Config is stored as plain JSON; the secret is encrypted at r
 - `POST /api/discovery/hosts/{host_id}/accept` - turn a host into a node.
 - `POST /api/discovery/hosts/{host_id}/ignore` - hide a host from the inbox.
 - `DELETE /api/discovery/hosts/{host_id}` - delete a discovered host.
-- `POST /api/discovery/proxmox` - import guests from a Proxmox VE host.
+- `POST /api/discovery/proxmox` - import guests from a Proxmox VE host. Also reads CPU, RAM and disks; accepting a host or re-importing an accepted one writes them as specs with source `proxmox` (manual fields are kept) and the result's `specs_updated` counts the accepted hosts refreshed.
 
 ### imports
 
