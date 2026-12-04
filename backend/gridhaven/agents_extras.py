@@ -8,8 +8,9 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from gridhaven.health import aware, evaluate_item
-from gridhaven.models import Agent, HealthItem, HealthKind, PendingUpdate
+from gridhaven.models import Agent, HealthItem, HealthKind, PendingUpdate, SpecSource
 from gridhaven.schemas.health import DATA_SCHEMAS
+from gridhaven.specs import apply_specs
 
 log = logging.getLogger(__name__)
 SOURCE = "agent"
@@ -85,6 +86,16 @@ def _sync_updates(session: Session, node_id: int, upd: dict[str, Any]) -> None:
         row.observed_at = checked
 
 
+def _sync_hardware(session: Session, node_id: int, hw: dict[str, Any]) -> None:
+    fields = {k: hw.get(k) for k in ("cpu_model", "cpu_cores", "cpu_threads", "ram_installed_gb")}
+    cores, threads = fields["cpu_cores"], fields["cpu_threads"]
+    if cores is not None and threads is not None and threads < cores:
+        fields["cpu_cores"] = fields["cpu_threads"] = None
+    apply_specs(
+        session, node_id, fields, hw.get("storage") or [], hw.get("nics") or [], SpecSource.agent
+    )
+
+
 def _run(session: Session, node_id: int, extras: dict[str, Any], now: datetime) -> None:
     if extras.get("containers") is not None:
         wanted = {
@@ -115,6 +126,8 @@ def _run(session: Session, node_id: int, extras: dict[str, Any], now: datetime) 
         _sync_health(session, node_id, HealthKind.cert, wanted, now)
     if extras.get("updates") is not None:
         _sync_updates(session, node_id, extras["updates"])
+    if extras.get("hardware"):
+        _sync_hardware(session, node_id, extras["hardware"])
 
 
 def ingest_extras(

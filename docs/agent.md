@@ -23,6 +23,23 @@ Optional collectors, each off until you configure it:
 - TCP and HTTP checks probed from the agent's network (`GRIDHAVEN_CHECKS`).
 - Pending package updates, apt or dnf (`GRIDHAVEN_UPDATES`, on by default, every 6 h).
 
+## Hardware inventory
+
+The agent always reads the installed hardware from local files (no root, no config flag) and
+sends it on the first report and then every 6 h:
+
+- CPU model, physical cores and threads from `/proc/cpuinfo`.
+- Installed RAM from `/proc/meminfo`, rounded to 0.5 GB.
+- Disks from `/sys/block` (loop, ram, zram, device-mapper, md, optical and nbd devices skipped),
+  with the kind guessed as NVMe, eMMC, HDD or SATA SSD. At most 64.
+- Physical network cards from `/sys/class/net` (bridges, veth, docker and tunnels skipped) with
+  MAC and link speed. At most 64.
+
+The server stores these as installed specs with source `agent`. Manual values always win: a field
+you set by hand is never overwritten and manual disk and NIC rows are kept. The agent replaces only
+its own disk and NIC rows on each send. RAM slots are not read (that needs root `dmidecode`). With
+`GRIDHAVEN_HOST_ROOT` set, the files are read under that root.
+
 ## Install
 
 Create the agent in Settings, under "Agents" with Add agent. The token, the install one-liner and an

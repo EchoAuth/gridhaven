@@ -20,6 +20,7 @@ from gridhaven.api.deps import SessionDep
 from gridhaven.auth import hash_secret, new_secret
 from gridhaven.config import get_settings
 from gridhaven.models import Agent, AgentToken, EnrolmentKey
+from gridhaven.schemas.specs import NicIn, StorageIn
 
 router = APIRouter(prefix="/agent", tags=["agents"])
 
@@ -207,6 +208,17 @@ class RemoteCheckIn(BaseModel):
     detail: str = Field(default="", max_length=200)
 
 
+class HardwareIn(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    cpu_model: str | None = Field(default=None, max_length=120)
+    cpu_cores: int | None = Field(default=None, ge=1, le=1024)
+    cpu_threads: int | None = Field(default=None, ge=1, le=1024)
+    ram_installed_gb: float | None = Field(default=None, ge=0, le=16384)
+    storage: list[StorageIn] = Field(default=[], max_length=64)
+    nics: list[NicIn] = Field(default=[], max_length=64)
+
+
 class ReportIn(BaseModel):
     model_config = ConfigDict(extra="ignore")
 
@@ -229,6 +241,7 @@ class ReportIn(BaseModel):
     updates: UpdatesIn | None = None
     certs: list[CertIn] | None = Field(default=None, max_length=50)
     checks: list[RemoteCheckIn] | None = Field(default=None, max_length=20)
+    hardware: HardwareIn | None = None
     self_update: bool = False
 
 

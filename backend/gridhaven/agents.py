@@ -28,7 +28,7 @@ from gridhaven.models import (
 
 EXTERNAL_ZONE = "External"
 MISSED_INTERVALS = 3
-EXTRA_KEYS = ("containers", "units", "updates", "certs", "checks")
+EXTRA_KEYS = ("containers", "units", "updates", "certs", "checks", "hardware")
 
 
 def _aware(value: datetime) -> datetime:
