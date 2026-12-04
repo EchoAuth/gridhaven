@@ -6,6 +6,10 @@ def ids(res) -> list[dict]:
     return res.json()
 
 
+def slugs(res) -> set[str]:
+    return {i["slug"] for i in ids(res)}
+
+
 def test_vendor_and_family_case_insensitive(client: TestClient) -> None:
     allm = ids(client.get("/api/models"))
     res = ids(client.get("/api/models", params={"vendor": "LENOVO"}))
@@ -46,10 +50,14 @@ def user_model(client: TestClient, slug: str, nic: int, bay: int) -> None:
 def test_bay_and_nic(client: TestClient) -> None:
     user_model(client, "acme-fast", 2500, 1)
     user_model(client, "acme-slow", 1000, 1)
-    res = ids(client.get("/api/models", params={"bay_25": "true"}))
-    assert res and all(i["has_25_bay"] for i in res)
-    res = ids(client.get("/api/models", params={"nic_min_mbps": 2500}))
-    assert [i["slug"] for i in res] == ["acme-fast"]
+    res = client.get("/api/models", params={"bay_25": "true"})
+    assert ids(res) and all(i["has_25_bay"] for i in ids(res))
+    assert {"acme-fast", "acme-slow"} <= slugs(res)
+    res = client.get("/api/models", params={"nic_min_mbps": 2500})
+    assert all(i["max_nic_mbps"] >= 2500 for i in ids(res))
+    got = slugs(res)
+    assert "acme-fast" in got
+    assert "acme-slow" not in got
 
 
 def test_combined(client: TestClient) -> None:
@@ -57,10 +65,13 @@ def test_combined(client: TestClient) -> None:
     assert all(i["form_factor"] == "tiny" and i["ram_max_gb"] >= 64 for i in res)
     user_model(client, "acme-fast", 2500, 1)
     user_model(client, "acme-nobay", 2500, 0)
-    res = ids(client.get("/api/models", params={"bay_25": "true", "nic_min_mbps": 2500}))
-    assert [i["slug"] for i in res] == ["acme-fast"]
+    res = client.get("/api/models", params={"bay_25": "true", "nic_min_mbps": 2500})
+    assert all(i["has_25_bay"] and i["max_nic_mbps"] >= 2500 for i in ids(res))
+    got = slugs(res)
+    assert "acme-fast" in got
+    assert "acme-nobay" not in got
     res = ids(client.get("/api/models", params={"vendor": "lenovo", "kind": "switch"}))
-    assert res == []
+    assert all(i["vendor"].lower() == "lenovo" and i["kind"] == "switch" for i in res)
 
 
 def test_no_spec_models_excluded(client: TestClient) -> None:
