@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router";
 import { api } from "../api/client";
 import type { DeviceKind, DeviceModel, DeviceModelSummary, PortGroup } from "../api/types";
+import ModelSpecCard from "../hardware/ModelSpecCard";
 import FrontPanel, { TYPE_NAMES, speedText } from "../models/FrontPanel";
 import { KINDS, KIND_LABELS, KIND_NAMES } from "../models/kinds";
 import { clearModelCache, useModel } from "../models/useModel";
@@ -274,6 +275,7 @@ function ModelDetail({ model, onChanged }: { model: DeviceModel; onChanged: () =
       </div>
       {cloning && <CloneDialog source={model} onClose={() => setCloning(false)} />}
       <FrontPanel model={model} />
+      <ModelSpecCard specs={model.specs} />
       <p className="models__count">
         <span className="models__mono">{model.port_count}</span> ports in{" "}
         <span className="models__mono">{model.groups.length}</span> {model.groups.length === 1 ? "group" : "groups"}

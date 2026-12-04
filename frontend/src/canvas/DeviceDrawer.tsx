@@ -12,6 +12,7 @@ import MediaSection from "../media/MediaSection";
 import NodeDocsButton from "../docs/NodeDocsButton";
 import AgentSection from "../agents/AgentSection";
 import { CloudIcon, nodeIcons } from "../icons/nodes";
+import HardwareSection from "../hardware/HardwareSection";
 import FrontPanel, { type PortState as PanelPortState } from "../models/FrontPanel";
 import { useModel } from "../models/useModel";
 import PortEditForm from "../ports/PortEditForm";
@@ -356,6 +357,8 @@ export default function DeviceDrawer({
             ))}
         </dl>
       </section>
+
+      <HardwareSection key={`hw-${node.id}`} nodeId={node.id} readOnly={readOnly} />
 
       <section className="drawer__section" aria-labelledby={`conn-${node.id}`}>
         <h4 className="drawer__h" id={`conn-${node.id}`}>

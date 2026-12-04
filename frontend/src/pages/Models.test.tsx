@@ -89,6 +89,19 @@ describe("Models page", () => {
     expect(screen.getAllByText("26").length).toBeGreaterThan(0);
   });
 
+  it("shows the Hardware specs card on the detail page when the model has specs", async () => {
+    vi.spyOn(api.models, "list").mockResolvedValue([sw]);
+    vi.spyOn(api.models, "get").mockResolvedValue({
+      ...poe24,
+      vendor: "Mikrotik",
+      name: "CRS326",
+      specs: { form_factor: "rack_switch", release_year: 2020, verified: true },
+    });
+    renderAt("/models/sw-24");
+    expect(await screen.findByRole("heading", { name: "Hardware specs" })).toBeTruthy();
+    expect(screen.getByText("Rack switch")).toBeTruthy();
+  });
+
   it("shows a list error with Retry", async () => {
     const list = vi.spyOn(api.models, "list").mockRejectedValueOnce(new Error("offline"));
     renderAt("/models");

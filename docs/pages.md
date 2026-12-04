@@ -27,6 +27,7 @@ lives at `/canvas`; each board opens at `/canvas/<id>`.
 
 - Add devices, links and zones, and drag them into place. Layouts are saved per canvas.
 - Open a device to see its drawer: checks, ports, cables, SNMP settings, media and its docs page.
+- The drawer's Hardware section shows the installed CPU, RAM, storage and network cards, each with a chip for where it came from (Manual, Agent, Proxmox, SNMP). Edit or Add specs opens a form for the CPU, RAM and manual storage and NIC rows; rows reported by an agent, Proxmox or SNMP are listed read-only and never overwritten. Viewers see the section without the edit buttons.
 - Export the board as an image in the active theme.
 - Zoom changes how much a card shows: icon and status only below 0.6, the usual card up to 1.2, and
   hostname plus service ports above that.
@@ -138,6 +139,7 @@ Shows the device catalog. Each model draws its real front panel from its port gr
 
 - Search by vendor or name and filter by kind.
 - Select a model to see its panel and port groups.
+- Below the panel, a Hardware specs card lists the model's catalog specs (form factor, CPU options, RAM, storage, NICs, power, size) with a Verified or Unverified badge and a link to the source. Models without specs show no card.
 - Clone any model, or create and edit a custom one. Built-in models are read-only.
 - Import and download a model as YAML.
 
