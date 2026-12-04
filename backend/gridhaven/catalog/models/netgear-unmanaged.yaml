@@ -1,0 +1,98 @@
+# Verified: values read from each model's netgear.com product page (technical specifications),
+# only the fields the page states. Fields the page leaves out are omitted, never guessed.
+# power_w is whole watts, so a datasheet value like 2.7 W is rounded up.
+vendor: Netgear
+family: Unmanaged
+models:
+- slug: netgear-gs105
+  name: GS105
+  kind: switch
+  height_u: 0
+  groups:
+  - id: lan
+    type: rj45
+    count: 5
+    speed_mbps: 1000
+  specs:
+    form_factor: desktop_switch
+    power_w: 3
+    dimensions_mm: {w: 94, d: 100, h: 27}
+    weight_kg: 0.261
+    source: https://www.netgear.com/business/wired/switches/unmanaged/gs105/
+    verified: true
+- slug: netgear-gs108
+  name: GS108
+  kind: switch
+  height_u: 0
+  groups:
+  - id: lan
+    type: rj45
+    count: 8
+    speed_mbps: 1000
+  specs:
+    form_factor: desktop_switch
+    dimensions_mm: {w: 158, d: 102, h: 27}
+    weight_kg: 0.47
+    source: https://www.netgear.com/business/wired/switches/unmanaged/gs108/
+    verified: true
+- slug: netgear-gs305
+  name: GS305
+  kind: switch
+  height_u: 0
+  groups:
+  - id: lan
+    type: rj45
+    count: 5
+    speed_mbps: 1000
+  specs:
+    form_factor: desktop_switch
+    power_w: 3
+    power_type: adapter
+    dimensions_mm: {w: 101, d: 94, h: 29}
+    weight_kg: 0.24
+    source: https://www.netgear.com/business/wired/switches/unmanaged/gs305/
+    verified: true
+# The page lists desktop or rackmount; the 328 mm wide body is modelled as a desktop unit.
+- slug: netgear-xs505m
+  name: XS505M
+  kind: switch
+  height_u: 0
+  groups:
+  - id: lan
+    type: rj45
+    count: 4
+    speed_mbps: 10000
+  - id: sfp_plus
+    type: sfp_plus
+    start: 5
+    count: 1
+    speed_mbps: 10000
+  specs:
+    form_factor: desktop_switch
+    power_w: 23
+    dimensions_mm: {w: 328, d: 169, h: 43.2}
+    weight_kg: 1.38
+    source: https://www.netgear.com/business/wired/switches/unmanaged/xs505m/
+    verified: true
+# Port 8 is a combo: the page lists 7 copper ports and 1 combo SFP+/copper port.
+- slug: netgear-xs508m
+  name: XS508M
+  kind: switch
+  height_u: 0
+  groups:
+  - id: lan
+    type: rj45
+    count: 8
+    speed_mbps: 10000
+  - id: sfp_plus
+    type: sfp_plus
+    start: 8
+    count: 1
+    speed_mbps: 10000
+  specs:
+    form_factor: desktop_switch
+    power_w: 39
+    dimensions_mm: {w: 328, d: 169, h: 43.2}
+    weight_kg: 1.49
+    source: https://www.netgear.com/business/wired/switches/unmanaged/xs508m/
+    verified: true

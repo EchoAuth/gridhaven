@@ -145,7 +145,8 @@ Data: built-in YAML files that ship with Gridhaven, plus custom models you enter
 model through its model field; ports and rack heights depend on it.
 
 Built-in catalog: the ThinkCentre Tiny family (Lenovo M700 to M920x) and the OptiPlex Micro family
-(Dell 3050 to 7020) ship with hardware specs. Each spec carries a `source`, the vendor spec page
+(Dell 3050 to 7020) ship with hardware specs, alongside 20 Netgear switches from the Unmanaged,
+Plus and Smart families with their real front panels. Each spec carries a `source`, the vendor spec page
 for that model. `verified` is true only once someone has checked the values against that page;
 the built-in specs start unverified.
 Route: `/models`

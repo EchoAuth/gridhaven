@@ -1,0 +1,152 @@
+# GS108E, GS308E, GS308EP, GS316EP and MS108EUP: values read from the netgear.com product page,
+# only the fields the page states.
+# GS116E, GS110EMX and XS708E have no current netgear.com product page. Their port layouts come
+# from the Netgear install guide or datasheet linked as source; weights, dimensions and power are
+# left out, so they stay verified: false.
+# power_w is whole watts, so a datasheet value like 3.7 W is rounded up.
+vendor: Netgear
+family: Plus
+models:
+- slug: netgear-gs108e
+  name: GS108E
+  kind: switch
+  height_u: 0
+  groups:
+  - id: lan
+    type: rj45
+    count: 8
+    speed_mbps: 1000
+  specs:
+    form_factor: desktop_switch
+    power_w: 4
+    power_type: adapter
+    dimensions_mm: {w: 158, d: 101, h: 29}
+    weight_kg: 0.5
+    source: https://www.netgear.com/business/wired/switches/easy-smart/gs108e/
+    verified: true
+- slug: netgear-gs116e
+  name: GS116E
+  kind: switch
+  height_u: 0
+  groups:
+  - id: lan
+    type: rj45
+    count: 16
+    speed_mbps: 1000
+  specs:
+    form_factor: desktop_switch
+    source: https://www.downloads.netgear.com/files/GDC/GS116EV2/GS116Ev2_IG_EN.pdf
+    verified: false
+- slug: netgear-gs308e
+  name: GS308E
+  kind: switch
+  height_u: 0
+  groups:
+  - id: lan
+    type: rj45
+    count: 8
+    speed_mbps: 1000
+  specs:
+    form_factor: desktop_switch
+    power_w: 4
+    power_type: adapter
+    dimensions_mm: {w: 158, d: 101, h: 29}
+    weight_kg: 0.5
+    source: https://www.netgear.com/business/wired/switches/easy-smart/gs308e/
+    verified: true
+- slug: netgear-gs308ep
+  name: GS308EP
+  kind: switch
+  height_u: 0
+  groups:
+  - id: lan
+    type: rj45
+    count: 8
+    speed_mbps: 1000
+    poe: "1-8"
+  specs:
+    form_factor: desktop_switch
+    poe_budget_w: 62
+    dimensions_mm: {w: 158, d: 101, h: 27}
+    weight_kg: 0.49
+    source: https://www.netgear.com/business/wired/switches/easy-smart/gs308ep/
+    verified: true
+- slug: netgear-gs316ep
+  name: GS316EP
+  kind: switch
+  height_u: 0
+  groups:
+  - id: lan
+    type: rj45
+    count: 16
+    speed_mbps: 1000
+    poe: "1-15"
+  specs:
+    form_factor: desktop_switch
+    poe_budget_w: 180
+    dimensions_mm: {w: 286, d: 102, h: 27}
+    weight_kg: 0.88
+    source: https://www.netgear.com/business/wired/switches/easy-smart/gs316ep/
+    verified: true
+# Port 9 is the 10G multi-gig copper port and port 10 the SFP+ cage.
+- slug: netgear-gs110emx
+  name: GS110EMX
+  kind: switch
+  height_u: 0
+  groups:
+  - id: lan
+    type: rj45
+    count: 8
+    speed_mbps: 1000
+  - id: mg10g
+    type: rj45
+    start: 9
+    count: 1
+    speed_mbps: 10000
+  - id: sfp_plus
+    type: sfp_plus
+    start: 10
+    count: 1
+    speed_mbps: 10000
+  specs:
+    form_factor: desktop_switch
+    source: https://www.downloads.netgear.com/files/GDC/GS110EMX/GS110EMX_IG_EN.pdf
+    verified: false
+# Port 8 is a combo: 8 copper 10G ports and one combo SFP+ port (datasheet).
+- slug: netgear-xs708e
+  name: XS708E
+  kind: switch
+  height_u: 0
+  groups:
+  - id: lan
+    type: rj45
+    count: 8
+    speed_mbps: 10000
+  - id: sfp_plus
+    type: sfp_plus
+    start: 8
+    count: 1
+    speed_mbps: 10000
+  specs:
+    form_factor: desktop_switch
+    source: https://www.downloads.netgear.com/files/GDC/datasheet/en/XS708E.pdf
+    verified: false
+- slug: netgear-ms108eup
+  name: MS108EUP
+  kind: switch
+  height_u: 0
+  groups:
+  - id: lan
+    type: rj45
+    count: 8
+    speed_mbps: 2500
+    poe: "1-8"
+  specs:
+    form_factor: desktop_switch
+    power_w: 230
+    power_type: adapter
+    poe_budget_w: 230
+    dimensions_mm: {w: 210, d: 140, h: 40}
+    weight_kg: 0.9
+    source: https://www.netgear.com/business/wired/switches/easy-smart/ms108eup/
+    verified: true

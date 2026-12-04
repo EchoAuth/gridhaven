@@ -1,0 +1,179 @@
+# GS724T, GS748T (v6), GS324TP (v2) and MS510TXUP: values read
+# from the netgear.com product page, only the fields the page states.
+# XS712T, MS510TX and MS510TXPP have no current netgear.com product page, so they stay
+# verified: false with the port layout from the linked datasheet or install guide.
+# power_w is whole watts, so a datasheet value like 13.5 W is rounded up.
+vendor: Netgear
+family: Smart
+models:
+# v2 (GS324TPv2), the version on the current product page.
+- slug: netgear-gs324tp
+  name: GS324TP
+  kind: switch
+  height_u: 1
+  groups:
+  - id: lan
+    type: rj45
+    count: 24
+    rows: 2
+    numbering: odd_top
+    speed_mbps: 1000
+    poe: "1-24"
+  - id: sfp
+    type: sfp
+    start: 25
+    count: 2
+    speed_mbps: 1000
+  specs:
+    form_factor: rack_switch
+    power_type: internal
+    poe_budget_w: 190
+    dimensions_mm: {w: 440, d: 257, h: 43}
+    weight_kg: 3.53
+    source: https://www.netgear.com/business/wired/switches/smart/gs324tpv2/
+    verified: true
+# The page lists 328 mm wide; it is still a rack unit.
+- slug: netgear-gs724t
+  name: GS724T
+  kind: switch
+  height_u: 1
+  groups:
+  - id: lan
+    type: rj45
+    count: 24
+    rows: 2
+    numbering: odd_top
+    speed_mbps: 1000
+  - id: sfp
+    type: sfp
+    start: 25
+    count: 2
+    speed_mbps: 1000
+  specs:
+    form_factor: rack_switch
+    power_w: 14
+    power_type: internal
+    dimensions_mm: {w: 328, d: 169, h: 43}
+    weight_kg: 1.62
+    source: https://www.netgear.com/business/wired/switches/smart-cloud/gs724t/
+    verified: true
+# v6. The page lists 2 dedicated and 2 combo SFP ports; the combo cages share ports 47 and 48
+# (the page does not give their numbers).
+- slug: netgear-gs748t
+  name: GS748T
+  kind: switch
+  height_u: 1
+  groups:
+  - id: lan
+    type: rj45
+    count: 48
+    rows: 2
+    numbering: odd_top
+    speed_mbps: 1000
+  - id: sfp_combo
+    type: sfp
+    start: 47
+    count: 2
+    speed_mbps: 1000
+  - id: sfp
+    type: sfp
+    start: 49
+    count: 2
+    speed_mbps: 1000
+  specs:
+    form_factor: rack_switch
+    power_w: 42
+    power_type: internal
+    dimensions_mm: {w: 440, d: 257, h: 43}
+    weight_kg: 3.46
+    source: https://www.netgear.com/business/wired/switches/smart-cloud/gs748tv6/
+    verified: true
+# Datasheet: 12 10GBASE-T ports and 2 combo SFP+ cages; the combo cages share ports 11 and 12.
+- slug: netgear-xs712t
+  name: XS712T
+  kind: switch
+  height_u: 1
+  groups:
+  - id: lan
+    type: rj45
+    count: 12
+    rows: 2
+    numbering: odd_top
+    speed_mbps: 10000
+  - id: sfp_plus
+    type: sfp_plus
+    start: 11
+    count: 2
+    speed_mbps: 10000
+  specs:
+    form_factor: rack_switch
+    source: https://www.downloads.netgear.com/files/GDC/datasheet/en/XS712T.pdf
+    verified: false
+# Eight copper ports and two SFP+ cages; the copper speed split is not read, so no speed is set.
+- slug: netgear-ms510tx
+  name: MS510TX
+  kind: switch
+  height_u: 1
+  groups:
+  - id: lan
+    type: rj45
+    count: 8
+  - id: sfp_plus
+    type: sfp_plus
+    start: 9
+    count: 2
+    speed_mbps: 10000
+  specs:
+    form_factor: rack_switch
+    source: https://www.downloads.netgear.com/files/GDC/MS510TX/MS510TX_MS510TXPP_IG_EN.pdf
+    verified: false
+# PoE range and budget are NOT read from a Netgear page: no current page or readable datasheet.
+- slug: netgear-ms510txpp
+  name: MS510TXPP
+  kind: switch
+  height_u: 1
+  groups:
+  - id: lan
+    type: rj45
+    count: 8
+    poe: "1-8"
+  - id: sfp_plus
+    type: sfp_plus
+    start: 9
+    count: 2
+    speed_mbps: 10000
+  specs:
+    form_factor: rack_switch
+    poe_budget_w: 240
+    source: https://www.downloads.netgear.com/files/GDC/MS510TX/MS510TX_MS510TXPP_IG_EN.pdf
+    verified: false
+- slug: netgear-ms510txup
+  name: MS510TXUP
+  kind: switch
+  height_u: 1
+  groups:
+  - id: mg2500
+    type: rj45
+    count: 4
+    speed_mbps: 2500
+    poe: "1-4"
+  - id: mg10g
+    type: rj45
+    start: 5
+    count: 4
+    speed_mbps: 10000
+    poe: "5-8"
+  - id: sfp_plus
+    type: sfp_plus
+    start: 9
+    count: 2
+    speed_mbps: 10000
+  specs:
+    form_factor: rack_switch
+    power_w: 380
+    power_type: internal
+    poe_budget_w: 295
+    dimensions_mm: {w: 330, d: 206, h: 43}
+    weight_kg: 2.51
+    source: https://www.netgear.com/business/wired/switches/smart-cloud/ms510txup/
+    verified: true
