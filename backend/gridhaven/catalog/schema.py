@@ -54,6 +54,91 @@ class PortGroup(BaseModel):
         return self
 
 
+FormFactor = Literal[
+    "tiny", "micro", "mini", "sff", "desktop", "tower", "1u", "2u", "4u",
+    "desktop_switch", "rack_switch",
+]  # fmt: skip
+PowerType = Literal["adapter", "internal", "poe"]
+
+
+class _Strict(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+
+class CpuOption(_Strict):
+    name: str = Field(min_length=1, max_length=120)
+    cores: int | None = Field(default=None, ge=1)
+    threads: int | None = Field(default=None, ge=1)
+    base_ghz: float | None = Field(default=None, gt=0)
+    boost_ghz: float | None = Field(default=None, gt=0)
+    tdp_w: int | None = Field(default=None, gt=0)
+
+    @model_validator(mode="after")
+    def _check(self) -> "CpuOption":
+        if self.cores and self.threads and self.threads < self.cores:
+            raise ValueError("threads must be at least cores")
+        if self.base_ghz and self.boost_ghz and self.boost_ghz < self.base_ghz:
+            raise ValueError("boost_ghz must be at least base_ghz")
+        return self
+
+
+class RamSpec(_Strict):
+    type: str | None = Field(default=None, max_length=40)
+    slots: int | None = Field(default=None, ge=0, le=16)
+    max_gb: int | None = Field(default=None, gt=0)
+    speed_mts: int | None = Field(default=None, gt=0)
+
+
+class StorageSpec(_Strict):
+    m2_nvme: int | None = Field(default=None, ge=0)
+    m2_sata: int | None = Field(default=None, ge=0)
+    bays_25: int | None = Field(default=None, ge=0)
+    bays_35: int | None = Field(default=None, ge=0)
+    pcie: str | None = Field(default=None, max_length=120)
+
+
+class NicSpec(_Strict):
+    count: int = Field(ge=1)
+    speed_mbps: int = Field(gt=0)
+    chipset: str | None = Field(default=None, max_length=80)
+
+
+class Dimensions(_Strict):
+    w: float | None = Field(default=None, gt=0)
+    d: float | None = Field(default=None, gt=0)
+    h: float | None = Field(default=None, gt=0)
+
+
+class ModelSpecs(_Strict):
+    family: str | None = Field(default=None, max_length=80)
+    form_factor: FormFactor | None = None
+    release_year: int | None = Field(default=None, ge=1990, le=2100)
+    cpu_options: list[CpuOption] = Field(default_factory=list)
+    ram: RamSpec | None = None
+    storage: StorageSpec | None = None
+    nics: list[NicSpec] = Field(default_factory=list)
+    video: str | None = Field(default=None, max_length=200)
+    usb: str | None = Field(default=None, max_length=200)
+    power_w: int | None = Field(default=None, gt=0)
+    power_type: PowerType | None = None
+    poe_budget_w: int | None = Field(default=None, gt=0)
+    vpro_amt: bool | None = None
+    dimensions_mm: Dimensions | None = None
+    weight_kg: float | None = Field(default=None, gt=0)
+    source: str | None = Field(default=None, max_length=500)
+    verified: bool = False
+
+    @model_validator(mode="after")
+    def _check(self) -> "ModelSpecs":
+        if self.source is not None and (
+            not self.source.startswith("https://") or len(self.source) <= len("https://")
+        ):
+            raise ValueError("source must be an https URL")
+        if self.verified and not self.source:
+            raise ValueError("verified specs need a source URL")
+        return self
+
+
 class ModelDefinition(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True)
 
@@ -63,6 +148,7 @@ class ModelDefinition(BaseModel):
     kind: Kind
     height_u: int = Field(default=0, ge=0, le=4)
     groups: list[PortGroup] = Field(default_factory=list)
+    specs: ModelSpecs | None = None
 
     @model_validator(mode="after")
     def _check(self) -> "ModelDefinition":
@@ -104,9 +190,15 @@ class DeviceModelSummary(BaseModel):
     height_u: int
     port_count: int
     builtin: bool
+    family: str | None = None
+    form_factor: FormFactor | None = None
+    ram_max_gb: int | None = None
+    has_25_bay: bool = False
+    max_nic_mbps: int | None = None
 
 
 class DeviceModelRead(DeviceModelSummary):
+    specs: ModelSpecs | None = None
     groups: list[PortGroup]
     ports: list[ExpandedPort]
 

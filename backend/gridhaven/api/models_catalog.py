@@ -7,7 +7,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from gridhaven.api.deps import SessionDep, UserDep
-from gridhaven.catalog.loader import expand_ports, load_builtin, port_count
+from gridhaven.catalog.loader import derive_summary, expand_ports, load_builtin, port_count
 from gridhaven.catalog.schema import (
     CloneBody,
     DeviceModelRead,
@@ -44,6 +44,7 @@ def _summary(model: ModelDefinition, builtin: bool) -> DeviceModelSummary:
         height_u=model.height_u,
         port_count=port_count(model),
         builtin=builtin,
+        **derive_summary(model.specs),
     )
 
 
@@ -51,6 +52,7 @@ def _read(model: ModelDefinition, builtin: bool) -> DeviceModelRead:
     return DeviceModelRead(
         **_summary(model, builtin).model_dump(),
         groups=model.groups,
+        specs=model.specs,
         ports=expand_ports(model),
     )
 
@@ -64,6 +66,7 @@ def _from_row(row: DeviceModel) -> ModelDefinition:
             "kind": row.kind,
             "height_u": row.height_u,
             "groups": row.layout_json.get("groups", []),
+            "specs": row.specs_json,
         }
     )
 
@@ -88,6 +91,10 @@ def _store(model: ModelDefinition) -> dict:
     return {"groups": [g.model_dump() for g in model.groups]}
 
 
+def _specs(model: ModelDefinition) -> dict | None:
+    return model.specs.model_dump(mode="json") if model.specs else None
+
+
 def _create(session: Session, model: ModelDefinition) -> DeviceModelRead:
     if _slug_taken(session, model.slug):
         raise HTTPException(status_code=409, detail=f"Slug {model.slug!r} is already taken")
@@ -99,6 +106,7 @@ def _create(session: Session, model: ModelDefinition) -> DeviceModelRead:
             kind=model.kind,
             height_u=model.height_u,
             layout_json=_store(model),
+            specs_json=_specs(model),
         )
     )
     session.commit()
@@ -153,6 +161,7 @@ def import_model(
     row.vendor, row.name, row.kind = model.vendor, model.name, model.kind
     row.height_u = model.height_u
     row.layout_json = _store(model)
+    row.specs_json = _specs(model)
     session.commit()
     response.status_code = 200
     return _read(model, False)
@@ -161,7 +170,7 @@ def import_model(
 @router.get("/{slug}/yaml")
 def export_yaml(slug: str, session: SessionDep) -> Response:
     model, _, _ = _find(session, slug)
-    text = yaml.safe_dump(model.model_dump(), sort_keys=False)
+    text = yaml.safe_dump(model.model_dump(mode="json", exclude_none=True), sort_keys=False)
     return Response(
         content=text,
         media_type="text/yaml; charset=utf-8",
@@ -187,6 +196,7 @@ def update_model(
     row.vendor, row.name, row.kind = body.vendor, body.name, body.kind
     row.height_u = body.height_u
     row.layout_json = _store(body)
+    row.specs_json = _specs(body)
     session.commit()
     return _read(body, False)
 

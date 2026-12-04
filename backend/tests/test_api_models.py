@@ -1,4 +1,10 @@
+from pathlib import Path
+
+import pytest
+import yaml
 from fastapi.testclient import TestClient
+
+from gridhaven.catalog import loader
 
 
 def canvas(client: TestClient) -> int:
@@ -188,3 +194,77 @@ def test_import_conflicts(client: TestClient) -> None:
 
 def test_import_requires_auth(anon_client: TestClient) -> None:
     assert anon_client.post("/api/models/import", json={"yaml": "a: 1"}).status_code == 401
+
+
+SPECS = {
+    "family": "Tiny",
+    "form_factor": "tiny",
+    "ram": {"type": "DDR4", "max_gb": 64},
+    "storage": {"bays_25": 1},
+    "nics": [{"count": 1, "speed_mbps": 1000}, {"count": 1, "speed_mbps": 2500}],
+    "source": "https://example.com/s",
+    "verified": True,
+}
+
+
+def test_specs_create_get_put(client: TestClient) -> None:
+    res = client.post("/api/models", json=body("spec-box", specs=SPECS))
+    assert res.status_code == 201, res.text
+    got = client.get("/api/models/spec-box").json()["specs"]
+    assert got["family"] == "Tiny" and [(n["count"], n["speed_mbps"]) for n in got["nics"]] == [
+        (1, 1000),
+        (1, 2500),
+    ]
+    assert got["source"] == SPECS["source"] and got["verified"] is True
+    row = next(i for i in client.get("/api/models").json() if i["slug"] == "spec-box")
+    assert row["form_factor"] == "tiny" and row["ram_max_gb"] == 64
+    assert row["has_25_bay"] is True and row["max_nic_mbps"] == 2500
+    assert row["family"] == "Tiny"
+    put = client.put("/api/models/spec-box", json=body("spec-box", specs={"form_factor": "sff"}))
+    assert put.status_code == 200
+    assert client.get("/api/models/spec-box").json()["specs"]["form_factor"] == "sff"
+    client.put("/api/models/spec-box", json=body("spec-box"))
+    assert client.get("/api/models/spec-box").json()["specs"] is None
+
+
+def test_specs_yaml_round_trip(client: TestClient) -> None:
+    client.post("/api/models", json=body("spec-yaml", specs=SPECS))
+    text = client.get("/api/models/spec-yaml/yaml").text
+    client.delete("/api/models/spec-yaml")
+    res = client.post("/api/models/import", json={"yaml": text})
+    assert res.status_code == 201, res.text
+    got = client.get("/api/models/spec-yaml").json()["specs"]
+    assert got["ram"]["max_gb"] == 64 and got["verified"] is True
+
+
+def test_specs_invalid_rejected(client: TestClient) -> None:
+    res = client.post("/api/models", json=body("spec-bad", specs={"verified": True}))
+    assert res.status_code == 422
+
+
+def test_plain_model_summary_defaults(client: TestClient) -> None:
+    client.post("/api/models", json=body("plain-box"))
+    row = next(i for i in client.get("/api/models").json() if i["slug"] == "plain-box")
+    assert row["form_factor"] is None and row["has_25_bay"] is False
+    assert row["ram_max_gb"] is None and row["max_nic_mbps"] is None
+
+
+def test_clone_builtin_copies_specs(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    fam = {
+        "vendor": "Lenovo",
+        "family": "Fam",
+        "models": [{**body("fam-one", specs={"form_factor": "tiny"}), "vendor": "x"}],
+    }
+    (tmp_path / "fam.yaml").write_text(yaml.safe_dump(fam))
+    monkeypatch.setattr(loader, "FAMILY_DIR", tmp_path)
+    loader.load_builtin.cache_clear()
+    try:
+        res = client.post("/api/models/fam-one/clone", json={"slug": "fam-copy", "name": "Copy"})
+        assert res.status_code == 201, res.text
+        specs = client.get("/api/models/fam-copy").json()["specs"]
+        assert specs["form_factor"] == "tiny" and specs["family"] == "Fam"
+        assert client.get("/api/models/fam-one").json()["builtin"] is True
+    finally:
+        loader.load_builtin.cache_clear()

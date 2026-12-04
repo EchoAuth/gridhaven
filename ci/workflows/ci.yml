@@ -21,6 +21,7 @@ jobs:
       - run: ruff check .
       - run: ruff format --check .
       - run: pytest
+      - run: gridhaven catalog-lint
 
   frontend:
     runs-on: ubuntu-latest

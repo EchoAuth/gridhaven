@@ -19,3 +19,4 @@ class DeviceModel(TimestampMixin, Base):
     kind: Mapped[str] = mapped_column(String(16))
     height_u: Mapped[int] = mapped_column(default=0)
     layout_json: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
+    specs_json: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)

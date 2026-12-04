@@ -724,9 +724,59 @@ export interface DeviceModelSummary {
   height_u: number;
   port_count: number;
   builtin: boolean;
+  family?: string | null;
+  form_factor?: FormFactor | null;
+  ram_max_gb?: number | null;
+  has_25_bay?: boolean;
+  max_nic_mbps?: number | null;
+}
+
+export type FormFactor =
+  | "tiny" | "micro" | "mini" | "sff" | "desktop" | "tower"
+  | "1u" | "2u" | "4u" | "desktop_switch" | "rack_switch";
+
+export interface CpuOption {
+  name: string;
+  cores?: number | null;
+  threads?: number | null;
+  base_ghz?: number | null;
+  boost_ghz?: number | null;
+  tdp_w?: number | null;
+}
+
+export interface ModelSpecs {
+  family?: string | null;
+  form_factor?: FormFactor | null;
+  release_year?: number | null;
+  cpu_options?: CpuOption[];
+  ram?: {
+    type?: string | null;
+    slots?: number | null;
+    max_gb?: number | null;
+    speed_mts?: number | null;
+  } | null;
+  storage?: {
+    m2_nvme?: number | null;
+    m2_sata?: number | null;
+    bays_25?: number | null;
+    bays_35?: number | null;
+    pcie?: string | null;
+  } | null;
+  nics?: Array<{ count: number; speed_mbps: number; chipset?: string | null }>;
+  video?: string | null;
+  usb?: string | null;
+  power_w?: number | null;
+  power_type?: "adapter" | "internal" | "poe" | null;
+  poe_budget_w?: number | null;
+  vpro_amt?: boolean | null;
+  dimensions_mm?: { w?: number | null; d?: number | null; h?: number | null } | null;
+  weight_kg?: number | null;
+  source?: string | null;
+  verified?: boolean;
 }
 
 export interface DeviceModel extends DeviceModelSummary {
+  specs?: ModelSpecs | null;
   groups: PortGroup[];
   ports: ExpandedPort[];
 }
@@ -738,6 +788,7 @@ export interface DeviceModelBody {
   kind: DeviceKind;
   height_u: number;
   groups: Array<Partial<PortGroup> & Pick<PortGroup, "id" | "type" | "count">>;
+  specs?: ModelSpecs | null;
 }
 
 export type PortSource =
