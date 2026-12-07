@@ -453,6 +453,7 @@ export interface PageUpdate {
 
 export interface AuthStatus {
   setup_required: boolean;
+  setup_token_required?: boolean;
   authenticated: boolean;
   username: string | null;
   share: boolean;
@@ -461,6 +462,7 @@ export interface AuthStatus {
 export interface SetupBody {
   username: string;
   password: string;
+  setup_token?: string;
 }
 
 export interface LoginBody {

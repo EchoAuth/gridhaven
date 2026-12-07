@@ -57,6 +57,7 @@ from gridhaven.config import get_settings
 from gridhaven.db import SessionLocal, get_engine
 from gridhaven.metric_buffer import flush_loop, flush_now
 from gridhaven.migrate import upgrade_to_head
+from gridhaven.security_headers import SecurityHeadersMiddleware
 from gridhaven.seed import seed_demo
 
 DEFAULT_STATIC_DIR = Path(__file__).resolve().parents[2] / "frontend" / "dist"
@@ -149,6 +150,7 @@ def create_app() -> FastAPI:
     )
 
     app.add_exception_handler(RequestValidationError, validation_handler)  # type: ignore[arg-type]
+    app.add_middleware(SecurityHeadersMiddleware)
 
     api = APIRouter(prefix="/api")
     api.include_router(health.router, tags=["system"])

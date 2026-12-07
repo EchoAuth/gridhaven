@@ -84,4 +84,31 @@ describe("Setup", () => {
     expect(await screen.findByText("Disk full")).toBeTruthy();
     expect((screen.getByRole("button", { name: "Create admin" }) as HTMLButtonElement).disabled).toBe(false);
   });
+
+  it("asks for the setup token when the server requires one and sends it", async () => {
+    const calls = mockApi((url) => {
+      if (url === "/api/auth/status")
+        return {
+          body: status({ setup_required: true, setup_token_required: true, authenticated: false, username: null }),
+        };
+      if (url === "/api/auth/setup") return { status: 201, body: { username: "admin" } };
+      return undefined;
+    });
+    const router = createMemoryRouter(routes, { initialEntries: ["/setup"] });
+    render(<RouterProvider router={router} />);
+    fireEvent.change(await screen.findByLabelText("Setup token"), { target: { value: "tok-123" } });
+    await fill();
+    await waitFor(() => expect(router.state.location.pathname).toBe("/canvas"));
+    expect(calls.find((c) => c.url === "/api/auth/setup")?.body).toEqual({
+      username: "admin",
+      password: "long enough pw",
+      setup_token: "tok-123",
+    });
+  });
+
+  it("does not show a token field when none is required", async () => {
+    mount(() => ({ body: { username: "admin" } }));
+    await screen.findByLabelText("Username");
+    expect(screen.queryByLabelText("Setup token")).toBeNull();
+  });
 });

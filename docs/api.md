@@ -24,6 +24,7 @@ Errors are JSON with a `detail` field: `{"detail": "..."}`.
 | Status | Meaning |
 | --- | --- |
 | 401 | Missing or invalid credentials. |
+| 429 | Too many failed logins from one address. The `Retry-After` header says how many seconds to wait. |
 | 403 | A share key was used for a write or for a route it may not read. |
 | 404 | The object does not exist. |
 | 409 | Conflict. A stale page revision returns `{"detail": "conflict", "current_rev": N}`; slug clashes also return 409. |
@@ -40,8 +41,8 @@ Errors are JSON with a `detail` field: `{"detail": "..."}`.
 ### auth
 
 - `GET /api/auth/status` - whether an admin exists and whether you are logged in.
-- `POST /api/auth/setup` - create the first admin account.
-- `POST /api/auth/login` - log in and receive the session cookie.
+- `POST /api/auth/setup` - create the first admin account. When `GRIDHAVEN_SETUP_TOKEN` is set the body must carry it as `setup_token` (403 otherwise). `GET /api/auth/status` shows `setup_token_required`.
+- `POST /api/auth/login` - log in and receive the session cookie. After `GRIDHAVEN_LOGIN_MAX_FAILURES` failed attempts within `GRIDHAVEN_LOGIN_WINDOW_S` seconds, further attempts get 429 until the window passes.
 - `POST /api/auth/logout` - end the session.
 - `POST /api/auth/password` - change the admin password.
 

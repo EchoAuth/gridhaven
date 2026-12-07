@@ -23,6 +23,7 @@ export default function Setup() {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
+  const [setupToken, setSetupToken] = useState("");
   const [touched, setTouched] = useState(false);
   const [busy, setBusy] = useState(false);
   const [exists, setExists] = useState(false);
@@ -57,11 +58,16 @@ export default function Setup() {
     e.preventDefault();
     if (busy) return;
     setTouched(true);
-    if (!username.trim() || passwordError || confirmError) return;
+    const tokenMissing = !!status?.setup_token_required && !setupToken.trim();
+    if (!username.trim() || passwordError || confirmError || tokenMissing) return;
     setBusy(true);
     setError(null);
     try {
-      await setup({ username: username.trim(), password });
+      await setup({
+        username: username.trim(),
+        password,
+        ...(setupToken.trim() ? { setup_token: setupToken.trim() } : {}),
+      });
       void navigate("/canvas", { replace: true });
     } catch (err) {
       setBusy(false);
@@ -105,6 +111,19 @@ export default function Setup() {
           value={confirm}
           onChange={(e) => setConfirm(e.target.value)}
         />
+        {status.setup_token_required && (
+          <AuthField
+            id="setup-token"
+            label="Setup token"
+            type="password"
+            autoComplete="off"
+            required
+            hint="The value of GRIDHAVEN_SETUP_TOKEN on the server"
+            error={touched && !setupToken.trim() ? "Enter the setup token" : null}
+            value={setupToken}
+            onChange={(e) => setSetupToken(e.target.value)}
+          />
+        )}
         {error && (
           <div className="auth-notice" role="alert">
             <p>{error}</p>

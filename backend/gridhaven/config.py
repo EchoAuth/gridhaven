@@ -4,6 +4,8 @@ from pathlib import Path
 from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+PLACEHOLDER_SECRET_KEYS = {"change-me", "changeme", "change_me", "replace-me"}
+
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_prefix="GRIDHAVEN_", populate_by_name=True)
@@ -33,6 +35,9 @@ class Settings(BaseSettings):
     timezone: str = "UTC"
     session_days: int = 14
     cookie_secure: bool = False
+    login_max_failures: int = 5
+    login_window_s: int = 300
+    setup_token: str = ""
     floor_plan_max_bytes: int = 10 * 1024 * 1024
     media_max_bytes: int = 20 * 1024 * 1024
     log_max_rows_per_node: int = 50000
@@ -48,6 +53,16 @@ class Settings(BaseSettings):
     agent_metric_flush_ms: int = 1000
     agent_metric_batch_max: int = 500
     agent_rollout_pct: int = 100
+
+    @field_validator("secret_key")
+    @classmethod
+    def _reject_placeholder_key(cls, v: str) -> str:
+        if v.strip().lower() in PLACEHOLDER_SECRET_KEYS:
+            raise ValueError(
+                "GRIDHAVEN_SECRET_KEY is still the placeholder; "
+                "generate a value with `openssl rand -hex 32`"
+            )
+        return v
 
     @field_validator("agent_rollout_pct")
     @classmethod

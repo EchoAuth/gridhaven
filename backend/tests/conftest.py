@@ -7,6 +7,7 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
+from gridhaven.auth.throttle import login_throttle
 from gridhaven.config import get_settings
 from gridhaven.db import SessionLocal, get_engine
 from gridhaven.main import create_app
@@ -26,6 +27,7 @@ def _env(monkeypatch: pytest.MonkeyPatch, tmp_path: Path):
     monkeypatch.setenv("GRIDHAVEN_AGENT_METRIC_FLUSH_MS", "0")
     get_settings.cache_clear()
     reset_buffer()
+    login_throttle.clear()
     yield
     get_engine().dispose()
     get_settings.cache_clear()

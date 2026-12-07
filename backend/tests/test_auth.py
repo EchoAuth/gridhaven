@@ -17,6 +17,7 @@ CREDS = {"username": ADMIN_USER, "password": ADMIN_PASSWORD}
 def test_fresh_status(anon_client: TestClient) -> None:
     assert anon_client.get("/api/auth/status").json() == {
         "setup_required": True,
+        "setup_token_required": False,
         "authenticated": False,
         "username": None,
         "share": False,
@@ -46,6 +47,7 @@ def test_setup(anon_client: TestClient) -> None:
     status = anon_client.get("/api/auth/status").json()
     assert status == {
         "setup_required": False,
+        "setup_token_required": False,
         "authenticated": True,
         "username": ADMIN_USER,
         "share": False,
