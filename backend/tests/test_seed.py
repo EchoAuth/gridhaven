@@ -107,6 +107,18 @@ def test_seed_demo_is_unarranged(session: Session) -> None:
     assert all(z.width == 0 and z.height == 0 for z in session.scalars(select(Zone)))
 
 
+def test_seed_demo_layout_is_readable(client) -> None:  # type: ignore[no-untyped-def]
+    from gridhaven.db import SessionLocal, get_engine
+
+    with SessionLocal(bind=get_engine(get_settings().db_url)) as s:
+        seed_demo(s)
+        cid = s.scalar(select(Canvas.id))
+    res = client.get(f"/api/canvases/{cid}/layout")
+    assert res.status_code == 200
+    assert all(z["width"] == 0 and z["height"] == 0 for z in res.json()["zones"])
+    assert client.get(f"/api/canvases/{cid}/layout/export").status_code == 200
+
+
 def test_seed_cables(session: Session) -> None:
     from gridhaven.models import Cable
 

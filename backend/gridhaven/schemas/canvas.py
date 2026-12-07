@@ -276,8 +276,9 @@ class LayoutZone(BaseModel):
     id: int
     x: float
     y: float
-    width: float = Field(gt=0)
-    height: float = Field(gt=0)
+    # 0 means "not arranged yet" (the demo seed); the client lays such zones out on first open.
+    width: float = Field(ge=0)
+    height: float = Field(ge=0)
     collapsed: bool | None = None
 
 
