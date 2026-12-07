@@ -14,12 +14,13 @@ const sample = (i: number, pad = 0): BacklogSample => ({
 });
 
 describe("OfflineBuffer", () => {
+  // Every push rewrites the whole file, so 3000 pushes write about 1 GB: slow on a CI disk.
   it("keeps the 2880 newest of 3000", () => {
     const b = new OfflineBuffer(dir());
     for (let i = 0; i < 3000; i++) b.push(sample(i));
     expect(b.size()).toBe(2880);
     expect(b.peek(1)[0]?.uptime_s).toBe(120);
-  });
+  }, 60_000);
 
   it("enforces the byte cap", () => {
     const b = new OfflineBuffer(dir(), 1000, 5000);
