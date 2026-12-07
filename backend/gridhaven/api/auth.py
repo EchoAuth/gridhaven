@@ -136,7 +136,15 @@ def login(
 
 
 @router.post("/logout", status_code=204)
-def logout() -> Response:
+def logout(request: Request, session: SessionDep) -> Response:
+    """End the session. A valid cookie also bumps the epoch, so a copied cookie stops working."""
+    settings = get_settings()
+    value = request.cookies.get(SESSION_COOKIE)
+    uid = read_session(value, settings) if value else None
+    user = session.get(User, uid) if uid is not None else None
+    if user is not None and read_session(value or "", settings, user) == uid:
+        user.session_epoch += 1
+        session.commit()
     response = Response(status_code=204)
     response.delete_cookie(SESSION_COOKIE, path="/")
     return response

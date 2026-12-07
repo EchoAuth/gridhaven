@@ -86,6 +86,40 @@ def test_logout(client: TestClient) -> None:
     assert client.post("/api/auth/logout").status_code == 204
 
 
+def test_logout_revokes_a_copied_cookie(client: TestClient) -> None:
+    copied = client.cookies[SESSION_COOKIE]
+    assert client.post("/api/auth/logout").status_code == 204
+    client.cookies.set(SESSION_COOKIE, copied)
+    assert client.get("/api/canvases").status_code == 401
+    assert client.get("/api/auth/status").json()["authenticated"] is False
+    client.cookies.clear()
+    assert client.post("/api/auth/login", json=CREDS).status_code == 200
+    assert client.get("/api/canvases").status_code == 200
+
+
+def test_logout_without_a_valid_session_is_harmless(anon_client: TestClient) -> None:
+    assert anon_client.post("/api/auth/logout").status_code == 204
+    anon_client.cookies.set(SESSION_COOKIE, "garbage.value")
+    assert anon_client.post("/api/auth/logout").status_code == 204
+
+
+def test_session_from_before_the_epoch_stays_valid(client: TestClient) -> None:
+    import base64
+    import hashlib
+    import hmac
+
+    with SessionLocal(bind=get_engine()) as s:
+        user = s.scalar(select(User))
+        assert user is not None and user.session_epoch == 0
+        fp = hashlib.sha256(user.password_hash.encode()).hexdigest()[:16]
+        payload = f"{user.id}.{int(time.time())}.{fp}"
+    key = get_settings().secret_key.encode()
+    sig = hmac.new(key, payload.encode(), hashlib.sha256).hexdigest()
+    legacy = f"{base64.urlsafe_b64encode(payload.encode()).decode()}.{sig}"
+    client.cookies.set(SESSION_COOKIE, legacy)
+    assert client.get("/api/canvases").status_code == 200
+
+
 def test_tampered_cookie(client: TestClient) -> None:
     value = client.cookies[SESSION_COOKIE]
     bad = value[:-1] + ("0" if value[-1] != "0" else "1")

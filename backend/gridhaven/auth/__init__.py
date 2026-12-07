@@ -37,8 +37,13 @@ def hash_secret(s: str) -> str:
     return hashlib.sha256(s.encode()).hexdigest()
 
 
-def _fingerprint(password_hash: str) -> str:
-    return hashlib.sha256(password_hash.encode()).hexdigest()[:16]
+def _fingerprint(user: User) -> str:
+    """Changes with the password and with each logout. Epoch 0 keeps the original value, so
+    sessions issued before the epoch existed stay valid."""
+    base = user.password_hash
+    if user.session_epoch:
+        base = f"{base}:{user.session_epoch}"
+    return hashlib.sha256(base.encode()).hexdigest()[:16]
 
 
 def _sign(payload: str, settings: Settings) -> str:
@@ -46,7 +51,7 @@ def _sign(payload: str, settings: Settings) -> str:
 
 
 def make_session(user: User, settings: Settings) -> str:
-    payload = f"{user.id}.{int(time.time())}.{_fingerprint(user.password_hash)}"
+    payload = f"{user.id}.{int(time.time())}.{_fingerprint(user)}"
     body = base64.urlsafe_b64encode(payload.encode()).decode()
     return f"{body}.{_sign(payload, settings)}"
 
@@ -67,9 +72,7 @@ def read_session(value: str, settings: Settings, user: User | None = None) -> in
         return None
     if time.time() - issued_at > settings.session_days * 86400 or issued_at > time.time() + 60:
         return None
-    if user is not None and (
-        user.id != uid or not hmac.compare_digest(fp, _fingerprint(user.password_hash))
-    ):
+    if user is not None and (user.id != uid or not hmac.compare_digest(fp, _fingerprint(user))):
         return None
     return uid
 

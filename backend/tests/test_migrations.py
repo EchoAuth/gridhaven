@@ -101,6 +101,24 @@ def test_models_match_migration(tmp_path: Path) -> None:
     engine.dispose()
 
 
+def test_session_epoch_migration_round_trip(tmp_path: Path) -> None:
+    url = f"sqlite:///{tmp_path / 'm.db'}"
+    cfg = alembic_config(url)
+    command.upgrade(cfg, "0028")
+    engine = create_engine(url)
+    with engine.begin() as conn:
+        conn.exec_driver_sql(
+            "INSERT INTO users (username, password_hash, created_at, updated_at)"
+            " VALUES ('admin', 'x', '2026-01-01', '2026-01-01')"
+        )
+    command.upgrade(cfg, "0029")
+    with engine.connect() as conn:
+        assert conn.exec_driver_sql("SELECT session_epoch FROM users").scalar() == 0
+    command.downgrade(cfg, "0028")
+    assert "session_epoch" not in {c["name"] for c in inspect(engine).get_columns("users")}
+    engine.dispose()
+
+
 def test_layout_saved_migration_keeps_existing_canvases(tmp_path: Path) -> None:
     url = f"sqlite:///{tmp_path / 'm.db'}"
     cfg = alembic_config(url)
