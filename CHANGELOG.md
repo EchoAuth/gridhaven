@@ -4,6 +4,11 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-07
+
+First release. The README describes the feature set; the entries below are the changes made while
+preparing it.
+
 ### Added
 
 - Rate limit for failed logins (`GRIDHAVEN_LOGIN_MAX_FAILURES`, `GRIDHAVEN_LOGIN_WINDOW_S`).
