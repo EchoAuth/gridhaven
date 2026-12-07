@@ -1,0 +1,27 @@
+# Changelog
+
+All notable changes are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+
+## [Unreleased]
+
+### Added
+
+- Rate limit for failed logins (`GRIDHAVEN_LOGIN_MAX_FAILURES`, `GRIDHAVEN_LOGIN_WINDOW_S`).
+- Optional `GRIDHAVEN_SETUP_TOKEN` that protects the first-run admin setup.
+- Security headers on every response (`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`).
+- `SECURITY.md`, `CODE_OF_CONDUCT.md`, issue and pull request templates.
+- Ko-fi link and GitHub sponsor button.
+
+### Changed
+
+- Gridhaven refuses to start with the `change-me` placeholder as `GRIDHAVEN_SECRET_KEY`.
+- Repository, image and installer references point to `EchoAuth/gridhaven`.
+
+### Fixed
+
+- `GET /api/canvases/{id}/layout` and the layout export returned 500 on a fresh demo canvas, whose
+  zones are not arranged yet (size 0).
+
+### Removed
+
+- Internal planning files (`BRIEF.md`, `PLAN.md`).

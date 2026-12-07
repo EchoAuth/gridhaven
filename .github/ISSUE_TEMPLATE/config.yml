@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security vulnerability
+    url: https://github.com/EchoAuth/gridhaven/security/advisories/new
+    about: Report security problems privately, not as a public issue.
+  - name: Support the project
+    url: https://ko-fi.com/echoauth
+    about: Gridhaven is free. Donations help keep it maintained.
