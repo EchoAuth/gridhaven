@@ -413,7 +413,9 @@ extract_release() {
   mkdir -p "$stage" "$RELEASES"
   tar -xzf "$TARBALL_FILE" -C "$stage"
   top="$(find "$stage" -mindepth 1 -maxdepth 1 -type d | head -n1)"
-  [ -n "$top" ] && [ -f "$top/backend/pyproject.toml" ] || die 1 "tarball has an unexpected layout"
+  if [ -z "$top" ] || [ ! -f "$top/backend/pyproject.toml" ]; then
+    die 1 "tarball has an unexpected layout"
+  fi
   if [ -f "$top/VERSION" ]; then
     ver="$(tr -d ' \n\r' <"$top/VERSION")"
   else
@@ -599,7 +601,9 @@ EOF
 do_update() {
   check_os
   check_root
-  [ -d "$RELEASES" ] && [ -f "$ENV_FILE" ] || die 1 "no installation under $PREFIX; run install first"
+  if [ ! -d "$RELEASES" ] || [ ! -f "$ENV_FILE" ]; then
+    die 1 "no installation under $PREFIX; run install first"
+  fi
   ensure_python
   fetch_tarball
   extract_release
