@@ -55,7 +55,7 @@ at `/usr/bin/chromium`. It writes `docs/screenshots/canvas-layout-after.png`.
 - `frontend/` - the web UI.
 - `scripts/` - the installer, the Proxmox script, release packaging and their tests.
 - `docs/` - operator documentation.
-- `ci/workflows/` - CI definitions. See the README for how they are used.
+- `.github/workflows/` - CI, image publishing and release workflows.
 
 ## Database migrations
 

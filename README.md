@@ -228,7 +228,8 @@ A read-only share link (`POST /api/share`) works the same way with `X-Share-Key`
 
 ## CI
 
-Workflow definitions live in `ci/workflows/` and are copied to `.github/workflows/` on release.
+Workflows live in `.github/workflows/`: `ci.yml` runs lint, tests and the Docker smoke test on every push,
+and tags (`v*`) publish the release tarball and the container images to GHCR.
 
 ## Contributing
 

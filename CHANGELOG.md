@@ -14,6 +14,7 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ### Changed
 
+- CI workflows moved from `ci/workflows/` to `.github/workflows/`, where GitHub runs them.
 - Gridhaven refuses to start with the `change-me` placeholder as `GRIDHAVEN_SECRET_KEY`.
 - Repository, image and installer references point to `EchoAuth/gridhaven`.
 
