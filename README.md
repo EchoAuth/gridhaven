@@ -243,3 +243,7 @@ Guides in `docs/`:
 ## License
 
 MIT. See [LICENSE](LICENSE).
+
+## Support
+
+Gridhaven is free and MIT licensed. If it saves you time, you can support its development on [Ko-fi](https://ko-fi.com/echoauth).
