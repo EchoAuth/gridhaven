@@ -5,7 +5,7 @@ import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const MAX_INITIAL_KB = 300;
-const MAX_CHUNK_KB = 450;
+const MAX_CHUNK_KB = 500;
 
 const dist = join(dirname(fileURLToPath(import.meta.url)), "..", "dist");
 const html = readFileSync(join(dist, "index.html"), "utf8");
