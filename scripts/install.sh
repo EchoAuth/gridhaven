@@ -3,7 +3,7 @@
 # Usage: install.sh [install|update|uninstall|print-unit|print-env] [options]
 set -euo pipefail
 
-REPO="gridhaven/gridhaven"
+REPO="EchoAuth/gridhaven"
 SERVICE_USER="gridhaven"
 TUNNEL_METRICS="127.0.0.1:20241"
 

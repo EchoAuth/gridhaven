@@ -1,7 +1,7 @@
 services:
   app:
     build: .
-    image: ghcr.io/${GRIDHAVEN_IMAGE_OWNER:-gridhaven}/gridhaven:${GRIDHAVEN_VERSION:-latest}
+    image: ghcr.io/${GRIDHAVEN_IMAGE_OWNER:-echoauth}/gridhaven:${GRIDHAVEN_VERSION:-latest}
     env_file: .env
     environment:
       GRIDHAVEN_DATA_DIR: /data

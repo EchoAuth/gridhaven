@@ -14,7 +14,7 @@ COPY agent/ ./
 RUN npm run build
 
 FROM python:3.12-slim-bookworm AS runtime
-LABEL org.opencontainers.image.source="https://github.com/gridhaven/gridhaven" \
+LABEL org.opencontainers.image.source="https://github.com/EchoAuth/gridhaven" \
       org.opencontainers.image.licenses="MIT" \
       org.opencontainers.image.title="gridhaven"
 

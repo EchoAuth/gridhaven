@@ -27,7 +27,7 @@ docker run -d --name gridhaven-agent --restart unless-stopped --pid host --netwo
   -v /proc:/host/proc:ro -v /:/host:ro,rslave -v /etc/machine-id:/host/etc/machine-id:ro \
   -v gridhaven-agent-state:/var/lib/gridhaven-agent \
   -e GRIDHAVEN_URL=https://gridhaven.example -e GRIDHAVEN_AGENT_TOKEN=gha_... \
-  ghcr.io/OWNER/gridhaven-agent:latest
+  ghcr.io/echoauth/gridhaven-agent:latest
 ```
 
 A compose file is in [examples/agent-compose.yml](../examples/agent-compose.yml).

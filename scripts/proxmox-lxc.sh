@@ -3,7 +3,7 @@
 # by running scripts/install.sh inside the container. Run as root on the PVE host.
 set -euo pipefail
 
-DEFAULT_INSTALLER="https://raw.githubusercontent.com/gridhaven/gridhaven/main/scripts/install.sh"
+DEFAULT_INSTALLER="https://raw.githubusercontent.com/EchoAuth/gridhaven/main/scripts/install.sh"
 
 die() {
   local code="$1"

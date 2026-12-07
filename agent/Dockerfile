@@ -13,7 +13,7 @@ FROM node:22-bookworm-slim
 ARG VERSION=dev
 LABEL org.opencontainers.image.title="gridhaven-agent" \
       org.opencontainers.image.description="Gridhaven node agent: reports host metrics to a Gridhaven main station" \
-      org.opencontainers.image.source="https://github.com/OWNER/gridhaven" \
+      org.opencontainers.image.source="https://github.com/EchoAuth/gridhaven" \
       org.opencontainers.image.licenses="MIT" \
       org.opencontainers.image.version="${VERSION}"
 

@@ -1,9 +1,9 @@
 # Gridhaven node agent as a container. Copy agent.env.example to agent.env and fill it in, then:
 #   docker compose -f agent-compose.yml up -d
-# Replace OWNER with the GitHub owner that publishes the image.
+# The image is published to GHCR by the agent-publish workflow.
 services:
   gridhaven-agent:
-    image: ghcr.io/OWNER/gridhaven-agent:latest
+    image: ghcr.io/echoauth/gridhaven-agent:latest
     container_name: gridhaven-agent
     restart: unless-stopped
     pid: host

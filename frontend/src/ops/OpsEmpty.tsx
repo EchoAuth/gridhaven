@@ -1,10 +1,10 @@
 import type { ReactNode } from "react";
 
 export const DOCS_URL =
-  "https://github.com/gridhaven/gridhaven/blob/main/docs/api.md#backups-power-updates";
+  "https://github.com/EchoAuth/gridhaven/blob/main/docs/api.md#backups-power-updates";
 
 export const CONFIGS_DOCS_URL =
-  "https://github.com/gridhaven/gridhaven/blob/main/docs/api.md#configs-and-logs";
+  "https://github.com/EchoAuth/gridhaven/blob/main/docs/api.md#configs-and-logs";
 
 export default function OpsEmpty({
   title,

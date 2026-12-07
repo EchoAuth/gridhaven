@@ -75,12 +75,11 @@ docker run -d --name gridhaven-agent --restart unless-stopped \
   -v /proc:/host/proc:ro -v /:/host:ro,rslave -v /etc/machine-id:/host/etc/machine-id:ro \
   -v gridhaven-agent-state:/var/lib/gridhaven-agent \
   -e GRIDHAVEN_URL=https://gridhaven.example -e GRIDHAVEN_AGENT_TOKEN=gha_... -e AGENT_NAME=vps-1 \
-  ghcr.io/OWNER/gridhaven-agent:latest
+  ghcr.io/echoauth/gridhaven-agent:latest
 ```
 
 Or use [examples/agent-compose.yml](../examples/agent-compose.yml) with
-[examples/agent.env.example](../examples/agent.env.example) copied to `agent.env`. Replace `OWNER`
-with the GitHub owner that publishes the image.
+[examples/agent.env.example](../examples/agent.env.example) copied to `agent.env`.
 
 Notes for the container:
 

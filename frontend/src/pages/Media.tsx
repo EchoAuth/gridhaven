@@ -16,7 +16,7 @@ import "../racks/racks.css";
 import "../ops/ops.css";
 import "../media/media.css";
 
-const MEDIA_DOCS_URL = "https://github.com/gridhaven/gridhaven/blob/main/docs/api.md#media";
+const MEDIA_DOCS_URL = "https://github.com/EchoAuth/gridhaven/blob/main/docs/api.md#media";
 
 const KINDS: { value: "" | MediaKind; label: string }[] = [
   { value: "", label: "All" },

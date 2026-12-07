@@ -115,7 +115,7 @@ See [docs/pages.md](docs/pages.md) for every page, its data source and its route
 With Docker and Docker Compose:
 
 ```sh
-git clone https://github.com/gridhaven/gridhaven.git
+git clone https://github.com/EchoAuth/gridhaven.git
 cd gridhaven
 cp .env.example .env
 # set GRIDHAVEN_SECRET_KEY in .env, for example with: openssl rand -hex 32
