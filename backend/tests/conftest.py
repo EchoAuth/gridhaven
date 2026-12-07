@@ -7,6 +7,7 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
+from gridhaven.api.agent import reset_rate_limits
 from gridhaven.auth.throttle import login_throttle
 from gridhaven.config import get_settings
 from gridhaven.db import SessionLocal, get_engine
@@ -28,10 +29,12 @@ def _env(monkeypatch: pytest.MonkeyPatch, tmp_path: Path):
     get_settings.cache_clear()
     reset_buffer()
     login_throttle.clear()
+    reset_rate_limits()
     yield
     get_engine().dispose()
     get_settings.cache_clear()
     reset_buffer()
+    reset_rate_limits()
 
 
 @pytest.fixture
